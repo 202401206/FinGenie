@@ -467,7 +467,7 @@ WARNING_MISSING_CURRENCY = "Missing statement currency; monetary units unconfirm
 #### Key Functions and Algorithms
 
 1. **`_to_decimal(val: Any) -> Decimal`**
-   - **Responsibility:** Safely converts arbitrary Python primitives (`int`, `float`, `str`, `Decimal`) to an exact monetary `Decimal`.
+   - **Responsibility:** Safely converts supported Python numeric and string representations (`int`, `float`, `str`, `Decimal`) to a monetary `Decimal`.
    - **Validation Rules:**
      - Rejects `bool` types explicitly (in Python, `isinstance(True, int)` is True).
      - Rejects non-finite values (`Decimal("NaN")`, `Decimal("Infinity")`, `float("nan")`, `float("inf")`, and case-insensitive string `"nan"`/`"inf"`).
@@ -538,7 +538,7 @@ WARNING_MISSING_CURRENCY = "Missing statement currency; monetary units unconfirm
      - Empty transactions with mismatched balances ($O \ne C$) result in `reliability: "unreliable"`.
 
 9. **`serialize_analysis_result(analysis_result: dict[str, Any]) -> dict[str, Any]`**
-   - **Responsibility:** Converts internal Python `Decimal` values into exact JSON numbers (integers for whole amounts like `5000`, floats for fractional amounts like `50.25`) to adhere to JSON number contract standards without losing precision.
+   - **Responsibility:** Converts internal Python `Decimal` values into JSON numbers (integers for whole amounts like `5000`, floats for fractional amounts like `50.25`) to adhere to JSON number contract standards for typical currency amounts.
 
 ---
 

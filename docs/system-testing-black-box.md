@@ -149,10 +149,10 @@ Boundary value analysis focuses on testing the extremes and edges of input parti
 | **BVA-REC-01** | Discrepancy | `0.00` | Exact reconciliation balance. | Discrepancy $= 0$; `reliability: "valid"`. |
 | **BVA-REC-02** | Discrepancy | `+0.01` | Smallest positive discrepancy. | Discrepancy $= +0.01$; `reliability: "unreliable"`; warning issued. |
 | **BVA-REC-03** | Discrepancy | `-0.01` | Smallest negative discrepancy. | Discrepancy $= -0.01$; `reliability: "unreliable"`; warning issued. |
-| **BVA-PRC-01** | Numeric Precision | `1000000000000.50` | Large multi-trillion value with fractional paise. | Exact Decimal precision preserved; no binary float truncation. |
+| **BVA-PRC-01** | Numeric Precision | `1000000000000.50` | Large multi-trillion value with fractional paise. | Decimal precision preserved for tested calculation within active 28-digit context (matching verified 25-digit fixture behavior); avoids binary float truncation without claiming unlimited precision across all contexts. |
 
 > **Precision Layer Architecture Note (Helper Precision vs. Schema Restrictions):**
-> 1. **Calculation Helper (`_to_decimal`):** Employs arbitrary-precision Python `Decimal` arithmetic. It parses plain decimals (including fractional sub-cent amounts like `0.001` or high-precision values like `123456789012345.6789012345`) and grouped strings without enforcing a two-decimal-place limit. It defensively rejects booleans (`True`/`False`), non-finite values (`NaN`, `Infinity`), and malformed comma grouping.
+> 1. **Calculation Helper (`_to_decimal`):** Python `Decimal` arithmetic operates within the active decimal context (which defaults to 28 significant digits in standard Python environments, rather than arbitrary or unbounded precision). It parses plain decimals (including fractional sub-cent amounts like `0.001` or high-precision values like `123456789012345.6789012345`) and grouped strings without enforcing an artificial two-decimal-place limit. It defensively rejects booleans (`True`/`False`), non-finite values (`NaN`, `Infinity`), and malformed comma grouping.
 > 2. **Transaction Schema (`BankTransaction`):** Imposes schema validation requiring `ge=0` (non-negative) and `allow_inf_nan=False` on `credit` and `debit` fields, but does not enforce a minimum positive quantum of `0.01` or round to two decimal places. Sub-cent values (`0.001`) are schema-valid.
 > 3. **Currency & Wire Formatting:** While `0.01` represents the conventional display boundary for cents/paise in user-facing UI and reporting, sub-paisa amounts like `0.001` are examples of accepted positive fractional precision, not a universal minimum accepted limit.
 
@@ -242,7 +242,7 @@ The following structured test cases specify the complete acceptance requirements
 | **TC-BB-BNK-032** | Source Locations Missing on Statement | Statement has no `source_locations` key. Opening balance and closing balance are valid. | `status: "available"`<br>`opening_balance.source_refs: [ { source_rows: [], field_paths: ["opening_balance"] } ]` | Gracefully handles absent `source_locations`; returns empty `source_rows` without error. |
 | **TC-BB-BNK-033** | Malformed Source Locations Structure | `source_locations` is a string `"invalid"` or integer `123`. | `status: "unavailable"`<br>`reason` indicates `source_locations` must be a dictionary. | Rejects invalid container type for `source_locations`. |
 | **TC-BB-BNK-034** | Contract Fixture Exact Equivalence | Complete [`contracts/examples/bank-statement.json`](../contracts/examples/bank-statement.json) input with workspace ID `"20000000-0000-4000-8000-000000000001"`. | Exact dictionary equivalence with [`contracts/examples/financial-analysis.json`](../contracts/examples/financial-analysis.json). | Guarantees complete fidelity to the agreed team interface contract. |
-| **TC-BB-BNK-035** | REST `/analysis` Wire Response Precision | Dedicated test statement containing large 25-digit fractional credit (`123456789012345.6789012345`) queried via `GET /api/workspaces/{id}/analysis`. Response parsed via Python `json.loads(response.content, parse_float=Decimal)`. | Exact Decimal equality: `metric["value"] == Decimal("123456789012345.6789012345")`. Integers serialized without decimals (e.g., `5000`); fractional numbers preserve all significant places without IEEE 754 float truncation. | Guarantees exact financial precision over HTTP wire delivery without losing paise/cents. |
+| **TC-BB-BNK-035** | REST `/analysis` Wire Response Precision | Dedicated test statement containing large 25-digit fractional credit (`123456789012345.6789012345`) queried via `GET /api/workspaces/{id}/analysis`. Response parsed via Python `json.loads(response.content, parse_float=Decimal)`. | Exact Decimal equality: `metric["value"] == Decimal("123456789012345.6789012345")`. Integers serialized without decimals (e.g., `5000`); fractional numbers preserve significant places without IEEE 754 binary float truncation. | Verifies high-precision Decimal retention within the active context across HTTP wire delivery. |
 
 #### Detailed Specification for TC-BB-BNK-035: REST Serialization Precision Verification
 
@@ -265,7 +265,8 @@ The following structured test cases specify the complete acceptance requirements
     ```
   - **Exact Large Decimal Amount:** `Decimal("123456789012345.6789012345")` (25 significant digits: 15 integral digits and 10 fractional digits, matching `test_bank_analysis_keeps_real_ids_and_exact_json_values`).
   - **Closing Balance Adjustment:** Line 9 is set to `123456789019845.6789012345` to maintain exact mathematical balance reconciliation ($10000 + 123456789012345.6789012345 - 2500 = 123456789019845.6789012345$), preserving `reliability: "valid"` with zero discrepancy.
-  - **Sub-Paisa Precision Note:** While `0.001` serves as a standard example of a sub-paisa fractional value accepted by the system, neither the calculation engine (`_to_decimal()`) nor the transaction schema (`BankTransaction`) imposes a 2-decimal limit or a universal minimum positive bound. Values with arbitrary fractional precision (such as 10 decimal places in `123456789012345.6789012345`) are accepted and computed exactly.
+  - **Precision & Active Decimal Context:** Python `Decimal` arithmetic is governed by the active decimal context (which defaults to 28 significant digits in standard Python environments). In the verified 25-digit test fixture (`123456789012345.6789012345`), the calculation and wire serialization preserve the exact value without rounding or precision loss because 25 digits fall within the default 28-digit context. While this test confirms that high-precision values within context limits are handled without binary float truncation, it does not imply arbitrary-precision or unlimited-precision behavior across all possible Decimal lengths or configurations.
+  - **Sub-Paisa Precision Note:** While `0.001` serves as a standard example of a sub-paisa fractional value accepted by the system, neither the calculation helper (`_to_decimal()`) nor the transaction schema (`BankTransaction`) imposes an artificial 2-decimal limit or a universal minimum positive bound.
 - **Upload and Safe Execution Flow:**
   1. Upload the test statement via `POST /api/upload` with Bearer authentication.
   2. Guard: Assert HTTP response status is `201 Created`.
@@ -393,8 +394,9 @@ if [ "$UPLOAD_STATUS" -ne 201 ]; then
   exit 1
 fi
 
-# Step 2c: Failure guard - parse response and verify workspace.id exists and is nonempty
+# Step 2c: Failure guard - parse response and verify workspace.id and document.id exist and are valid UUIDs
 WORKSPACE_ID=$(echo "$UPLOAD_BODY" | jq -r '.workspace.id // empty')
+DOCUMENT_ID=$(echo "$UPLOAD_BODY" | jq -r '.document.id // empty')
 
 if [ -z "$WORKSPACE_ID" ] || [ "$WORKSPACE_ID" = "null" ]; then
   echo "[-] ERROR: Upload response missing or null workspace.id" >&2
@@ -402,7 +404,27 @@ if [ -z "$WORKSPACE_ID" ] || [ "$WORKSPACE_ID" = "null" ]; then
   exit 1
 fi
 
-echo "[+] Upload verified successfully. Target Workspace ID: $WORKSPACE_ID"
+if [ -z "$DOCUMENT_ID" ] || [ "$DOCUMENT_ID" = "null" ]; then
+  echo "[-] ERROR: Upload response missing or null document.id" >&2
+  echo "[-] Response: $UPLOAD_BODY" >&2
+  exit 1
+fi
+
+# Portable Bash UUID pattern check (8-4-4-4-12 hex format)
+UUID_PATTERN='^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+if ! [[ "$WORKSPACE_ID" =~ $UUID_PATTERN ]]; then
+  echo "[-] ERROR: workspace.id is not a valid UUID: '$WORKSPACE_ID'" >&2
+  exit 1
+fi
+
+if ! [[ "$DOCUMENT_ID" =~ $UUID_PATTERN ]]; then
+  echo "[-] ERROR: document.id is not a valid UUID: '$DOCUMENT_ID'" >&2
+  exit 1
+fi
+
+echo "[+] Upload verified successfully."
+echo "    Target Workspace ID: $WORKSPACE_ID"
+echo "    Target Document ID:  $DOCUMENT_ID"
 ```
 
 *Observable Response Structure (`UploadResponse`):*
@@ -422,7 +444,7 @@ echo "[+] Upload verified successfully. Target Workspace ID: $WORKSPACE_ID"
 }
 ```
 
-*Python Example with Safe Upload Failure Guard:*
+*Python Example with Safe Upload Failure Guard and UUID Validation:*
 ```python
 from uuid import UUID
 import httpx
@@ -440,16 +462,25 @@ with open("tests/parsers/fixtures/synthetic_bank_statement.csv", "rb") as f:
 if upload_res.status_code != 201:
     raise RuntimeError(f"Upload failed: HTTP {upload_res.status_code} - {upload_res.text}")
 
-# 3. Guard: Parse upload response matching UploadResponse schema and verify workspace.id
+# 3. Guard: Parse upload response matching UploadResponse schema and verify workspace.id and document.id
 upload_data = upload_res.json()
 raw_workspace_id = upload_data.get("workspace", {}).get("id")
+raw_document_id = upload_data.get("document", {}).get("id")
+
 if not raw_workspace_id or raw_workspace_id == "null":
     raise ValueError(f"Upload response missing or invalid workspace.id: {upload_data}")
+if not raw_document_id or raw_document_id == "null":
+    raise ValueError(f"Upload response missing or invalid document.id: {upload_data}")
 
 try:
     workspace_id = str(UUID(str(raw_workspace_id)))
 except (ValueError, TypeError) as exc:
     raise ValueError(f"workspace.id is not a valid UUID: {raw_workspace_id}") from exc
+
+try:
+    document_id = str(UUID(str(raw_document_id)))
+except (ValueError, TypeError) as exc:
+    raise ValueError(f"document.id is not a valid UUID: {raw_document_id}") from exc
 
 # 4. Safe call to GET /api/workspaces/{WORKSPACE_ID}/analysis only after validation passes
 analysis_res = httpx.get(
@@ -457,6 +488,44 @@ analysis_res = httpx.get(
     headers={"Authorization": f"Bearer {access_token}"},
 )
 assert analysis_res.status_code == 200
+
+# 5. Dual Citation Verification: Assert both document_id AND source_rows for every metric
+analysis_data = analysis_res.json()
+expected_citations = {
+    "total_credit": [6],
+    "total_debit": [7, 8],
+    "net_cash_flow": [6, 7, 8],
+}
+
+assert len(analysis_data["metrics"]) == len(expected_citations), (
+    f"Expected {len(expected_citations)} metrics, got {len(analysis_data['metrics'])}"
+)
+
+actual_keys = [metric["key"] for metric in analysis_data["metrics"]]
+assert set(actual_keys) == set(expected_citations), (
+    f"Expected metric keys {set(expected_citations)}, got {actual_keys}"
+)
+assert len(actual_keys) == len(set(actual_keys)), (
+    f"Duplicate metric keys found: {actual_keys}"
+)
+
+for metric in analysis_data["metrics"]:
+    key = metric["key"]
+    assert key in expected_citations, f"Unexpected metric key: {key}"
+    assert len(metric["source_refs"]) > 0, f"Missing source_refs for {key}"
+    for ref in metric["source_refs"]:
+        # Verify citation document_id matches the uploaded document ID
+        assert ref["document_id"] == document_id, (
+            f"Citation document_id mismatch for {key}: "
+            f"expected {document_id}, got {ref['document_id']}"
+        )
+        # Verify citation source_rows matches the expected 1-based row numbers
+        assert ref["source_rows"] == expected_citations[key], (
+            f"Citation source_rows mismatch for {key}: "
+            f"expected {expected_citations[key]}, got {ref['source_rows']}"
+        )
+
+print("[+] All REST metrics, values, and dual citations verified successfully!")
 ```
 
 #### Step 3: Verify Observable Financial Analysis Envelope (`GET /api/workspaces/{id}/analysis`)
@@ -481,21 +550,49 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
 2. **Deterministic Primary REST Metric Assertions:**
    For [`tests/parsers/fixtures/synthetic_bank_statement.csv`](../backend/tests/parsers/fixtures/synthetic_bank_statement.csv), verify each of the three exposed REST metrics:
 
-   | Metric Key | Expected Value | Unit | Status | Expected Calculation ID | Exact Source Rows | Source Row Derivation in Fixture |
-   | :--- | :---: | :---: | :---: | :--- | :---: | :--- |
-   | `total_credit` | `5000` | `INR` | `available` | `bank.total_credit.v1` | `[6]` | Line 6: `2026-01-05,Synthetic salary,0,5000,15000` |
-   | `total_debit` | `2500` | `INR` | `available` | `bank.total_debit.v1` | `[7, 8]` | Line 7: `Synthetic rent,2000,0` + Line 8: `Synthetic groceries,500,0` |
-   | `net_cash_flow` | `2500` | `INR` | `available` | `bank.net_cash_flow.v1` | `[6, 7, 8]` | Union of credit (`[6]`) and debit (`[7, 8]`) source rows |
+   | Metric Key | Expected Value | Unit | Status | Expected Calculation ID | Expected `source_refs[].document_id` | Exact `source_rows` | Source Row Derivation in Fixture |
+   | :--- | :---: | :---: | :---: | :--- | :--- | :---: | :--- |
+   | `total_credit` | `5000` | `INR` | `available` | `bank.total_credit.v1` | Must match `$DOCUMENT_ID` | `[6]` | Line 6: `2026-01-05,Synthetic salary,0,5000,15000` |
+   | `total_debit` | `2500` | `INR` | `available` | `bank.total_debit.v1` | Must match `$DOCUMENT_ID` | `[7, 8]` | Line 7: `Synthetic rent,2000,0` + Line 8: `Synthetic groceries,500,0` |
+   | `net_cash_flow` | `2500` | `INR` | `available` | `bank.net_cash_flow.v1` | Must match `$DOCUMENT_ID` | `[6, 7, 8]` | Union of credit (`[6]`) and debit (`[7, 8]`) source rows |
 
    *(Note: Line 10 in the fixture is an unmapped item: `Unrecognized export note,Synthetic note only`, which is retained in `unmapped` at row 10 and does not alter the calculation source rows).*
 
-3. **Scope Distinction: Why Balance Metrics are Absent from the REST Response:**
+3. **Dual Citation Verification Protocol (Document ID and Row Validation):**
+   Traceability in FinGenie requires establishing an unbroken audit trail between each calculated metric and the stored document record:
+   - **Document ID Verification:** Each citation's `document_id` field in `source_refs` must strictly match the ID of the document uploaded for that workspace (`$DOCUMENT_ID` in Bash or `document_id` in Python). This guarantees that the analysis references the exact document stored in the workspace database.
+   - **Source Row Number Verification:** Each citation's `source_rows` list must match the exact 1-based row numbers from the uploaded file containing contributing amounts.
+   - **Mandatory Dual Check:** Both the `document_id` and the `source_rows` must be checked for every citation. Verifying row numbers alone without validating `document_id` leaves open the possibility of citing an unverified or cross-contaminated document record.
+
+   *Command-Line Dual Citation Verification via jq:*
+   ```bash
+   # Verify metrics and dual citations (document_id and source_rows) via jq
+   curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" \
+     -H "Authorization: Bearer $ACCESS_TOKEN" | jq -e --arg doc_id "$DOCUMENT_ID" '
+     (.metrics | length == 3) and
+     ((.metrics[] | select(.key == "total_credit").source_refs) as $refs |
+       ($refs | length > 0) and ($refs | all(.document_id == $doc_id and .source_rows == [6]))) and
+     ((.metrics[] | select(.key == "total_debit").source_refs) as $refs |
+       ($refs | length > 0) and ($refs | all(.document_id == $doc_id and .source_rows == [7, 8]))) and
+     ((.metrics[] | select(.key == "net_cash_flow").source_refs) as $refs |
+       ($refs | length > 0) and ($refs | all(.document_id == $doc_id and .source_rows == [6, 7, 8])))
+   ' > /dev/null
+
+   if [ $? -eq 0 ]; then
+     echo "[+] All metrics, values, and dual citations (document_id + source_rows) verified successfully!"
+   else
+     echo "[-] ERROR: Response metrics or citation verification failed!" >&2
+     exit 1
+   fi
+   ```
+
+4. **Scope Distinction: Why Balance Metrics are Absent from the REST Response:**
    - The live REST route invokes `build_workspace_analysis(context)`, which intentionally executes `analyze_bank_statement(..., include_balance_metrics=False)` (with `include_reconciliation_metric=False`).
    - Consequently, `opening_balance`, `closing_balance`, and `balance_reconciliation` (difference) are **not included as metric objects in the REST `metrics` array**.
    - **Internal Reconciliation Role:** Balance reconciliation is nevertheless computed internally on every statement analysis to establish document `reliability` (`valid` when discrepancy is zero; `unreliable` when non-zero; `insufficient_data` when data is missing) and emit mismatch warnings.
    - Verification of balance metrics and reconciliation difference as discrete KPI objects belongs to the calculation-layer test suite in Section 7.2.
 
-4. **Security and Error Response Assertions:**
+5. **Security and Error Response Assertions:**
    Black-box tests must also verify non-200 HTTP response codes matching the automated tests in [`backend/tests/api/test_workspace_analysis.py`](../backend/tests/api/test_workspace_analysis.py):
    - **HTTP 401 Unauthorized:** Missing or invalid `Authorization` header returns 401 with `WWW-Authenticate: Bearer` (`test_authentication_and_uuid_validation_precede_database_reads`).
    - **HTTP 404 Not Found:** Querying a workspace owned by another user or an unmapped UUID returns 404 (`test_missing_or_foreign_workspace_does_not_read_document`).
@@ -578,7 +675,7 @@ Observable Acceptance Verification: 100% Contract & Calculation-Layer Match!
 | Quality Dimension | Standard Met | Verification Details |
 | :--- | :---: | :--- |
 | **Traceability** | **YES** | Every positive movement maintains 1-based source row linkage to the original file. |
-| **Financial Precision** | **YES** | Exact Python `Decimal` arithmetic eliminates IEEE 754 floating-point inaccuracies. |
+| **Financial Precision** | **YES** | Python `Decimal` arithmetic (subject to active context precision, defaulting to 28 digits) eliminates IEEE 754 binary floating-point inaccuracies for tested values. |
 | **Robust Parsing** | **YES** | Validated regexes support both International and Indian Lakh/Crore grouping syntax. |
 | **Defensive Safety** | **YES** | Zero-tolerance policy prevents fabricated zeros, synthetic currencies, or booleans. |
 | **Contract Alignment**| **YES** | 100% dictionary match with official team contract fixtures. |
