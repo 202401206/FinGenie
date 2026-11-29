@@ -1,7 +1,23 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../../../services/supabase.js";
+import {
+  supabase,
+  getEffectiveSupabaseClient,
+} from "../../../services/supabase.js";
 import { sanitizeReturnPath } from "../utils/urlSecurity.js";
+import {
+  getInFlightCallbackPromise,
+  setInFlightCallbackPromise,
+} from "./callbackCoordinator.js";
 import "./Auth.css";
+
+function safeDecode(val) {
+  if (!val) return "";
+  try {
+    return decodeURIComponent(val.replace(/\+/g, " "));
+  } catch {
+    return val;
+  }
+}
 
 export function AuthCallbackPage() {
   const [error, setError] = useState("");
@@ -13,25 +29,31 @@ export function AuthCallbackPage() {
     async function processCallback() {
       if (typeof window === "undefined") return;
 
+      const client =
+        typeof getEffectiveSupabaseClient === "function"
+          ? getEffectiveSupabaseClient()
+          : supabase;
+
       const url = new URL(window.location.href);
       const params = new URLSearchParams(url.search);
       const hashParams = new URLSearchParams(url.hash.replace(/^#/, ""));
 
-      // Check for errors returned in query or hash by Supabase
-      const errorMsg =
-        params.get("error_description") || hashParams.get("error_description");
-      if (errorMsg) {
+      // 1. Check for provider error parameters returned in query or hash
+      const rawError =
+        params.get("error_description") ||
+        hashParams.get("error_description") ||
+        params.get("error") ||
+        hashParams.get("error");
+
+      if (rawError) {
         if (active) {
-          setError(decodeURIComponent(errorMsg));
+          setError(safeDecode(rawError));
           setProcessing(false);
         }
         return;
       }
 
-      const type = params.get("type") || hashParams.get("type");
-      const isRecoveryParam = type === "recovery";
-
-      if (!supabase) {
+      if (!client || !client.auth) {
         if (active) {
           setError("Authentication client is not configured.");
           setProcessing(false);
@@ -39,74 +61,100 @@ export function AuthCallbackPage() {
         return;
       }
 
-      // Check for exchangeable code (PKCE flow)
-      const code = params.get("code");
-      if (code) {
-        try {
-          const { data, error: exchangeError } =
-            await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeError) throw exchangeError;
+      const hasCode = Boolean(params.get("code"));
+      const isRecovery =
+        (params.get("type") || hashParams.get("type")) === "recovery";
+      const returnTo = sanitizeReturnPath(params.get("returnTo"));
 
-          // Clean sensitive code from address bar after successful exchange
-          const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-          window.history.replaceState({}, document.title, cleanUrl);
+      let activePromise = getInFlightCallbackPromise();
+      if (!activePromise) {
+        activePromise = (async () => {
+          let initErr = null;
 
-          if (active) {
-            if (isRecoveryParam) {
-              window.location.assign("/reset-password");
-            } else if (data?.session) {
-              const returnTo = sanitizeReturnPath(params.get("returnTo"));
-              window.location.assign(returnTo);
-            } else {
-              window.location.assign("/documents");
+          // Let SDK auto-initialization own URL code exchange (flowType: 'pkce' and detectSessionInUrl: true)
+          if (client.auth.initializePromise) {
+            try {
+              const initResult = await client.auth.initializePromise;
+              if (initResult?.error) {
+                initErr = initResult.error;
+              }
+            } catch (err) {
+              initErr = err;
             }
           }
-          return;
-        } catch (err) {
-          if (active) {
-            setError(
-              err.message ||
+
+          // If a callback code was present but initialization failed, surface the error
+          // even if an unrelated pre-existing session exists in storage
+          if (hasCode && initErr) {
+            return {
+              error:
+                initErr.message ||
                 "Failed to exchange authorization code for session.",
-            );
-            setProcessing(false);
+              destination: null,
+            };
           }
-          return;
-        }
+
+          // Read session established by SDK auto-detection
+          let session = null;
+          try {
+            const { data, error: sessionErr } = await client.auth.getSession();
+            if (sessionErr) {
+              return { error: sessionErr.message, destination: null };
+            }
+            session = data?.session || null;
+          } catch (err) {
+            return {
+              error:
+                err.message ||
+                "Error occurred while verifying your authentication link.",
+              destination: null,
+            };
+          }
+
+          if (!session) {
+            if (hasCode) {
+              return {
+                error:
+                  "Unable to verify authentication link. It may have expired or been used already.",
+                destination: null,
+              };
+            }
+            return {
+              error: "No active authentication session found.",
+              destination: null,
+            };
+          }
+
+          // Clean sensitive URL parameters from address bar after successful consumption
+          try {
+            const cleanUrl = `${window.location.origin}${window.location.pathname}`;
+            window.history.replaceState({}, document.title, cleanUrl);
+          } catch {
+            // In non-browser environments or if history fails, continue
+          }
+
+          const destination = isRecovery
+            ? "/reset-password"
+            : returnTo || "/documents";
+          return { error: null, destination };
+        })();
+        setInFlightCallbackPromise(activePromise);
       }
 
-      // Check for hash fragment token or established session
       try {
-        const {
-          data: { session },
-          error: sessionError,
-        } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
+        const result = await activePromise;
+        if (!active) return;
 
-        // Clean up hash/query tokens
-        const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-        window.history.replaceState({}, document.title, cleanUrl);
-
-        if (active) {
-          if (isRecoveryParam) {
-            window.location.assign("/reset-password");
-          } else if (session) {
-            const returnTo = sanitizeReturnPath(params.get("returnTo"));
-            window.location.assign(returnTo);
-          } else {
-            setError(
-              "Unable to verify authentication link. It may have expired or been used already.",
-            );
-            setProcessing(false);
-          }
+        if (result.error) {
+          setError(result.error);
+          setProcessing(false);
+        } else if (result.destination) {
+          window.location.assign(result.destination);
         }
       } catch (err) {
-        if (active) {
-          setError(
-            err.message ||
-              "Error occurred while verifying your authentication link.",
-          );
-          setProcessing(false);
-        }
+        if (!active) return;
+        setError(err?.message || "Unexpected authentication callback error.");
+        setProcessing(false);
       }
     }
 
@@ -128,43 +176,43 @@ export function AuthCallbackPage() {
       >
         {processing ? (
           <div>
-            <div style={{ fontSize: "36px", marginBottom: "14px" }}>🔄</div>
-            <h2 className="fg-auth-title" style={{ fontSize: "20px" }}>
-              Verifying your session
-            </h2>
-            <p className="fg-auth-subtitle" style={{ margin: 0 }}>
-              Completing secure authentication. You will be redirected
-              momentarily...
-            </p>
-          </div>
-        ) : (
-          <div>
-            <div style={{ fontSize: "36px", marginBottom: "14px" }}>⚠️</div>
-            <h2
-              className="fg-auth-title"
-              style={{ fontSize: "20px", color: "#B91C1C" }}
-            >
-              Authentication Link Issue
-            </h2>
-            <p className="fg-auth-subtitle" style={{ lineHeight: 1.6 }}>
-              {error ||
-                "The authentication verification link could not be verified."}
-            </p>
-            <a
-              href="/login"
-              className="fg-auth-submit-btn"
+            <div className="fg-auth-header">
+              <h2>Verifying authentication...</h2>
+              <p>Please wait while we establish your secure session.</p>
+            </div>
+            <div
               style={{
-                display: "inline-block",
-                width: "100%",
-                boxSizing: "border-box",
-                textAlign: "center",
-                textDecoration: "none",
+                margin: "24px auto",
+                width: "36px",
+                height: "36px",
+                border: "3px solid #E5EBE7",
+                borderTopColor: "#18352F",
+                borderRadius: "50%",
+                animation: "fg-spin 1s linear infinite",
               }}
-            >
-              Return to Sign In
-            </a>
+            />
           </div>
-        )}
+        ) : error ? (
+          <div>
+            <div className="fg-auth-header">
+              <h2 style={{ color: "#B91C1C" }}>Authentication Failed</h2>
+              <p>{error}</p>
+            </div>
+            <div style={{ marginTop: "20px" }}>
+              <a
+                href="/login"
+                className="fg-auth-button fg-auth-button-primary"
+                style={{
+                  display: "inline-block",
+                  textDecoration: "none",
+                  textAlign: "center",
+                }}
+              >
+                Return to Sign In
+              </a>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
