@@ -7,6 +7,7 @@ No database, HTTP, Supabase, environment-secret, or LLM dependencies.
 
 import math
 import re
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -16,6 +17,11 @@ CALCULATION_ID_NET_CASH_FLOW = "bank.net_cash_flow.v1"
 CALCULATION_ID_OPENING_BALANCE = "bank.opening_balance.v1"
 CALCULATION_ID_CLOSING_BALANCE = "bank.closing_balance.v1"
 CALCULATION_ID_BALANCE_RECONCILIATION = "bank.balance_reconciliation.v1"
+CALCULATION_ID_MONTHLY_CASH_FLOW = "bank.monthly_cash_flow.v1"
+CALCULATION_ID_HIGHEST_INCOME_MONTH = "bank.highest_income_month.v1"
+CALCULATION_ID_HIGHEST_EXPENSE_MONTH = "bank.highest_expense_month.v1"
+CALCULATION_ID_AVERAGE_MONTHLY_EXPENSES = "bank.average_monthly_expenses.v1"
+CALCULATION_ID_MOM_CASH_FLOW_CHANGE = "bank.mom_cash_flow_change.v1"
 
 STATUS_AVAILABLE = "available"
 STATUS_UNAVAILABLE = "unavailable"
@@ -1166,3 +1172,705 @@ def serialize_analysis_result(analysis_result: dict[str, Any]) -> dict[str, Any]
         serialized["metrics"] = serialized_metrics
 
     return serialized
+
+
+def _parse_transaction_date(val: Any) -> date | None:
+    """Parse transaction date supporting date, datetime, and common date strings."""
+    if isinstance(val, datetime):
+        return val.date()
+    if isinstance(val, date):
+        return val
+    if isinstance(val, str):
+        cleaned = val.strip()
+        if not cleaned:
+            return None
+        try:
+            if "T" in cleaned or " " in cleaned:
+                return datetime.fromisoformat(cleaned.replace("Z", "")).date()
+            return date.fromisoformat(cleaned)
+        except ValueError:
+            pass
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%Y/%m/%d"):
+            try:
+                return datetime.strptime(cleaned, fmt).date()
+            except ValueError:
+                continue
+    return None
+
+
+def _generate_month_sequence(
+    start_year: int, start_month: int, end_year: int, end_month: int
+) -> list[str]:
+    """Generate chronological list of 'YYYY-MM' strings between start and end inclusive."""
+    months = []
+    y, m = start_year, start_month
+    while (y < end_year) or (y == end_year and m <= end_month):
+        months.append(f"{y:04d}-{m:02d}")
+        m += 1
+        if m > 12:
+            m = 1
+            y += 1
+    return months
+
+
+def calculate_monthly_cash_flow(statement_data: dict[str, Any]) -> dict[str, Any]:
+    """Calculate monthly cash flow metrics, gap-month filling, and month-over-month changes.
+
+    Calculations:
+        - Groups transactions by calendar month (YYYY-MM).
+        - Generates the complete contiguous sequence of calendar months between the
+          first and last transaction, filling gap months with zero values.
+        - For each month, calculates total_credit, total_debit, and net_cash_flow.
+        - Calculates month-over-month (MoM) credit, debit, and net cash flow changes
+          between consecutive calendar months.
+        - Identifies highest-income month and highest-expense month (ties broken
+          deterministically by selecting the earliest calendar month).
+        - Calculates average monthly expenses across the complete calendar-month span.
+
+    Traceability:
+        - Only transactions with credit > 0 or debit > 0 contribute to source_rows and field_paths.
+        - Month-over-month comparisons combine unique sorted source_rows from both months.
+        - Preserves document_id and sheet_name from source_metadata.
+
+    Safety:
+        - Rejects missing, null, or unparseable transaction dates (returns status='unavailable').
+        - Supports date objects, datetime objects, and ISO date strings.
+        - Handles empty statements safely without division-by-zero errors.
+        - If currency is missing, marks status='unavailable' with WARNING_MISSING_CURRENCY
+          while preserving all calculated source references and monthly breakdowns.
+    """
+    raw_currency = (
+        statement_data.get("currency") if isinstance(statement_data, dict) else None
+    )
+    currency = raw_currency if _is_valid_currency(raw_currency) else None
+    doc_id, sheet_name = (
+        _get_source_metadata(statement_data)
+        if isinstance(statement_data, dict)
+        else (None, None)
+    )
+
+    empty_refs = _build_source_ref(doc_id, sheet_name, [], [])
+
+    if not isinstance(statement_data, dict) or "transactions" not in statement_data:
+        return {
+            "status": STATUS_UNAVAILABLE,
+            "reason": "Missing required 'transactions' in statement data.",
+            "currency": currency,
+            "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+            "period_covered": None,
+            "months": [],
+            "month_over_month_changes": [],
+            "highest_income_month": None,
+            "highest_expense_month": None,
+            "average_monthly_expenses": None,
+            "summary": {
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+            },
+            "source_refs": empty_refs,
+        }
+
+    transactions = statement_data.get("transactions")
+    if transactions is None or not isinstance(transactions, list):
+        return {
+            "status": STATUS_UNAVAILABLE,
+            "reason": "'transactions' must be a non-null list.",
+            "currency": currency,
+            "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+            "period_covered": None,
+            "months": [],
+            "month_over_month_changes": [],
+            "highest_income_month": None,
+            "highest_expense_month": None,
+            "average_monthly_expenses": None,
+            "summary": {
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+            },
+            "source_refs": empty_refs,
+        }
+
+    parsed_transactions = []
+    for idx, tx in enumerate(transactions):
+        if not isinstance(tx, dict):
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx} must be a dictionary.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        source_row_info = (
+            f" (source_row: {tx.get('source_row')})"
+            if tx.get("source_row") is not None
+            else ""
+        )
+
+        if "source_row" in tx and tx["source_row"] is not None:
+            sr = tx["source_row"]
+            if not _is_valid_source_row(sr):
+                return {
+                    "status": STATUS_UNAVAILABLE,
+                    "reason": (
+                        f"Transaction at index {idx} has invalid source_row: {sr!r} "
+                        "(must be a positive integer >= 1)."
+                    ),
+                    "currency": currency,
+                    "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                    "period_covered": None,
+                    "months": [],
+                    "month_over_month_changes": [],
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                    "summary": {
+                        "highest_income_month": None,
+                        "highest_expense_month": None,
+                        "average_monthly_expenses": None,
+                    },
+                    "source_refs": empty_refs,
+                }
+
+        if "credit" not in tx or tx["credit"] is None:
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx}{source_row_info} is missing required 'credit' field.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        try:
+            credit_amount = _to_decimal(tx["credit"])
+        except (InvalidOperation, TypeError):
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx} has invalid non-numeric credit: {tx['credit']!r}.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        if credit_amount < Decimal("0"):
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx} has negative credit magnitude: {tx['credit']}.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        if "debit" not in tx or tx["debit"] is None:
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx}{source_row_info} is missing required 'debit' field.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        try:
+            debit_amount = _to_decimal(tx["debit"])
+        except (InvalidOperation, TypeError):
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx} has invalid non-numeric debit: {tx['debit']!r}.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        if debit_amount < Decimal("0"):
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx} has negative debit magnitude: {tx['debit']}.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        if "date" not in tx or tx["date"] is None:
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx}{source_row_info} is missing required 'date' field.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        parsed_date = _parse_transaction_date(tx["date"])
+        if parsed_date is None:
+            return {
+                "status": STATUS_UNAVAILABLE,
+                "reason": f"Transaction at index {idx}{source_row_info} has invalid date format: {tx['date']!r}.",
+                "currency": currency,
+                "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+                "period_covered": None,
+                "months": [],
+                "month_over_month_changes": [],
+                "highest_income_month": None,
+                "highest_expense_month": None,
+                "average_monthly_expenses": None,
+                "summary": {
+                    "highest_income_month": None,
+                    "highest_expense_month": None,
+                    "average_monthly_expenses": None,
+                },
+                "source_refs": empty_refs,
+            }
+
+        parsed_transactions.append((idx, tx, parsed_date, credit_amount, debit_amount))
+
+    if not parsed_transactions:
+        empty_income_summary = {
+            "month": None,
+            "amount": Decimal("0"),
+            "source_refs": empty_refs,
+        }
+        empty_expense_summary = {
+            "month": None,
+            "amount": Decimal("0"),
+            "source_refs": empty_refs,
+        }
+        empty_average_summary = {
+            "value": Decimal("0"),
+            "month_count": 0,
+            "source_refs": empty_refs,
+        }
+        status = STATUS_AVAILABLE if currency is not None else STATUS_UNAVAILABLE
+        reason = None if currency is not None else WARNING_MISSING_CURRENCY
+
+        return {
+            "status": status,
+            "reason": reason,
+            "currency": currency,
+            "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+            "period_covered": None,
+            "months": [],
+            "month_over_month_changes": [],
+            "highest_income_month": empty_income_summary,
+            "highest_expense_month": empty_expense_summary,
+            "average_monthly_expenses": empty_average_summary,
+            "summary": {
+                "highest_income_month": empty_income_summary,
+                "highest_expense_month": empty_expense_summary,
+                "average_monthly_expenses": empty_average_summary,
+            },
+            "source_refs": empty_refs,
+        }
+
+    # Determine earliest and latest transaction dates
+    min_date = min(pt[2] for pt in parsed_transactions)
+    max_date = max(pt[2] for pt in parsed_transactions)
+    month_sequence = _generate_month_sequence(
+        min_date.year, min_date.month, max_date.year, max_date.month
+    )
+
+    # Initialize monthly buckets for all calendar months in range
+    buckets: dict[str, dict[str, Any]] = {
+        m: {
+            "month": m,
+            "total_credit": Decimal("0"),
+            "total_debit": Decimal("0"),
+            "transaction_count": 0,
+            "source_rows": [],
+            "credit_paths": [],
+            "debit_paths": [],
+            "credit_rows": [],
+            "debit_rows": [],
+        }
+        for m in month_sequence
+    }
+
+    all_source_rows: list[int] = []
+    all_field_paths: list[str] = []
+
+    for idx, tx, p_date, cr, dr in parsed_transactions:
+        m_key = f"{p_date.year:04d}-{p_date.month:02d}"
+        b = buckets[m_key]
+        b["transaction_count"] += 1
+        sr = tx.get("source_row")
+
+        if cr > Decimal("0"):
+            b["total_credit"] += cr
+            b["credit_paths"].append(f"transactions[{idx}].credit")
+            all_field_paths.append(f"transactions[{idx}].credit")
+            if sr is not None:
+                b["credit_rows"].append(sr)
+                b["source_rows"].append(sr)
+                all_source_rows.append(sr)
+
+        if dr > Decimal("0"):
+            b["total_debit"] += dr
+            b["debit_paths"].append(f"transactions[{idx}].debit")
+            all_field_paths.append(f"transactions[{idx}].debit")
+            if sr is not None:
+                b["debit_rows"].append(sr)
+                b["source_rows"].append(sr)
+                all_source_rows.append(sr)
+
+    # Build monthly breakdown in strict chronological sequence
+    months_list: list[dict[str, Any]] = []
+    for m in month_sequence:
+        b = buckets[m]
+        net_cash_flow = b["total_credit"] - b["total_debit"]
+        s_rows = sorted(list(dict.fromkeys(b["source_rows"])))
+        f_paths = list(dict.fromkeys(b["credit_paths"] + b["debit_paths"]))
+        months_list.append(
+            {
+                "month": m,
+                "total_credit": b["total_credit"],
+                "total_debit": b["total_debit"],
+                "net_cash_flow": net_cash_flow,
+                "transaction_count": b["transaction_count"],
+                "source_refs": _build_source_ref(doc_id, sheet_name, s_rows, f_paths),
+            }
+        )
+
+    # Compute month-over-month changes between consecutive calendar months
+    mom_changes: list[dict[str, Any]] = []
+    for i in range(1, len(months_list)):
+        prev_m = months_list[i - 1]
+        curr_m = months_list[i]
+        cr_change = curr_m["total_credit"] - prev_m["total_credit"]
+        dr_change = curr_m["total_debit"] - prev_m["total_debit"]
+        net_change = curr_m["net_cash_flow"] - prev_m["net_cash_flow"]
+
+        prev_rows = prev_m["source_refs"][0]["source_rows"]
+        curr_rows = curr_m["source_refs"][0]["source_rows"]
+        combined_rows = sorted(list(dict.fromkeys(prev_rows + curr_rows)))
+
+        prev_paths = prev_m["source_refs"][0]["field_paths"]
+        curr_paths = curr_m["source_refs"][0]["field_paths"]
+        combined_paths = list(dict.fromkeys(prev_paths + curr_paths))
+
+        mom_changes.append(
+            {
+                "from_month": prev_m["month"],
+                "to_month": curr_m["month"],
+                "credit_change": cr_change,
+                "debit_change": dr_change,
+                "net_cash_flow_change": net_change,
+                "source_refs": _build_source_ref(
+                    doc_id, sheet_name, combined_rows, combined_paths
+                ),
+            }
+        )
+
+    # Identify highest-income month (strict > ensures earliest month is chosen on tie)
+    highest_income_m = months_list[0]
+    for m_entry in months_list[1:]:
+        if m_entry["total_credit"] > highest_income_m["total_credit"]:
+            highest_income_m = m_entry
+
+    h_inc_bucket = buckets[highest_income_m["month"]]
+    h_inc_rows = sorted(list(dict.fromkeys(h_inc_bucket["credit_rows"])))
+    h_inc_paths = list(dict.fromkeys(h_inc_bucket["credit_paths"]))
+    highest_income_summary = {
+        "month": highest_income_m["month"],
+        "amount": highest_income_m["total_credit"],
+        "source_refs": _build_source_ref(doc_id, sheet_name, h_inc_rows, h_inc_paths),
+    }
+
+    # Identify highest-expense month (strict > ensures earliest month is chosen on tie)
+    highest_expense_m = months_list[0]
+    for m_entry in months_list[1:]:
+        if m_entry["total_debit"] > highest_expense_m["total_debit"]:
+            highest_expense_m = m_entry
+
+    h_exp_bucket = buckets[highest_expense_m["month"]]
+    h_exp_rows = sorted(list(dict.fromkeys(h_exp_bucket["debit_rows"])))
+    h_exp_paths = list(dict.fromkeys(h_exp_bucket["debit_paths"]))
+    highest_expense_summary = {
+        "month": highest_expense_m["month"],
+        "amount": highest_expense_m["total_debit"],
+        "source_refs": _build_source_ref(doc_id, sheet_name, h_exp_rows, h_exp_paths),
+    }
+
+    # Calculate average monthly expenses across all calendar months in span
+    total_expenses = sum((m["total_debit"] for m in months_list), Decimal("0"))
+    month_count = len(month_sequence)
+    avg_expenses = (
+        total_expenses / Decimal(month_count) if month_count > 0 else Decimal("0")
+    )
+
+    all_debit_rows = sorted(
+        list(
+            dict.fromkeys(sr for m in month_sequence for sr in buckets[m]["debit_rows"])
+        )
+    )
+    all_debit_paths = list(
+        dict.fromkeys(p for m in month_sequence for p in buckets[m]["debit_paths"])
+    )
+    average_expenses_summary = {
+        "value": avg_expenses,
+        "month_count": month_count,
+        "source_refs": _build_source_ref(
+            doc_id, sheet_name, all_debit_rows, all_debit_paths
+        ),
+    }
+
+    period_covered = {
+        "start_month": month_sequence[0],
+        "end_month": month_sequence[-1],
+        "month_count": month_count,
+    }
+
+    status = STATUS_AVAILABLE if currency is not None else STATUS_UNAVAILABLE
+    reason = None if currency is not None else WARNING_MISSING_CURRENCY
+
+    return {
+        "status": status,
+        "reason": reason,
+        "currency": currency,
+        "calculation_id": CALCULATION_ID_MONTHLY_CASH_FLOW,
+        "period_covered": period_covered,
+        "months": months_list,
+        "month_over_month_changes": mom_changes,
+        "highest_income_month": highest_income_summary,
+        "highest_expense_month": highest_expense_summary,
+        "average_monthly_expenses": average_expenses_summary,
+        "summary": {
+            "highest_income_month": highest_income_summary,
+            "highest_expense_month": highest_expense_summary,
+            "average_monthly_expenses": average_expenses_summary,
+        },
+        "source_refs": _build_source_ref(
+            doc_id,
+            sheet_name,
+            sorted(list(dict.fromkeys(all_source_rows))),
+            list(dict.fromkeys(all_field_paths)),
+        ),
+    }
+
+
+def calculate_highest_income_month(statement_data: dict[str, Any]) -> dict[str, Any]:
+    """Identify the month with the highest total credit.
+
+    Ties are resolved deterministically by selecting the earliest calendar month.
+    """
+    raw_currency = (
+        statement_data.get("currency") if isinstance(statement_data, dict) else None
+    )
+    currency = raw_currency if _is_valid_currency(raw_currency) else None
+    doc_id, sheet_name = (
+        _get_source_metadata(statement_data)
+        if isinstance(statement_data, dict)
+        else (None, None)
+    )
+
+    flow_result = calculate_monthly_cash_flow(statement_data)
+
+    if flow_result.get("status") != STATUS_AVAILABLE:
+        h_info = flow_result.get("highest_income_month") or {}
+        refs = h_info.get("source_refs") or _build_source_ref(
+            doc_id, sheet_name, [], []
+        )
+        return {
+            "key": "highest_income_month",
+            "value": None,
+            "month": h_info.get("month"),
+            "unit": currency,
+            "status": STATUS_UNAVAILABLE,
+            "reason": flow_result.get("reason"),
+            "calculation_id": CALCULATION_ID_HIGHEST_INCOME_MONTH,
+            "source_refs": refs,
+        }
+
+    h_info = flow_result["highest_income_month"]
+    return {
+        "key": "highest_income_month",
+        "value": h_info["amount"],
+        "month": h_info["month"],
+        "unit": currency,
+        "status": STATUS_AVAILABLE,
+        "reason": None,
+        "calculation_id": CALCULATION_ID_HIGHEST_INCOME_MONTH,
+        "source_refs": h_info["source_refs"],
+    }
+
+
+def calculate_highest_expense_month(statement_data: dict[str, Any]) -> dict[str, Any]:
+    """Identify the month with the highest total debit.
+
+    Ties are resolved deterministically by selecting the earliest calendar month.
+    """
+    raw_currency = (
+        statement_data.get("currency") if isinstance(statement_data, dict) else None
+    )
+    currency = raw_currency if _is_valid_currency(raw_currency) else None
+    doc_id, sheet_name = (
+        _get_source_metadata(statement_data)
+        if isinstance(statement_data, dict)
+        else (None, None)
+    )
+
+    flow_result = calculate_monthly_cash_flow(statement_data)
+
+    if flow_result.get("status") != STATUS_AVAILABLE:
+        h_info = flow_result.get("highest_expense_month") or {}
+        refs = h_info.get("source_refs") or _build_source_ref(
+            doc_id, sheet_name, [], []
+        )
+        return {
+            "key": "highest_expense_month",
+            "value": None,
+            "month": h_info.get("month"),
+            "unit": currency,
+            "status": STATUS_UNAVAILABLE,
+            "reason": flow_result.get("reason"),
+            "calculation_id": CALCULATION_ID_HIGHEST_EXPENSE_MONTH,
+            "source_refs": refs,
+        }
+
+    h_info = flow_result["highest_expense_month"]
+    return {
+        "key": "highest_expense_month",
+        "value": h_info["amount"],
+        "month": h_info["month"],
+        "unit": currency,
+        "status": STATUS_AVAILABLE,
+        "reason": None,
+        "calculation_id": CALCULATION_ID_HIGHEST_EXPENSE_MONTH,
+        "source_refs": h_info["source_refs"],
+    }
+
+
+def calculate_average_monthly_expenses(
+    statement_data: dict[str, Any],
+) -> dict[str, Any]:
+    """Calculate average monthly expenses across the contiguous calendar span.
+
+    Divides total expenses by the total count of calendar months between the
+    first and last transaction.
+    """
+    raw_currency = (
+        statement_data.get("currency") if isinstance(statement_data, dict) else None
+    )
+    currency = raw_currency if _is_valid_currency(raw_currency) else None
+    doc_id, sheet_name = (
+        _get_source_metadata(statement_data)
+        if isinstance(statement_data, dict)
+        else (None, None)
+    )
+
+    flow_result = calculate_monthly_cash_flow(statement_data)
+
+    if flow_result.get("status") != STATUS_AVAILABLE:
+        avg_info = flow_result.get("average_monthly_expenses") or {}
+        refs = avg_info.get("source_refs") or _build_source_ref(
+            doc_id, sheet_name, [], []
+        )
+        return {
+            "key": "average_monthly_expenses",
+            "value": None,
+            "month_count": avg_info.get("month_count", 0),
+            "unit": currency,
+            "status": STATUS_UNAVAILABLE,
+            "reason": flow_result.get("reason"),
+            "calculation_id": CALCULATION_ID_AVERAGE_MONTHLY_EXPENSES,
+            "source_refs": refs,
+        }
+
+    avg_info = flow_result["average_monthly_expenses"]
+    return {
+        "key": "average_monthly_expenses",
+        "value": avg_info["value"],
+        "month_count": avg_info["month_count"],
+        "unit": currency,
+        "status": STATUS_AVAILABLE,
+        "reason": None,
+        "calculation_id": CALCULATION_ID_AVERAGE_MONTHLY_EXPENSES,
+        "source_refs": avg_info["source_refs"],
+    }
