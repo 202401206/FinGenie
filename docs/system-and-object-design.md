@@ -38,7 +38,7 @@ The FinGenie architecture follows a modular monolith design pattern within a sin
 ```
 +-----------------------------------------------------------------------------------+
 |                              Client Tier (Browser)                                |
-|  React 18 + Vite (SPA) • Manrope/Inter Typography • Tailwind/Custom Fintech UI     |
+|  React 19 + Vite (SPA) • Manrope/Inter Typography • Tailwind/Custom Fintech UI     |
 +-----------------------------------------+-----------------------------------------+
                                           | HTTP / REST (Bearer JWT)
                                           v
@@ -112,7 +112,7 @@ The diagram below illustrates the actual components and relationships across all
 ```mermaid
 flowchart TD
     subgraph Client["Client Tier (Browser)"]
-        UI["React 18 / Vite SPA"]
+        UI["React 19 / Vite SPA"]
         AuthClient["Supabase Auth Client"]
     end
 
@@ -250,16 +250,19 @@ sequenceDiagram
     %% Upload & Ingestion
     Note over User, Storage: Phase 1: Ingestion, Validation & Persistence
     User->>API: POST /api/upload (Multipart: file, user_type, document_type)
-    API->>API: Check Bearer JWT & Request Body Limits (5 MiB)
-    API->>Svc: upload(file_stream, user_id, workspace_id)
-    Svc->>Svc: Reserve Source Attempt & Validate Policy
+    API->>API: Check Bearer JWT & Form Fields (file, user_type, document_type)
+    API->>Svc: process(file, user_type=user_type, document_type=document_type)
+    Svc->>Svc: validate_upload() (Bounded read & policy check)
     Svc->>Parser: parse_bank_statement(content, file_kind, doc_id)
     Parser->>Parser: Map Headers, Parse Dates, Extract 1-based source_rows
     Parser-->>Svc: Validated BankStatement Schema
-    Svc->>Storage: Store Raw File ({user_id}/{workspace_id}/{doc_id}/source.csv)
-    Svc->>DB: Atomic Save (documents row + transactions rows)
-    Svc-->>API: UploadResponse(workspace_id, document_id, status="parsed")
-    API-->>User: 201 Created (UploadResponse JSON)
+    Svc->>DB: Reserve attempt (creates workspace record)
+    DB-->>Svc: Created workspace (workspace.id)
+    Svc->>Storage: Store Raw File ({user_id}/{workspace.id}/{document.id}/source.csv)
+    Svc->>DB: Finalize parsed document (creates document & transactions rows)
+    DB-->>Svc: Created document (document.id, status="parsed")
+    Svc-->>API: UploadResponse(workspace=workspace, document=document)
+    API-->>User: 201 Created (UploadResponse JSON: {workspace: {id, ...}, document: {id, status}})
 
     %% Deterministic Analysis
     Note over User, Analysis: Phase 2: Deterministic Financial Analysis
@@ -410,7 +413,7 @@ classDiagram
         -UploadRecoveryService recovery
         -WorkspaceRepository workspaces
         -UploadPolicy policy
-        +upload(request, reader) UploadResponse
+        +process(file, user_type, document_type) UploadResponse
     }
 
     class WorkspaceRepository {

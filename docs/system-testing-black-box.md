@@ -108,8 +108,8 @@ Equivalence partitioning divides the input domain into classes of valid and inva
 | **EP-AMT-I5** | Transaction Amount | Non-numeric arbitrary strings (`"N/A"`, `"pending"`, `""`) | Invalid | Rejected; metric marked `status: "unavailable"`. |
 | **EP-CUR-V1** | Currency | Valid non-empty 3-letter currency code (e.g., `"INR"`, `"USD"`, `"EUR"`) | Valid | Units confirmed; metrics marked `status: "available"` with matching `unit`. |
 | **EP-CUR-I1** | Currency | Missing currency (`null` or omitted key) | Invalid | All monetary metrics `unavailable` with calculation-layer `unit: null` (serialized as `unit: "unknown"` in the REST API response); `reliability: "insufficient_data"`; warning: `"Missing statement currency; monetary units unconfirmed."`. |
-| **EP-CUR-I2** | Currency | Blank or whitespace string (`""`, `"   "`) | Invalid | Evaluated as unconfirmed currency; calculation-layer `unit: null` / REST API `unit: "unknown"`; `reliability: "insufficient_data"`; warning: `"Missing statement currency; monetary units unconfirmed."`. |
-| **EP-CUR-I3** | Currency | Malformed non-empty currency string (e.g., `"US Dollar"`, `"123"`, `"IN"`, `"USDT"`) | Invalid | Rejected at schema-validation layer by `BankStatement.validate_currency` (`pydantic.ValidationError`: requires 3-letter uppercase ISO code). Ingestion halts before reaching downstream analysis engine. (Differs from missing currency, which is schema-valid and handled downstream with `reliability: "insufficient_data"`). |
+| **EP-CUR-I2** | Currency | Blank or whitespace string (`""`, `"   "`) | Invalid | Rejected during CSV parsing and statement schema validation (`BankStatement.validate_currency` requires a three-letter format check); blank CSV currency values do not successfully reach the calculation helper through the normal upload pipeline. If the calculation helper is invoked directly with a blank or whitespace currency string, it treats it as missing currency (`status: "unavailable"`, calculation-layer `unit: null`, `reliability: "insufficient_data"`, warning: `"Missing statement currency; monetary units unconfirmed."`). In contrast, a schema-valid statement with `currency: null` or omitted key (EP-CUR-I1) passes ingestion and is serialized as `unit: "unknown"` in the REST API response. |
+| **EP-CUR-I3** | Currency | Malformed currency string failing three-letter format (e.g., `"US Dollar"`, `"123"`, `"IN"`, `"USDT"`) | Invalid | Rejected at schema-validation layer by `BankStatement.validate_currency` (`pydantic.ValidationError`: three-letter format check matching `^[A-Z]{3}$`). The schema enforces the three-letter uppercase format but does not validate whether a currency code is an officially assigned or recognized currency (e.g., the schema accepts unassigned code `"ZZZ"`). Ingestion halts before reaching downstream analysis engine. (Differs from schema-valid missing currency `null`/omitted, which is handled downstream with `reliability: "insufficient_data"`). |
 | **EP-TXN-V1** | Transactions Array | Non-empty array of valid transaction dictionaries | Valid | Normal multi-transaction summation and trace generation. |
 | **EP-TXN-V2** | Transactions Array | Empty array (`[]`) with matching balances ($O = C$) | Valid | Zero activity analysis: `credit=0`, `debit=0`, `net=0`, `reliability: "valid"`, `warnings: []`. |
 | **EP-TXN-I1** | Transactions Array | Empty array (`[]`) with mismatching balances ($O \ne C$) | Invalid | Reconciliation discrepancy detected; `reliability: "unreliable"`. |
@@ -173,7 +173,7 @@ The following structured test cases specify the complete acceptance requirements
 | Test Case ID | Scenario / Feature | Observable Input / Condition | Expected Observable Result | Acceptance Criterion |
 | :--- | :--- | :--- | :--- | :--- |
 | **TC-BB-BNK-001** | Standard Credit Summation | 3 transactions: `credit: 1500.00` (row 6), `credit: 3500.00` (row 7), `credit: 0.00` (row 8). Currency: `"INR"`. | `status: "available"`<br>`value: 5000.00`<br>`unit: "INR"`<br>`calculation_id: "bank.total_credit.v1"`<br>`source_refs: [ { source_rows: [6, 7], field_paths: ["transactions[0].credit", "transactions[1].credit"] } ]` | Sums only non-zero positive credits; ignores zero credit; records exact 1-based source rows. |
-| **TC-BB-BNK-002** | Standard Debit Summation | 3 transactions: `debit: 500.00` (row 7), `debit: 2000.00` (row 8), `debit: 0.00` (row 6). Currency: `"INR"`. | `status: "available"`<br>`value: 2500.00`<br>`unit: "INR"`<br>`calculation_id: "bank.total_debit.v1"`<br>`source_refs: [ { source_rows: [7, 8], field_paths: ["transactions[1].debit", "transactions[2].debit"] } ]` | Sums non-zero debits; captures correct source rows and field paths. |
+| **TC-BB-BNK-002** | Standard Debit Summation | 3 transactions in documented order: `debit: 500.00` (row 7), `debit: 2000.00` (row 8), `debit: 0.00` (row 6). Currency: `"INR"`. | `status: "available"`<br>`value: 2500.00`<br>`unit: "INR"`<br>`calculation_id: "bank.total_debit.v1"`<br>`source_refs: [ { source_rows: [7, 8], field_paths: ["transactions[0].debit", "transactions[1].debit"] } ]` | Sums non-zero debits for transactions at index 0 and 1; excludes the third transaction with zero debit; captures correct source rows and field paths. |
 | **TC-BB-BNK-003** | Net Cash Flow Calculation | `total_credit = 5000.00`, `total_debit = 2500.00`. Contributing rows: credit `[6, 7]`, debit `[7, 8]`. | `status: "available"`<br>`value: 2500.00`<br>`unit: "INR"`<br>`calculation_id: "bank.net_cash_flow.v1"`<br>`source_refs: [ { source_rows: [6, 7, 8] } ]` | Correctly evaluates $5000 - 2500 = 2500$; merges unique source rows in sorted order (`[6, 7, 8]`). |
 | **TC-BB-BNK-004** | Negative Net Cash Flow (Net Outflow) | `total_credit = 1000.00`, `total_debit = 3500.00`. Currency: `"INR"`. | `status: "available"`<br>`value: -2500.00`<br>`unit: "INR"` | Properly represents deficit cash flow with negative sign; never clamps to zero. |
 | **TC-BB-BNK-005** | Rejection of Negative Credit Magnitude | Transaction at index 0 has `credit: -100.00`. | `status: "unavailable"`<br>`value: null`<br>`reason` indicates negative credit magnitude. | Credit magnitude must be non-negative; rejects negative transaction amounts. |
@@ -214,7 +214,7 @@ The following structured test cases specify the complete acceptance requirements
 | :--- | :--- | :--- | :--- | :--- |
 | **TC-BB-BNK-018** | Missing Currency on Statement | Statement has `currency: null` (or omitted key). Valid transactions and balances present. | All monetary metrics have:<br>• `status: "unavailable"`<br>• `value: null`<br>• `unit: null` (calculation-layer metric dicts) / `unit: "unknown"` (REST API `GET /api/workspaces/{id}/analysis` wire response)<br>• `reason: "Missing statement currency; monetary units unconfirmed."`<br>Overall `reliability: "insufficient_data"`<br>Overall `currency: null`<br>`warnings: ["Missing statement currency; monetary units unconfirmed."]` | Enforces contract rule: missing currency blocks all monetary KPIs; calculation layer yields `unit: null` while REST API envelope maps to `unit: "unknown"`; exact warning text emitted. |
 | **TC-BB-BNK-019** | Source Reference Preservation on Missing Currency | Statement has `currency: null`, but valid transaction credit on row 6 and debit on row 7. | `total_credit.source_refs: [ { source_rows: [6], field_paths: ["transactions[0].credit"] } ]`<br>`total_debit.source_refs: [ { source_rows: [7], field_paths: ["transactions[1].debit"] } ]` | Source references are strictly preserved even when metric is unavailable due to missing currency. |
-| **TC-BB-BNK-020** | Empty or Whitespace Currency String | Statement has `currency: ""` or `currency: "   "`. | Evaluated identically to `null` currency (calculation-layer `unit: null`, REST API `unit: "unknown"`).<br>`reliability: "insufficient_data"`<br>`warning: "Missing statement currency; monetary units unconfirmed."` | Blank or whitespace strings do not pass as valid currency codes. |
+| **TC-BB-BNK-020** | Empty or Whitespace Currency String | Statement has `currency: ""` or `currency: "   "`. | In the normal upload pipeline, rejected during CSV parsing and statement schema validation (`BankStatement.validate_currency` three-letter format check), preventing blank CSV currency from reaching the calculation helper. If the calculation helper is invoked directly with a blank or whitespace currency string, it treats it as missing currency (`status: "unavailable"`, `value: None`, calculation-layer `unit: null`, `reliability: "insufficient_data"`, `warning: "Missing statement currency; monetary units unconfirmed."`). (Distinguished from schema-valid `currency: null` or omitted key in TC-BB-BNK-018, which passes ingestion and produces REST `unit: "unknown"`). | Enforces that blank or whitespace strings fail three-letter currency format validation during ingestion, while direct calculation helper calls treat unconfirmed currency as missing. |
 | **TC-BB-BNK-021** | Invalid Non-String Currency Types | Statement has non-string currency value, e.g., `currency: 123` or `currency: ["INR"]`. | Rejected at the schema-validation layer with `pydantic.ValidationError` during `BankStatement` model parsing, before calculation execution. The `POST /api/upload` multipart endpoint does not accept a direct JSON statement currency field. Do not describe raw schema type violations as HTTP 422 responses from this endpoint. | Invalid currency types are rejected during schema validation rather than treated as missing currency. Schema-valid missing currency (`null` or omitted key) remains a separate downstream analysis case evaluated in TC-BB-BNK-018. |
 
 ---
@@ -490,10 +490,30 @@ analysis_res = httpx.get(
 )
 assert analysis_res.status_code == 200
 
-# 5. Complete Metric and Citation Verification: Assert value, unit, status, calculation_id, and single citation
+# 5. Complete Envelope, Metric, and Citation Verification
+import json
 from decimal import Decimal
 
-analysis_data = analysis_res.json()
+# Decode response with parse_float=Decimal to preserve exact numeric values
+payload = json.loads(analysis_res.content, parse_float=Decimal)
+
+# Top-level envelope validations (workspace identity, document type, currency, reliability, warnings)
+assert payload["workspace_id"] == workspace_id, (
+    f"Expected workspace_id '{workspace_id}', got '{payload.get('workspace_id')}'"
+)
+assert payload["document_type"] == "bank_statement", (
+    f"Expected document_type 'bank_statement', got '{payload.get('document_type')}'"
+)
+assert payload["currency"] == "INR", (
+    f"Expected currency 'INR', got '{payload.get('currency')}'"
+)
+assert payload["reliability"] == "valid", (
+    f"Expected reliability 'valid', got '{payload.get('reliability')}'"
+)
+assert payload["warnings"] == [], (
+    f"Expected empty warnings list, got {payload.get('warnings')}"
+)
+
 expected_metrics = {
     "total_credit": {
         "value": Decimal("5000"),
@@ -518,11 +538,11 @@ expected_metrics = {
     },
 }
 
-assert len(analysis_data["metrics"]) == len(expected_metrics), (
-    f"Expected {len(expected_metrics)} metrics, got {len(analysis_data['metrics'])}"
+assert len(payload["metrics"]) == len(expected_metrics), (
+    f"Expected {len(expected_metrics)} metrics, got {len(payload['metrics'])}"
 )
 
-actual_keys = [metric["key"] for metric in analysis_data["metrics"]]
+actual_keys = [metric["key"] for metric in payload["metrics"]]
 assert set(actual_keys) == set(expected_metrics), (
     f"Expected metric keys {set(expected_metrics)}, got {actual_keys}"
 )
@@ -530,14 +550,20 @@ assert len(actual_keys) == len(set(actual_keys)), (
     f"Duplicate metric keys found: {actual_keys}"
 )
 
-for metric in analysis_data["metrics"]:
+for metric in payload["metrics"]:
     key = metric["key"]
     expected = expected_metrics[key]
+    val = metric["value"]
 
-    # Assert metric fields (value, unit, status, calculation_id)
-    actual_val = Decimal(str(metric["value"])) if metric["value"] is not None else None
-    assert actual_val == expected["value"], (
-        f"Value mismatch for {key}: expected {expected['value']}, got {metric['value']}"
+    # Assert metric's value is a JSON number (Decimal or int), rejecting booleans and strings
+    assert not isinstance(val, bool), f"Metric {key} value must not be a boolean: {val}"
+    assert isinstance(val, (Decimal, int)), (
+        f"Metric {key} value must be a numeric Decimal or int, got {type(val).__name__}"
+    )
+
+    # Preserve exact Decimal comparisons after decoding
+    assert Decimal(str(val)) == expected["value"], (
+        f"Value mismatch for {key}: expected {expected['value']}, got {val}"
     )
     assert metric["unit"] == expected["unit"], (
         f"Unit mismatch for {key}: expected {expected['unit']}, got {metric['unit']}"
@@ -566,7 +592,7 @@ for metric in analysis_data["metrics"]:
         f"expected {expected['source_rows']}, got {ref['source_rows']}"
     )
 
-print("[+] All REST metrics, values, units, calculation IDs, and single citations verified successfully!")
+print("[+] All REST envelope properties, metrics, numeric values, units, calculation IDs, and single citations verified successfully!")
 ```
 
 #### Step 3: Verify Observable Financial Analysis Envelope (`GET /api/workspaces/{id}/analysis`)
@@ -608,12 +634,18 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
 
    *Command-Line Dual Citation Verification via jq:*
    ```bash
-   # Verify metrics, values, units, calculation IDs, and exact single citations via jq
+   # Verify envelope metadata, metrics, numeric values, units, calculation IDs, and exact single citations via jq
    curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" \
-     -H "Authorization: Bearer $ACCESS_TOKEN" | jq -e --arg doc_id "$DOCUMENT_ID" '
+     -H "Authorization: Bearer $ACCESS_TOKEN" | jq -e --arg ws_id "$WORKSPACE_ID" --arg doc_id "$DOCUMENT_ID" '
+     (.workspace_id == $ws_id) and
+     (.document_type == "bank_statement") and
+     (.currency == "INR") and
+     (.reliability == "valid") and
+     (.warnings == []) and
      (.metrics | length == 3) and
      ([.metrics[].key] | unique | length) == 3 and
      ((.metrics[] | select(.key == "total_credit")) as $m |
+       ($m.value | type == "number") and
        ($m.value == 5000) and
        ($m.unit == "INR") and
        ($m.status == "available") and
@@ -622,6 +654,7 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
        ($m.source_refs[0].document_id == $doc_id) and
        ($m.source_refs[0].source_rows == [6])) and
      ((.metrics[] | select(.key == "total_debit")) as $m |
+       ($m.value | type == "number") and
        ($m.value == 2500) and
        ($m.unit == "INR") and
        ($m.status == "available") and
@@ -630,6 +663,7 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
        ($m.source_refs[0].document_id == $doc_id) and
        ($m.source_refs[0].source_rows == [7, 8])) and
      ((.metrics[] | select(.key == "net_cash_flow")) as $m |
+       ($m.value | type == "number") and
        ($m.value == 2500) and
        ($m.unit == "INR") and
        ($m.status == "available") and
@@ -640,9 +674,9 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
    ' > /dev/null
 
    if [ $? -eq 0 ]; then
-     echo "[+] All metrics, values, units, calculation IDs, and single citations (document_id + source_rows) verified successfully!"
+     echo "[+] All envelope metadata, metrics, values, units, calculation IDs, and single citations (document_id + source_rows) verified successfully!"
    else
-     echo "[-] ERROR: Response metrics, values, calculation IDs, or citation verification failed!" >&2
+     echo "[-] ERROR: Response metadata, metrics, values, calculation IDs, or citation verification failed!" >&2
      exit 1
    fi
    ```
