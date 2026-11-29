@@ -24,6 +24,10 @@ from app.analysis.bank_kpis import (
     calculate_total_credit,
     calculate_total_debit,
 )
+from app.analysis.duplicate_detector import (
+    CALCULATION_ID_DUPLICATE_DETECTOR,
+    detect_duplicate_transactions,
+)
 
 __all__ = [
     "calculate_working_capital",
@@ -46,4 +50,6 @@ __all__ = [
     "CALCULATION_ID_HIGHEST_EXPENSE_MONTH",
     "CALCULATION_ID_AVERAGE_MONTHLY_EXPENSES",
     "CALCULATION_ID_MOM_CASH_FLOW_CHANGE",
+    "detect_duplicate_transactions",
+    "CALCULATION_ID_DUPLICATE_DETECTOR",
 ]
