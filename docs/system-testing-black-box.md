@@ -109,7 +109,7 @@ Equivalence partitioning divides the input domain into classes of valid and inva
 | **EP-CUR-V1** | Currency | Valid non-empty 3-letter currency code (e.g., `"INR"`, `"USD"`, `"EUR"`) | Valid | Units confirmed; metrics marked `status: "available"` with matching `unit`. |
 | **EP-CUR-I1** | Currency | Missing currency (`null` or omitted key) | Invalid | All monetary metrics `unavailable` with calculation-layer `unit: null` (serialized as `unit: "unknown"` in the REST API response); `reliability: "insufficient_data"`; warning: `"Missing statement currency; monetary units unconfirmed."`. |
 | **EP-CUR-I2** | Currency | Blank or whitespace string (`""`, `"   "`) | Invalid | Rejected during CSV parsing and statement schema validation (`BankStatement.validate_currency` requires a three-letter format check); blank CSV currency values do not successfully reach the calculation helper through the normal upload pipeline. If the calculation helper is invoked directly with a blank or whitespace currency string, it treats it as missing currency (`status: "unavailable"`, calculation-layer `unit: null`, `reliability: "insufficient_data"`, warning: `"Missing statement currency; monetary units unconfirmed."`). In contrast, a schema-valid statement with `currency: null` or omitted key (EP-CUR-I1) passes ingestion and is serialized as `unit: "unknown"` in the REST API response. |
-| **EP-CUR-I3** | Currency | Malformed currency string failing three-letter format (e.g., `"US Dollar"`, `"123"`, `"IN"`, `"USDT"`) | Invalid | Rejected at schema-validation layer by `BankStatement.validate_currency` (`pydantic.ValidationError`: three-letter format check matching `^[A-Z]{3}$`). The schema enforces the three-letter uppercase format but does not validate whether a currency code is an officially assigned or recognized currency (e.g., the schema accepts unassigned code `"ZZZ"`). Ingestion halts before reaching downstream analysis engine. (Differs from schema-valid missing currency `null`/omitted, which is handled downstream with `reliability: "insufficient_data"`). |
+| **EP-CUR-I3** | Currency | Malformed currency string failing three-letter format (e.g., `"US Dollar"`, `"123"`, `"IN"`, `"USDT"`) | Invalid | Rejected at schema-validation layer by `BankStatement.validate_currency` (`pydantic.ValidationError`: three-letter alphabetic check verifying length of 3 and `code.isalpha()`). Consistent with the validator's alphabetic check, non-ASCII alphabetic letters may also be accepted, and the schema does not validate whether a currency code is an officially assigned or recognized ISO currency (e.g., unassigned code `"ZZZ"` is accepted). Ingestion halts before reaching downstream analysis engine. (Differs from schema-valid missing currency `null`/omitted, which is handled downstream with `reliability: "insufficient_data"`). |
 | **EP-TXN-V1** | Transactions Array | Non-empty array of valid transaction dictionaries | Valid | Normal multi-transaction summation and trace generation. |
 | **EP-TXN-V2** | Transactions Array | Empty array (`[]`) with matching balances ($O = C$) | Valid | Zero activity analysis: `credit=0`, `debit=0`, `net=0`, `reliability: "valid"`, `warnings: []`. |
 | **EP-TXN-I1** | Transactions Array | Empty array (`[]`) with mismatching balances ($O \ne C$) | Invalid | Reconciliation discrepancy detected; `reliability: "unreliable"`. |
@@ -634,9 +634,22 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
 
    *Command-Line Dual Citation Verification via jq:*
    ```bash
+   # Capture HTTP status code and response body
+   ANALYSIS_HTTP_RESPONSE=$(curl -s -S -w "\n%{http_code}" -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" \
+     -H "Authorization: Bearer $ACCESS_TOKEN")
+
+   ANALYSIS_BODY=$(echo "$ANALYSIS_HTTP_RESPONSE" | sed '$d')
+   ANALYSIS_STATUS=$(echo "$ANALYSIS_HTTP_RESPONSE" | tail -n 1)
+
+   # Explicit HTTP 200 status check matching Python assert analysis_res.status_code == 200
+   if [ "$ANALYSIS_STATUS" -ne 200 ]; then
+     echo "[-] ERROR: GET /analysis failed with HTTP status $ANALYSIS_STATUS" >&2
+     echo "[-] Response: $ANALYSIS_BODY" >&2
+     exit 1
+   fi
+
    # Verify envelope metadata, metrics, numeric values, units, calculation IDs, and exact single citations via jq
-   curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" \
-     -H "Authorization: Bearer $ACCESS_TOKEN" | jq -e --arg ws_id "$WORKSPACE_ID" --arg doc_id "$DOCUMENT_ID" '
+   echo "$ANALYSIS_BODY" | jq -e --arg ws_id "$WORKSPACE_ID" --arg doc_id "$DOCUMENT_ID" '
      (.workspace_id == $ws_id) and
      (.document_type == "bank_statement") and
      (.currency == "INR") and
