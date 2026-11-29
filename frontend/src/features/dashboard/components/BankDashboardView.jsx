@@ -1,7 +1,7 @@
-import React from 'react';
-import MetricCard from './MetricCard.jsx';
-import TransactionExplorer from './TransactionExplorer.jsx';
-import FinancialMetricsChart from './FinancialMetricsChart.jsx';
+import React from "react";
+import MetricCard from "./MetricCard.jsx";
+import TransactionExplorer from "./TransactionExplorer.jsx";
+import FinancialMetricsChart from "./FinancialMetricsChart.jsx";
 
 /**
  * Bank Statement Dashboard View
@@ -13,14 +13,15 @@ export function BankDashboardView({
   total = 0,
   offset = 0,
   limit = 50,
-  currency = 'INR',
+  currency = null,
   highlightSourceRow = null,
+  highlightDocumentId = null,
   onPageChange = null,
   onInspectEvidence = null,
-  children = null
+  children = null,
 }) {
   // Sort known bank metrics in logical order
-  const order = ['total_credit', 'total_debit', 'net_cash_flow'];
+  const order = ["total_credit", "total_debit", "net_cash_flow"];
   const sortedMetrics = [...metrics].sort((a, b) => {
     const idxA = order.indexOf(a.key);
     const idxB = order.indexOf(b.key);
@@ -42,6 +43,7 @@ export function BankDashboardView({
           <MetricCard
             key={m.key}
             metric={m}
+            currency={currency}
             onInspectEvidence={onInspectEvidence}
           />
         ))}
@@ -62,6 +64,7 @@ export function BankDashboardView({
         limit={limit}
         currency={currency}
         highlightSourceRow={highlightSourceRow}
+        highlightDocumentId={highlightDocumentId}
         onPageChange={onPageChange}
       />
 

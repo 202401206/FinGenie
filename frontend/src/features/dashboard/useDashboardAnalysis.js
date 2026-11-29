@@ -1,9 +1,13 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { getWorkspaceAnalysis, isValidAnalysisPayload } from './dashboardService.js';
+import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  getWorkspaceAnalysis,
+  isValidAnalysisPayload,
+} from "./dashboardService.js";
 
 /**
  * Custom React hook to fetch and manage workspace analysis data.
  * Protects against race conditions (stale responses from older workspaces/accounts are discarded).
+ * Properly owns and aborts in-flight fetch requests via AbortController on unmount or re-render.
  *
  * @param {string|null} workspaceId - Current workspace UUID
  * @param {Object} [options]
@@ -20,8 +24,15 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
 
   // Request generation counter: incremented on every new request or context change
   const requestGenRef = useRef(0);
+  const activeControllerRef = useRef(null);
 
   const fetchAnalysis = useCallback(async () => {
+    // Abort previous in-flight request if any
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort();
+      activeControllerRef.current = null;
+    }
+
     if (!workspaceId || skip) {
       setAnalysis(null);
       setLoading(false);
@@ -31,7 +42,10 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
 
     const gen = ++requestGenRef.current;
     const controller = new AbortController();
+    activeControllerRef.current = controller;
 
+    // Immediately clear sensitive previous-context data on new fetch initiation
+    setAnalysis(null);
     setLoading(true);
     setError(null);
 
@@ -42,7 +56,9 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
       if (requestGenRef.current !== gen) return;
 
       if (!isValidAnalysisPayload(data)) {
-        throw new Error('Received an unexpected analysis response format from the server.');
+        throw new Error(
+          "Received an unexpected analysis response format from the server.",
+        );
       }
 
       setAnalysis(data);
@@ -52,22 +68,30 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
       if (requestGenRef.current !== gen) return;
 
       // Ignore client-side aborts
-      if (err.name === 'AbortError') return;
+      if (err.name === "AbortError") return;
 
       let errorMsg;
       if (err.status === 404) {
-        errorMsg = 'Workspace analysis not found. The workspace may have been removed or belongs to another account.';
+        errorMsg =
+          "Workspace analysis not found. The workspace may have been removed or belongs to another account.";
       } else if (err.status === 409) {
-        errorMsg = err.message || 'Document is not yet ready for analysis (document_not_ready).';
+        errorMsg =
+          err.message ||
+          "Document is not yet ready for analysis (document_not_ready).";
       } else if (err.status === 503) {
-        errorMsg = 'Financial analysis database service is temporarily unavailable. Please retry shortly.';
+        errorMsg =
+          "Financial analysis database service is temporarily unavailable. Please retry shortly.";
       } else {
-        errorMsg = err.message || 'Failed to load workspace analysis.';
+        errorMsg = err.message || "Failed to load workspace analysis.";
       }
 
       setAnalysis(null);
       setLoading(false);
       setError(errorMsg);
+    } finally {
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
+      }
     }
   }, [workspaceId, skip]);
 
@@ -76,8 +100,12 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
     fetchAnalysis();
 
     return () => {
-      // Invalidate in-flight responses on unmount or re-render
+      // Invalidate in-flight responses and abort active fetch on unmount or re-render
       requestGenRef.current += 1;
+      if (activeControllerRef.current) {
+        activeControllerRef.current.abort();
+        activeControllerRef.current = null;
+      }
     };
   }, [fetchAnalysis, userId, financialEpoch]);
 
@@ -85,7 +113,7 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
     analysis,
     loading,
     error,
-    reload: fetchAnalysis
+    reload: fetchAnalysis,
   };
 }
 

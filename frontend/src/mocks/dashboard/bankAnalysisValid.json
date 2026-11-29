@@ -48,7 +48,11 @@
           "document_id": "10000000-0000-4000-8000-000000000001",
           "sheet_name": null,
           "source_rows": [6, 7, 8],
-          "field_paths": ["transactions[0].credit", "transactions[1].debit", "transactions[2].debit"]
+          "field_paths": [
+            "transactions[0].credit",
+            "transactions[1].debit",
+            "transactions[2].debit"
+          ]
         }
       ]
     }

@@ -1,42 +1,92 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useAuth } from './hooks/useAuth.js';
-import { LoginPage } from './features/auth/LoginPage.jsx';
-import { SignUpPage } from './features/auth/SignUpPage.jsx';
-import { TransactionHistoryPage } from './features/transactions/TransactionHistoryPage.jsx';
-import { TransactionDetailDrawer } from './features/transactions/TransactionDetailDrawer.jsx';
-import UploadPage from './features/upload/UploadPage.jsx';
-import SettingsPage from './features/settings/SettingsPage.jsx';
-import AppLayout from './components/layout/AppLayout.jsx';
-import { getWorkspaceDetail, getWorkspaceTransactions } from './services/api.js';
-import { adaptTransactionList } from './utils/transactionAdapter.js';
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useAuth } from "./hooks/useAuth.js";
+import { LoginPage } from "./features/auth/LoginPage.jsx";
+import { SignUpPage } from "./features/auth/SignUpPage.jsx";
+import { TransactionHistoryPage } from "./features/transactions/TransactionHistoryPage.jsx";
+import { TransactionDetailDrawer } from "./features/transactions/TransactionDetailDrawer.jsx";
+import UploadPage from "./features/upload/UploadPage.jsx";
+import SettingsPage from "./features/settings/SettingsPage.jsx";
+import AppLayout from "./components/layout/AppLayout.jsx";
+import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
+import {
+  getWorkspaceDetail,
+  getWorkspaceTransactions,
+} from "./services/api.js";
+import { adaptTransactionList } from "./utils/transactionAdapter.js";
 
 const DEMO_TRANSACTIONS = [
-  { id: 'demo-1', date: '2026-10-24', description: 'UPI/Zomato Media Ltd/Order-94821', debit: 649.00, credit: null, balance: 142350.50, source_row: 142 },
-  { id: 'demo-2', date: '2026-10-22', description: 'TCS LTD / OCT SALARY / CMS NEFT', debit: null, credit: 125000.00, balance: 142999.50, source_row: 141 },
-  { id: 'demo-3', date: '2026-10-15', description: 'RENT PAYMENT TO LANDLORD S BALAJI', debit: 28000.00, credit: null, balance: 45419.50, source_row: 140 }
+  {
+    id: "demo-1",
+    date: "2026-10-24",
+    description: "UPI/Zomato Media Ltd/Order-94821",
+    debit: 649.0,
+    credit: null,
+    balance: 142350.5,
+    source_row: 142,
+  },
+  {
+    id: "demo-2",
+    date: "2026-10-22",
+    description: "TCS LTD / OCT SALARY / CMS NEFT",
+    debit: null,
+    credit: 125000.0,
+    balance: 142999.5,
+    source_row: 141,
+  },
+  {
+    id: "demo-3",
+    date: "2026-10-15",
+    description: "RENT PAYMENT TO LANDLORD S BALAJI",
+    debit: 28000.0,
+    credit: null,
+    balance: 45419.5,
+    source_row: 140,
+  },
 ];
 
 function PlaceholderPage({ title, description }) {
   return (
-    <section className="fg-placeholder-page" style={{ padding: '64px 24px', textAlign: 'center' }}>
-      <span style={{
-        display: 'inline-block',
-        fontSize: '11px',
-        fontWeight: 700,
-        color: '#1D8A60',
-        background: '#E7F3EB',
-        padding: '4px 10px',
-        borderRadius: '20px',
-        marginBottom: '12px',
-        letterSpacing: '0.8px'
-      }}>
+    <section
+      className="fg-placeholder-page"
+      style={{ padding: "64px 24px", textAlign: "center" }}
+    >
+      <span
+        style={{
+          display: "inline-block",
+          fontSize: "11px",
+          fontWeight: 700,
+          color: "#1D8A60",
+          background: "#E7F3EB",
+          padding: "4px 10px",
+          borderRadius: "20px",
+          marginBottom: "12px",
+          letterSpacing: "0.8px",
+        }}
+      >
         SPRINT 2 ROADMAP
       </span>
-      <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '8px 0', color: '#18352F' }}>{title}</h2>
-      <p style={{ color: '#66776D', fontSize: '14px', maxWidth: '480px', margin: '0 auto 16px auto', lineHeight: 1.5 }}>
+      <h2
+        style={{
+          fontSize: "22px",
+          fontWeight: 700,
+          margin: "8px 0",
+          color: "#18352F",
+        }}
+      >
+        {title}
+      </h2>
+      <p
+        style={{
+          color: "#66776D",
+          fontSize: "14px",
+          maxWidth: "480px",
+          margin: "0 auto 16px auto",
+          lineHeight: 1.5,
+        }}
+      >
         {description}
       </p>
-      <div style={{ fontSize: '12px', color: '#88998E' }}>
+      <div style={{ fontSize: "12px", color: "#88998E" }}>
         This module is scheduled for Sprint 2 per team specification.
       </div>
     </section>
@@ -60,8 +110,8 @@ const EMPTY_LEDGER = {
 
 export function App() {
   const { session, user, loading, signOut } = useAuth();
-  const [authView, setAuthView] = useState('login'); // 'login' | 'signup'
-  const [activePage, setActivePage] = useState('home');
+  const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
+  const [activePage, setActivePage] = useState("home");
   const [isDemoMode, setIsDemoMode] = useState(false);
 
   // The drawer binds to the workspace it was opened from.
@@ -90,138 +140,178 @@ export function App() {
   }, [currentUserId]);
 
   // ── Core ledger loader ───────────────────────────────────────────────────────
-  const loadWorkspaceLedger = useCallback(async (workspaceId, offset = 0) => {
-    if (!workspaceId) return;
+  const loadWorkspaceLedger = useCallback(
+    async (workspaceId, offset = 0) => {
+      if (!workspaceId) return;
 
-    // Stamp this request so stale responses can be discarded
-    const gen = ++requestGenRef.current;
+      // Stamp this request so stale responses can be discarded
+      const gen = ++requestGenRef.current;
 
-    // Clear stale data immediately so the UI never shows old rows under a new workspace
-    setLedger({
-      ...EMPTY_LEDGER,
-      workspaceId,
-      loading: true,
-    });
-    setSelectedTx(null); // close any open drawer from the previous context
-
-    try {
-      // ── Step 1: workspace detail + document metadata ──────────────────────
-      const details = await getWorkspaceDetail(workspaceId);
-
-      // Drop if a newer request has started (account change or different workspace)
-      if (requestGenRef.current !== gen) return;
-
-      // Validate that the response has the expected shape
-      if (!details || typeof details !== 'object') {
-        setLedger({ ...EMPTY_LEDGER, workspaceId, error: 'Received an unexpected response from the server.' });
-        return;
-      }
-
-      const ws = details.workspace ?? null;
-
-      // Validate documents array — a missing or non-array field is a shape error, not "empty"
-      if (!Array.isArray(details.documents)) {
-        setLedger({ ...EMPTY_LEDGER, workspaceId, workspace: ws, error: 'Server response is missing document information.' });
-        return;
-      }
-
-      // Determine document readiness
-      // Per Sprint 1 spec, only 'parsed' status means processing is complete.
-      const parsedDoc = details.documents.find(d => d.status === 'parsed') ?? null;
-      const firstDoc  = details.documents[0] ?? null;
-
-      let documentMetadata = null;
-      let preError = null;
-
-      if (details.documents.length === 0) {
-        // No document associated — may be an interrupted upload
-        preError = 'No document is available for this workspace. The upload may have been interrupted.';
-      } else if (!parsedDoc) {
-        // Document exists but is not yet parsed — represent the actual status
-        const actualStatus = firstDoc?.status ?? 'unknown';
-        if (actualStatus === 'failed') {
-          preError = 'Document processing failed. Please upload a new statement or contact support.';
-        } else {
-          preError = `Document is not yet ready (status: ${actualStatus}). Sprint 1 has no background polling — please re-open this workspace later.`;
-        }
-        // Surface the real doc metadata even though it's not parsed, so the UI can show the filename
-        documentMetadata = {
-          id: firstDoc?.id ?? null,
-          original_filename: firstDoc?.original_filename ?? null,
-          currency: firstDoc?.currency ?? null,
-          status: actualStatus,
-          period_start: firstDoc?.period_start ?? null,
-          period_end: firstDoc?.period_end ?? null,
-        };
-      } else {
-        documentMetadata = {
-          id: parsedDoc.id,
-          original_filename: parsedDoc.original_filename,
-          currency: parsedDoc.currency ?? null,
-          status: parsedDoc.status,
-          period_start: parsedDoc.period_start ?? null,
-          period_end: parsedDoc.period_end ?? null,
-        };
-      }
-
-      // If there's a doc readiness error, surface it and stop — do not attempt to load transactions
-      if (preError) {
-        setLedger({ ...EMPTY_LEDGER, workspaceId, workspace: ws, documentMetadata, error: preError });
-        return;
-      }
-
-      // ── Step 2: paginated transactions ────────────────────────────────────
-      const txPage = await getWorkspaceTransactions(workspaceId, transactionsLimit, offset);
-
-      if (requestGenRef.current !== gen) return;
-
-      // Validate transaction page shape — missing/non-array items is a shape error
-      if (!txPage || typeof txPage !== 'object' || !Array.isArray(txPage.items)) {
-        setLedger({ ...EMPTY_LEDGER, workspaceId, workspace: ws, documentMetadata, error: 'Server returned an unexpected transaction response shape.' });
-        return;
-      }
-
-      const rawItems = txPage.items;
-      const totalCount = typeof txPage.total === 'number' ? txPage.total : rawItems.length;
-      const adapted = adaptTransactionList(rawItems, documentMetadata);
-
-      // Publish workspace + document + transactions atomically
+      // Clear stale data immediately so the UI never shows old rows under a new workspace
       setLedger({
+        ...EMPTY_LEDGER,
         workspaceId,
-        workspace: ws,
-        documentMetadata,
-        transactions: adapted,
-        total: totalCount,
-        offset,
-        loading: false,
-        error: null,
+        loading: true,
       });
-      setLedgerCtxId(workspaceId);
-    } catch (err) {
-      if (requestGenRef.current !== gen) return;
+      setSelectedTx(null); // close any open drawer from the previous context
 
-      let errorMsg;
-      if (err.status === 404) {
-        errorMsg = 'Workspace not found. It may belong to another account or have been removed.';
-      } else {
-        errorMsg = err.message || 'Failed to load workspace data.';
+      try {
+        // ── Step 1: workspace detail + document metadata ──────────────────────
+        const details = await getWorkspaceDetail(workspaceId);
+
+        // Drop if a newer request has started (account change or different workspace)
+        if (requestGenRef.current !== gen) return;
+
+        // Validate that the response has the expected shape
+        if (!details || typeof details !== "object") {
+          setLedger({
+            ...EMPTY_LEDGER,
+            workspaceId,
+            error: "Received an unexpected response from the server.",
+          });
+          return;
+        }
+
+        const ws = details.workspace ?? null;
+
+        // Validate documents array — a missing or non-array field is a shape error, not "empty"
+        if (!Array.isArray(details.documents)) {
+          setLedger({
+            ...EMPTY_LEDGER,
+            workspaceId,
+            workspace: ws,
+            error: "Server response is missing document information.",
+          });
+          return;
+        }
+
+        // Determine document readiness
+        // Per Sprint 1 spec, only 'parsed' status means processing is complete.
+        const parsedDoc =
+          details.documents.find((d) => d.status === "parsed") ?? null;
+        const firstDoc = details.documents[0] ?? null;
+
+        let documentMetadata = null;
+        let preError = null;
+
+        if (details.documents.length === 0) {
+          // No document associated — may be an interrupted upload
+          preError =
+            "No document is available for this workspace. The upload may have been interrupted.";
+        } else if (!parsedDoc) {
+          // Document exists but is not yet parsed — represent the actual status
+          const actualStatus = firstDoc?.status ?? "unknown";
+          if (actualStatus === "failed") {
+            preError =
+              "Document processing failed. Please upload a new statement or contact support.";
+          } else {
+            preError = `Document is not yet ready (status: ${actualStatus}). Sprint 1 has no background polling — please re-open this workspace later.`;
+          }
+          // Surface the real doc metadata even though it's not parsed, so the UI can show the filename
+          documentMetadata = {
+            id: firstDoc?.id ?? null,
+            original_filename: firstDoc?.original_filename ?? null,
+            currency: firstDoc?.currency ?? null,
+            status: actualStatus,
+            period_start: firstDoc?.period_start ?? null,
+            period_end: firstDoc?.period_end ?? null,
+          };
+        } else {
+          documentMetadata = {
+            id: parsedDoc.id,
+            original_filename: parsedDoc.original_filename,
+            currency: parsedDoc.currency ?? null,
+            status: parsedDoc.status,
+            period_start: parsedDoc.period_start ?? null,
+            period_end: parsedDoc.period_end ?? null,
+          };
+        }
+
+        // If there's a doc readiness error, surface it and stop — do not attempt to load transactions
+        if (preError) {
+          setLedger({
+            ...EMPTY_LEDGER,
+            workspaceId,
+            workspace: ws,
+            documentMetadata,
+            error: preError,
+          });
+          return;
+        }
+
+        // ── Step 2: paginated transactions ────────────────────────────────────
+        const txPage = await getWorkspaceTransactions(
+          workspaceId,
+          transactionsLimit,
+          offset,
+        );
+
+        if (requestGenRef.current !== gen) return;
+
+        // Validate transaction page shape — missing/non-array items is a shape error
+        if (
+          !txPage ||
+          typeof txPage !== "object" ||
+          !Array.isArray(txPage.items)
+        ) {
+          setLedger({
+            ...EMPTY_LEDGER,
+            workspaceId,
+            workspace: ws,
+            documentMetadata,
+            error: "Server returned an unexpected transaction response shape.",
+          });
+          return;
+        }
+
+        const rawItems = txPage.items;
+        const totalCount =
+          typeof txPage.total === "number" ? txPage.total : rawItems.length;
+        const adapted = adaptTransactionList(rawItems, documentMetadata);
+
+        // Publish workspace + document + transactions atomically
+        setLedger({
+          workspaceId,
+          workspace: ws,
+          documentMetadata,
+          transactions: adapted,
+          total: totalCount,
+          offset,
+          loading: false,
+          error: null,
+        });
+        setLedgerCtxId(workspaceId);
+      } catch (err) {
+        if (requestGenRef.current !== gen) return;
+
+        let errorMsg;
+        if (err.status === 404) {
+          errorMsg =
+            "Workspace not found. It may belong to another account or have been removed.";
+        } else {
+          errorMsg = err.message || "Failed to load workspace data.";
+        }
+
+        // On error: clear rows — never show stale rows from a different workspace.
+        // Preserve workspaceId and offset so a Retry can re-request the same page.
+        setLedger({ ...EMPTY_LEDGER, workspaceId, offset, error: errorMsg });
       }
-
-      // On error: clear rows — never show stale rows from a different workspace.
-      // Preserve workspaceId and offset so a Retry can re-request the same page.
-      setLedger({ ...EMPTY_LEDGER, workspaceId, offset, error: errorMsg });
-    }
-  }, [transactionsLimit]);
+    },
+    [transactionsLimit],
+  );
 
   // ── Workspace selection ─────────────────────────────────────────────────────
-  const handleSelectWorkspace = useCallback((workspaceId) => {
-    setActivePage('transactions');
-    loadWorkspaceLedger(workspaceId, 0);
-  }, [loadWorkspaceLedger]);
+  const handleSelectWorkspace = useCallback(
+    (workspaceId) => {
+      setActivePage("transactions");
+      loadWorkspaceLedger(workspaceId, 0);
+    },
+    [loadWorkspaceLedger],
+  );
 
   // ── Page navigation — clears the drawer when leaving Transactions ───────────
   const handleNavigate = useCallback((page) => {
-    if (page !== 'transactions') {
+    if (page !== "transactions") {
       // Leaving the transactions page: close any open drawer
       setSelectedTx(null);
     }
@@ -229,15 +319,18 @@ export function App() {
   }, []);
 
   // ── Page change ─────────────────────────────────────────────────────────────
-  const handlePageChange = useCallback((newOffset) => {
-    if (isDemoMode) {
-      setLedger(prev => ({ ...prev, offset: newOffset }));
-      return;
-    }
-    if (ledger.workspaceId) {
-      loadWorkspaceLedger(ledger.workspaceId, newOffset);
-    }
-  }, [isDemoMode, ledger.workspaceId, loadWorkspaceLedger]);
+  const handlePageChange = useCallback(
+    (newOffset) => {
+      if (isDemoMode) {
+        setLedger((prev) => ({ ...prev, offset: newOffset }));
+        return;
+      }
+      if (ledger.workspaceId) {
+        loadWorkspaceLedger(ledger.workspaceId, newOffset);
+      }
+    },
+    [isDemoMode, ledger.workspaceId, loadWorkspaceLedger],
+  );
 
   // ── Retry — re-runs the same workspace + offset that failed ─────────────────
   // Uses ledger.workspaceId and ledger.offset which are preserved even on failure,
@@ -261,7 +354,17 @@ export function App() {
   // ── Auth loading screen ─────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: '#F4F7F5', color: '#18352F', fontFamily: 'sans-serif' }}>
+      <div
+        style={{
+          display: "flex",
+          height: "100vh",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#F4F7F5",
+          color: "#18352F",
+          fontFamily: "sans-serif",
+        }}
+      >
         <div>Loading FinGenie authentication...</div>
       </div>
     );
@@ -269,35 +372,39 @@ export function App() {
 
   // ── Auth flow ───────────────────────────────────────────────────────────────
   if (!session && !isDemoMode) {
-    if (authView === 'signup') {
+    if (authView === "signup") {
       return (
         <SignUpPage
-          onSignUpSuccess={() => setAuthView('login')}
-          onNavigateLogin={() => setAuthView('login')}
+          onSignUpSuccess={() => setAuthView("login")}
+          onNavigateLogin={() => setAuthView("login")}
         />
       );
     }
     return (
       <LoginPage
-        onLoginSuccess={() => setAuthView('login')}
+        onLoginSuccess={() => setAuthView("login")}
         onEnableDemoMode={() => setIsDemoMode(true)}
-        onNavigateSignUp={() => setAuthView('signup')}
+        onNavigateSignUp={() => setAuthView("signup")}
       />
     );
   }
 
   // ── Demo data (isolated from real workspace data) ───────────────────────────
-  const demoDocMeta = { original_filename: 'HDFC_Statement_Oct2026.csv', currency: 'INR', status: 'parsed' };
+  const demoDocMeta = {
+    original_filename: "HDFC_Statement_Oct2026.csv",
+    currency: "INR",
+    status: "parsed",
+  };
   const demoList = adaptTransactionList(DEMO_TRANSACTIONS, demoDocMeta);
 
   // ── Page renderer ───────────────────────────────────────────────────────────
   function renderPageContent() {
     switch (activePage) {
-      case 'home':
-      case 'upload':
+      case "home":
+      case "upload":
         return <UploadPage onSelectWorkspace={handleSelectWorkspace} />;
 
-      case 'transactions':
+      case "transactions":
         if (isDemoMode) {
           return (
             <TransactionHistoryPage
@@ -306,29 +413,67 @@ export function App() {
               offset={0}
               limit={50}
               documentMetadata={demoDocMeta}
-              analysisKpis={{ total_inflow: 125000, total_outflow: 28649, closing_balance: 142350.50 }}
+              analysisKpis={{
+                total_inflow: 125000,
+                total_outflow: 28649,
+                closing_balance: 142350.5,
+              }}
               onSelectTransaction={(tx) => {
                 setSelectedTx(tx);
-                setLedgerCtxId('demo');
+                setLedgerCtxId("demo");
               }}
-              onNavigateUpload={() => handleNavigate('home')}
+              onNavigateUpload={() => handleNavigate("home")}
             />
           );
         }
 
         if (!ledger.workspaceId) {
           return (
-            <div style={{ padding: '64px 32px', textAlign: 'center' }}>
-              <div style={{ maxWidth: '480px', margin: '0 auto', background: 'white', padding: '36px', borderRadius: '12px', border: '1px solid #e5ebe7' }}>
-                <div style={{ fontSize: '32px', marginBottom: '12px' }}>📊</div>
-                <h2 style={{ fontSize: '20px', fontWeight: 700, margin: '0 0 8px 0', color: '#18352f' }}>No workspace selected</h2>
-                <p style={{ color: '#66776d', fontSize: '14px', lineHeight: 1.5, margin: '0 0 20px 0' }}>
-                  Upload a bank statement or select an existing workspace from your Recent Documents.
+            <div style={{ padding: "64px 32px", textAlign: "center" }}>
+              <div
+                style={{
+                  maxWidth: "480px",
+                  margin: "0 auto",
+                  background: "white",
+                  padding: "36px",
+                  borderRadius: "12px",
+                  border: "1px solid #e5ebe7",
+                }}
+              >
+                <div style={{ fontSize: "32px", marginBottom: "12px" }}>📊</div>
+                <h2
+                  style={{
+                    fontSize: "20px",
+                    fontWeight: 700,
+                    margin: "0 0 8px 0",
+                    color: "#18352f",
+                  }}
+                >
+                  No workspace selected
+                </h2>
+                <p
+                  style={{
+                    color: "#66776d",
+                    fontSize: "14px",
+                    lineHeight: 1.5,
+                    margin: "0 0 20px 0",
+                  }}
+                >
+                  Upload a bank statement or select an existing workspace from
+                  your Recent Documents.
                 </p>
                 <button
                   type="button"
-                  onClick={() => setActivePage('home')}
-                  style={{ background: '#1d8a60', color: 'white', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}
+                  onClick={() => setActivePage("home")}
+                  style={{
+                    background: "#1d8a60",
+                    color: "white",
+                    border: "none",
+                    padding: "10px 18px",
+                    borderRadius: "8px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
                 >
                   Go to Upload / Recent Documents →
                 </button>
@@ -353,22 +498,34 @@ export function App() {
               setSelectedTx(tx);
               setLedgerCtxId(ledger.workspaceId);
             }}
-            onNavigateUpload={() => handleNavigate('home')}
+            onNavigateUpload={() => handleNavigate("home")}
           />
         );
 
-      case 'settings':
+      case "settings":
         return <SettingsPage />;
 
-      case 'dashboard':
+      case "dashboard":
         return (
-          <PlaceholderPage
-            title="Financial Dashboard"
-            description="Visual balance trends, income/expense distributions, and category breakdowns will appear here."
+          <DashboardPage
+            workspaceId={isDemoMode ? "demo-workspace" : ledger.workspaceId}
+            documentMetadata={
+              isDemoMode ? demoDocMeta : ledger.documentMetadata
+            }
+            transactions={isDemoMode ? demoList : ledger.transactions}
+            total={isDemoMode ? demoList.length : ledger.total}
+            offset={isDemoMode ? 0 : ledger.offset}
+            limit={transactionsLimit}
+            userId={user?.id ?? null}
+            loading={isDemoMode ? false : ledger.loading}
+            error={isDemoMode ? null : ledger.error}
+            onPageChange={handlePageChange}
+            onRetry={handleRetry}
+            onNavigate={handleNavigate}
           />
         );
 
-      case 'assistant':
+      case "assistant":
         return (
           <PlaceholderPage
             title="AI Financial Assistant"
@@ -376,7 +533,7 @@ export function App() {
           />
         );
 
-      case 'chat-history':
+      case "chat-history":
         return (
           <PlaceholderPage
             title="Audit & Chat History"
@@ -394,16 +551,19 @@ export function App() {
   // 2. The active page is 'transactions' (navigating away closes it)
   // 3. The drawer's context matches the current workspace (workspace switch closes it)
   // Demo mode uses its own context ('demo') distinct from any real workspace ID.
-  const drawerOpen = Boolean(selectedTx)
-    && activePage === 'transactions'
-    && (isDemoMode ? ledgerCtxId === 'demo' : (ledgerCtxId === ledger.workspaceId && Boolean(ledger.workspaceId)));
+  const drawerOpen =
+    Boolean(selectedTx) &&
+    activePage === "transactions" &&
+    (isDemoMode
+      ? ledgerCtxId === "demo"
+      : ledgerCtxId === ledger.workspaceId && Boolean(ledger.workspaceId));
 
   return (
     <>
       <AppLayout
         activePage={activePage}
         onNavigate={handleNavigate}
-        user={user || (isDemoMode ? { email: 'Demo Mode (Preview)' } : null)}
+        user={user || (isDemoMode ? { email: "Demo Mode (Preview)" } : null)}
         onLogout={handleLogout}
       >
         {renderPageContent()}

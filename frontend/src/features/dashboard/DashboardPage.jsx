@@ -1,25 +1,23 @@
-import React, { useState, useEffect } from 'react';
-import ReliabilityBanner from './components/ReliabilityBanner.jsx';
-import EvidenceFocusBanner from './components/EvidenceFocusBanner.jsx';
-import FinancialSummaryMount from './components/FinancialSummaryMount.jsx';
-import BankDashboardView from './components/BankDashboardView.jsx';
-import BalanceSheetDashboardView from './components/BalanceSheetDashboardView.jsx';
+import React, { useState, useEffect } from "react";
+import ReliabilityBanner from "./components/ReliabilityBanner.jsx";
+import EvidenceFocusBanner from "./components/EvidenceFocusBanner.jsx";
+import FinancialSummaryMount from "./components/FinancialSummaryMount.jsx";
+import BankDashboardView from "./components/BankDashboardView.jsx";
+import BalanceSheetDashboardView from "./components/BalanceSheetDashboardView.jsx";
 import {
   DashboardLoadingState,
   DashboardEmptyState,
   DashboardErrorState,
-  DashboardDeletionPendingState
-} from './components/DashboardStates.jsx';
-import { formatCurrencyLabel } from '../../utils/formatters.js';
-import { useDashboardAnalysis } from './useDashboardAnalysis.js';
-import './DashboardPage.css';
-
-// Default development fixtures for offline inspection
-import defaultBankFixture from '../../mocks/dashboard/bankAnalysisValid.json';
+  DashboardDeletionPendingState,
+} from "./components/DashboardStates.jsx";
+import { formatCurrencyLabel } from "../../utils/formatters.js";
+import { useDashboardAnalysis } from "./useDashboardAnalysis.js";
+import "./DashboardPage.css";
 
 /**
  * Person 3: DashboardPage
  * Default export required by Person 1 router at /workspaces/:workspaceId/dashboard
+ * Strictly renders real workspace analysis and statement data without synthetic fixture fallbacks.
  */
 export function DashboardPage({
   workspaceId = null,
@@ -30,7 +28,10 @@ export function DashboardPage({
   offset = 0,
   limit = 50,
   highlightSourceRow = null,
+  highlightDocumentId = null,
   deletionPending = false,
+  userId = null,
+  financialEpoch = 0,
   SummaryComponent = null,
   loading = false,
   error = null,
@@ -38,34 +39,58 @@ export function DashboardPage({
   onRetry = null,
   onPageChange = null,
   onInspectEvidence = null,
-  children = null
+  children = null,
 }) {
   // Use custom hook if analysis is not explicitly injected as a prop
   const hookResult = useDashboardAnalysis(workspaceId, {
-    skip: Boolean(analysis) || !workspaceId
+    userId,
+    financialEpoch,
+    skip: Boolean(analysis) || !workspaceId,
   });
 
   // Evidence query handling: read ?documentId=...&sourceRow=...
-  const [activeSourceRow, setActiveSourceRow] = useState(highlightSourceRow);
-  const [activeDocId, setActiveDocId] = useState(null);
+  const [activeSourceRow, setActiveSourceRow] = useState(null);
+  const [activeDocId, setActiveDocId] = useState(highlightDocumentId);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location?.search) {
+    if (typeof window !== "undefined" && window.location?.search) {
       const params = new URLSearchParams(window.location.search);
-      const rowParam = params.get('sourceRow');
-      const docParam = params.get('documentId');
-      if (rowParam && !isNaN(Number(rowParam))) {
-        setActiveSourceRow(Number(rowParam));
+      const rowParam = params.get("sourceRow");
+      const docParam = params.get("documentId");
+      if (rowParam) {
+        const parsed = Number(rowParam);
+        if (Number.isSafeInteger(parsed) && parsed > 0) {
+          setActiveSourceRow(parsed);
+        } else {
+          setActiveSourceRow(null);
+        }
+      } else if (highlightSourceRow !== null) {
+        const parsed = Number(highlightSourceRow);
+        if (Number.isSafeInteger(parsed) && parsed > 0) {
+          setActiveSourceRow(parsed);
+        } else {
+          setActiveSourceRow(null);
+        }
+      } else {
+        setActiveSourceRow(null);
       }
-      if (docParam) {
-        setActiveDocId(docParam);
-      }
+      setActiveDocId(docParam || highlightDocumentId || null);
     } else if (highlightSourceRow !== null) {
-      setActiveSourceRow(Number(highlightSourceRow));
+      const parsed = Number(highlightSourceRow);
+      if (Number.isSafeInteger(parsed) && parsed > 0) {
+        setActiveSourceRow(parsed);
+      } else {
+        setActiveSourceRow(null);
+      }
+      setActiveDocId(highlightDocumentId || null);
+    } else {
+      setActiveSourceRow(null);
+      setActiveDocId(highlightDocumentId || null);
     }
-  }, [highlightSourceRow]);
+  }, [highlightSourceRow, highlightDocumentId, workspaceId]);
 
-  const activeLoading = loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
+  const activeLoading =
+    loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
   const activeError = error || (!analysis && hookResult.error);
   const handleRetryAction = onRetry || hookResult.reload;
 
@@ -85,7 +110,7 @@ export function DashboardPage({
         <DashboardErrorState
           error={activeError}
           onRetry={handleRetryAction}
-          onNavigateUpload={onNavigate ? () => onNavigate('upload') : null}
+          onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
       </main>
     );
@@ -100,30 +125,46 @@ export function DashboardPage({
     );
   }
 
-  // Determine active analysis data: injected analysis, fetched analysis, or dev fixture
-  const activeAnalysis = analysis || hookResult.analysis || (workspaceId ? null : defaultBankFixture);
+  // Determine active analysis: injected analysis or fetched analysis (NO automatic fixture fallback)
+  const activeAnalysis = analysis || hookResult.analysis;
 
-  // 3. Empty State (no workspace or document)
-  if (!activeAnalysis && !documentMetadata) {
+  // 4. Empty State: No workspace selected, or no analysis and no document metadata
+  if (!workspaceId || (!activeAnalysis && !documentMetadata)) {
     return (
       <main className="fg-dashboard-page">
         <DashboardEmptyState
-          onNavigateUpload={onNavigate ? () => onNavigate('upload') : null}
+          onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
       </main>
     );
   }
 
-  const docType = activeAnalysis?.document_type || documentMetadata?.document_type || 'bank_statement';
-  const currency = activeAnalysis?.currency || documentMetadata?.currency || 'INR';
-  const filename = documentMetadata?.original_filename || documentMetadata?.filename || null;
-  const reliability = activeAnalysis?.reliability || 'valid';
+  const docType =
+    activeAnalysis?.document_type ||
+    documentMetadata?.document_type ||
+    "bank_statement";
+  // Propagate null/unknown currency without defaulting to INR
+  const currency =
+    activeAnalysis?.currency || documentMetadata?.currency || null;
+  const filename =
+    documentMetadata?.original_filename || documentMetadata?.filename || null;
+  const reliability =
+    activeAnalysis?.reliability ||
+    (activeAnalysis ? "unreliable" : "insufficient_data");
   const warnings = activeAnalysis?.warnings || [];
   const metrics = activeAnalysis?.metrics || [];
 
-  const isBalanceSheet = docType === 'balance_sheet';
+  const isBalanceSheet = docType === "balance_sheet";
 
-  const isRowLoaded = transactions.some(tx => tx.source_row === Number(activeSourceRow));
+  // Strict evidence matching: requires both matching source_row AND matching document_id
+  const isRowLoaded =
+    activeSourceRow !== null &&
+    transactions.some((tx) => {
+      const rowMatches = Number(tx.source_row) === Number(activeSourceRow);
+      const docMatches =
+        !activeDocId || !tx.document_id || tx.document_id === activeDocId;
+      return rowMatches && docMatches;
+    });
 
   return (
     <main className="fg-dashboard-page">
@@ -131,19 +172,27 @@ export function DashboardPage({
       <header className="fg-dashboard-page-header">
         <div>
           <h1 className="fg-dashboard-page-title">
-            {isBalanceSheet ? 'Corporate Balance Sheet Dashboard' : 'Financial Statement Dashboard'}
+            {isBalanceSheet
+              ? "Corporate Balance Sheet Dashboard"
+              : "Financial Statement Dashboard"}
           </h1>
           <div className="fg-dashboard-page-meta">
             {filename && (
               <>
-                <span>Source: <strong>{filename}</strong></span>
+                <span>
+                  Source: <strong>{filename}</strong>
+                </span>
                 <span>•</span>
               </>
             )}
-            <span>Currency: <strong>{formatCurrencyLabel(currency)}</strong></span>
+            <span>
+              Currency: <strong>{formatCurrencyLabel(currency)}</strong>
+            </span>
             <span>•</span>
-            <span className={`fg-doc-type-badge ${isBalanceSheet ? 'balance' : ''}`}>
-              {isBalanceSheet ? 'Balance Sheet' : 'Bank Statement'}
+            <span
+              className={`fg-doc-type-badge ${isBalanceSheet ? "balance" : ""}`}
+            >
+              {isBalanceSheet ? "Balance Sheet" : "Bank Statement"}
             </span>
           </div>
         </div>
@@ -152,7 +201,7 @@ export function DashboardPage({
           <button
             type="button"
             className="fg-state-btn secondary"
-            onClick={() => onNavigate('upload')}
+            onClick={() => onNavigate("upload")}
           >
             Upload Document ↑
           </button>
@@ -169,7 +218,10 @@ export function DashboardPage({
           limit={limit}
           total={total}
           isBalanceSheet={isBalanceSheet}
-          onClearFocus={() => setActiveSourceRow(null)}
+          onClearFocus={() => {
+            setActiveSourceRow(null);
+            setActiveDocId(null);
+          }}
         />
       )}
 
@@ -194,6 +246,7 @@ export function DashboardPage({
           limit={limit}
           currency={currency}
           highlightSourceRow={activeSourceRow}
+          highlightDocumentId={activeDocId}
           onPageChange={onPageChange}
           onInspectEvidence={onInspectEvidence}
         >
@@ -205,7 +258,7 @@ export function DashboardPage({
       <FinancialSummaryMount
         workspaceId={workspaceId}
         SummaryComponent={SummaryComponent}
-        onNavigateChat={onNavigate ? () => onNavigate('chat') : null}
+        onNavigateChat={onNavigate ? () => onNavigate("chat") : null}
       />
     </main>
   );

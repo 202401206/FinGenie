@@ -16,7 +16,12 @@
           "document_id": "10000000-0000-4000-8000-000000000002",
           "sheet_name": "Balance Sheet",
           "source_rows": [3, 6, 7, 12],
-          "field_paths": ["unit_scale", "assets.current[0].value", "assets.current[1].value", "liabilities.current[0].value"]
+          "field_paths": [
+            "unit_scale",
+            "assets.current[0].value",
+            "assets.current[1].value",
+            "liabilities.current[0].value"
+          ]
         }
       ]
     },
@@ -48,7 +53,12 @@
           "document_id": "10000000-0000-4000-8000-000000000002",
           "sheet_name": "Balance Sheet",
           "source_rows": [3, 10, 16, 20],
-          "field_paths": ["unit_scale", "assets.total", "liabilities.total", "equity.total"]
+          "field_paths": [
+            "unit_scale",
+            "assets.total",
+            "liabilities.total",
+            "equity.total"
+          ]
         }
       ]
     }

@@ -1,19 +1,44 @@
-import React, { useState } from 'react';
-import { formatCurrency } from '../../../utils/formatters.js';
+import React, { useState } from "react";
+import { formatCurrency } from "../../../utils/formatters.js";
 
 const METRIC_LABELS = {
-  total_credit: { label: 'Total Inflow / Credits', icon: '💰', description: 'Total deposits recorded in statement' },
-  total_debit: { label: 'Total Outflow / Debits', icon: '💸', description: 'Total withdrawals and expenses' },
-  net_cash_flow: { label: 'Net Cash Flow', icon: '📊', description: 'Net surplus or deficit (Credits - Debits)' },
-  working_capital: { label: 'Working Capital', icon: '💼', description: 'Current Assets minus Current Liabilities' },
-  current_ratio: { label: 'Current Ratio (Liquidity)', icon: '⚖️', description: 'Current Assets divided by Current Liabilities' },
-  balance_difference: { label: 'Balance Difference', icon: '🔍', description: 'Assets minus (Liabilities + Equity)' }
+  total_credit: {
+    label: "Total Inflow / Credits",
+    icon: "💰",
+    description: "Total deposits recorded in statement",
+  },
+  total_debit: {
+    label: "Total Outflow / Debits",
+    icon: "💸",
+    description: "Total withdrawals and expenses",
+  },
+  net_cash_flow: {
+    label: "Net Cash Flow",
+    icon: "📊",
+    description: "Net surplus or deficit (Credits - Debits)",
+  },
+  working_capital: {
+    label: "Working Capital",
+    icon: "💼",
+    description: "Current Assets minus Current Liabilities",
+  },
+  current_ratio: {
+    label: "Current Ratio (Liquidity)",
+    icon: "⚖️",
+    description: "Current Assets divided by Current Liabilities",
+  },
+  balance_difference: {
+    label: "Balance Difference",
+    icon: "🔍",
+    description: "Assets minus (Liabilities + Equity)",
+  },
 };
 
 /**
  * Renders an individual KPI card from the backend analysis contract.
+ * Preserves raw base currency, zero values, negative amounts, and document evidence.
  */
-export function MetricCard({ metric, onInspectEvidence }) {
+export function MetricCard({ metric, currency = null, onInspectEvidence }) {
   const [showEvidence, setShowEvidence] = useState(false);
 
   if (!metric) return null;
@@ -21,41 +46,52 @@ export function MetricCard({ metric, onInspectEvidence }) {
   const {
     key,
     value,
-    unit,
-    status = 'available',
+    unit = null,
+    status = "available",
     reason = null,
     calculation_id = null,
-    source_refs = []
+    source_refs = [],
   } = metric;
 
   const meta = METRIC_LABELS[key] || {
-    label: key.replace(/_/g, ' ').toUpperCase(),
-    icon: '📈',
-    description: null
+    label: key ? key.replace(/_/g, " ").toUpperCase() : "UNKNOWN METRIC",
+    icon: "📈",
+    description: null,
   };
 
-  const isAvailable = status === 'available' && value !== null && value !== undefined;
+  const isAvailable =
+    status === "available" &&
+    value !== null &&
+    value !== undefined &&
+    value !== "";
 
   let displayValue;
   if (!isAvailable) {
-    displayValue = '—';
-  } else if (unit === 'ratio') {
+    displayValue = "—";
+  } else if (unit === "ratio") {
     displayValue = Number(value).toFixed(2);
   } else {
-    displayValue = formatCurrency(value, unit || 'INR');
+    // Preserve confirmed currency or null without defaulting to INR
+    const effectiveCurrency = unit || currency || null;
+    displayValue = formatCurrency(value, effectiveCurrency);
   }
 
-  const isNegative = isAvailable && unit !== 'ratio' && Number(value) < 0;
+  const isNegative = isAvailable && unit !== "ratio" && Number(value) < 0;
 
   return (
-    <div className={`fg-kpi-card ${!isAvailable ? 'unavailable' : ''}`} data-metric-key={key}>
+    <div
+      className={`fg-kpi-card ${!isAvailable ? "unavailable" : ""}`}
+      data-metric-key={key}
+    >
       <div className="fg-kpi-card-header">
         <span className="fg-kpi-card-label">{meta.label}</span>
-        <span className="fg-kpi-card-icon" aria-hidden="true">{meta.icon}</span>
+        <span className="fg-kpi-card-icon" aria-hidden="true">
+          {meta.icon}
+        </span>
       </div>
 
       <div className="fg-kpi-card-body">
-        <div className={`fg-kpi-card-value ${isNegative ? 'negative' : ''}`}>
+        <div className={`fg-kpi-card-value ${isNegative ? "negative" : ""}`}>
           {displayValue}
         </div>
 
@@ -72,7 +108,10 @@ export function MetricCard({ metric, onInspectEvidence }) {
 
       <div className="fg-kpi-card-footer">
         {calculation_id && (
-          <span className="fg-kpi-calc-id" title={`Engine calculation ID: ${calculation_id}`}>
+          <span
+            className="fg-kpi-calc-id"
+            title={`Engine calculation ID: ${calculation_id}`}
+          >
             {calculation_id}
           </span>
         )}
@@ -87,7 +126,7 @@ export function MetricCard({ metric, onInspectEvidence }) {
             }}
             aria-expanded={showEvidence}
           >
-            {showEvidence ? 'Hide Source' : `Evidence (${source_refs.length})`}
+            {showEvidence ? "Hide Source" : `Evidence (${source_refs.length})`}
           </button>
         )}
       </div>
@@ -98,12 +137,25 @@ export function MetricCard({ metric, onInspectEvidence }) {
           <ul className="fg-evidence-list">
             {source_refs.map((ref, idx) => (
               <li key={idx}>
-                {ref.sheet_name && <span>Sheet: <strong>{ref.sheet_name}</strong> • </span>}
+                {ref.document_id && (
+                  <span>
+                    Doc: <strong>{ref.document_id}</strong> •{" "}
+                  </span>
+                )}
+                {ref.sheet_name && (
+                  <span>
+                    Sheet: <strong>{ref.sheet_name}</strong> •{" "}
+                  </span>
+                )}
                 {ref.source_rows && ref.source_rows.length > 0 && (
-                  <span>Row(s): <strong>{ref.source_rows.join(', ')}</strong></span>
+                  <span>
+                    Row(s): <strong>{ref.source_rows.join(", ")}</strong>
+                  </span>
                 )}
                 {ref.field_paths && ref.field_paths.length > 0 && (
-                  <div className="fg-evidence-fields">Fields: {ref.field_paths.join(', ')}</div>
+                  <div className="fg-evidence-fields">
+                    Fields: {ref.field_paths.join(", ")}
+                  </div>
                 )}
               </li>
             ))}

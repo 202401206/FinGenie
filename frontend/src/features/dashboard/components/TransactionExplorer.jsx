@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
-import { formatCurrency, formatBalance, formatDate } from '../../../utils/formatters.js';
+import React, { useState, useEffect } from "react";
+import {
+  formatCurrency,
+  formatBalance,
+  formatDate,
+} from "../../../utils/formatters.js";
 
 /**
  * Bank Transaction Explorer
  * Renders server-paginated bank transactions with source-row provenance.
- * Strictly used for bank statements only.
+ * Preserves exact zeros without falling back to dashes.
+ * Highlights records matching both document ID and original source row.
  */
 export function TransactionExplorer({
   transactions = [],
@@ -13,12 +18,27 @@ export function TransactionExplorer({
   limit = 50,
   loading = false,
   error = null,
-  currency = 'INR',
+  currency = null,
   highlightSourceRow = null,
+  highlightDocumentId = null,
   onPageChange = null,
-  onRetry = null
+  onRetry = null,
 }) {
   const [selectedTx, setSelectedTx] = useState(null);
+
+  // Close and reset drawer selection if active transaction is no longer in current page
+  useEffect(() => {
+    if (!selectedTx) return;
+    const exists = transactions.some(
+      (tx) =>
+        (tx.id && tx.id === selectedTx.id) ||
+        (tx.source_row === selectedTx.source_row &&
+          (!tx.document_id || tx.document_id === selectedTx.document_id)),
+    );
+    if (!exists) {
+      setSelectedTx(null);
+    }
+  }, [transactions, offset, selectedTx]);
 
   const currentPage = Math.floor(offset / limit) + 1;
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -38,17 +58,25 @@ export function TransactionExplorer({
   };
 
   return (
-    <section className="fg-transaction-explorer" aria-label="Statement Transactions Ledger">
+    <section
+      className="fg-transaction-explorer"
+      aria-label="Statement Transactions Ledger"
+    >
       <div className="fg-explorer-header">
         <div>
           <h3 className="fg-explorer-title">Statement Transactions Ledger</h3>
           <p className="fg-explorer-subtitle">
-            Showing transactions {total > 0 ? offset + 1 : 0} to {Math.min(offset + limit, total)} of {total} verified records
+            Showing transactions {total > 0 ? offset + 1 : 0} to{" "}
+            {Math.min(offset + limit, total)} of {total} verified records
           </p>
         </div>
 
         {/* Pagination Controls */}
-        <div className="fg-pagination-controls" role="navigation" aria-label="Transaction pagination">
+        <div
+          className="fg-pagination-controls"
+          role="navigation"
+          aria-label="Transaction pagination"
+        >
           <button
             type="button"
             className="fg-pagination-btn"
@@ -88,7 +116,11 @@ export function TransactionExplorer({
         <div className="fg-explorer-error" role="alert">
           <p>⚠️ {error}</p>
           {onRetry && (
-            <button type="button" className="fg-state-btn primary" onClick={onRetry}>
+            <button
+              type="button"
+              className="fg-state-btn primary"
+              onClick={onRetry}
+            >
               Retry Loading Transactions
             </button>
           )}
@@ -97,16 +129,31 @@ export function TransactionExplorer({
 
       {/* Transactions Table */}
       {!loading && !error && (
-        <div className="fg-table-wrapper" tabIndex={0} role="region" aria-label="Scrollable transaction records">
+        <div
+          className="fg-table-wrapper"
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable transaction records"
+        >
           <table className="fg-transactions-table">
             <thead>
               <tr>
-                <th scope="col" style={{ width: '80px' }}>Row</th>
-                <th scope="col" style={{ width: '120px' }}>Date</th>
+                <th scope="col" style={{ width: "80px" }}>
+                  Row
+                </th>
+                <th scope="col" style={{ width: "120px" }}>
+                  Date
+                </th>
                 <th scope="col">Description</th>
-                <th scope="col" style={{ width: '130px', textAlign: 'right' }}>Debit</th>
-                <th scope="col" style={{ width: '130px', textAlign: 'right' }}>Credit</th>
-                <th scope="col" style={{ width: '140px', textAlign: 'right' }}>Balance</th>
+                <th scope="col" style={{ width: "130px", textAlign: "right" }}>
+                  Debit
+                </th>
+                <th scope="col" style={{ width: "130px", textAlign: "right" }}>
+                  Credit
+                </th>
+                <th scope="col" style={{ width: "140px", textAlign: "right" }}>
+                  Balance
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -118,38 +165,55 @@ export function TransactionExplorer({
                 </tr>
               ) : (
                 transactions.map((tx) => {
-                  const isHighlighted = highlightSourceRow !== null && tx.source_row === Number(highlightSourceRow);
-                  const isDebit = tx.debit !== null && tx.debit !== undefined && Number(tx.debit) > 0;
-                  const isCredit = tx.credit !== null && tx.credit !== undefined && Number(tx.credit) > 0;
+                  const isHighlighted =
+                    highlightSourceRow !== null &&
+                    Number(tx.source_row) === Number(highlightSourceRow) &&
+                    (!highlightDocumentId ||
+                      !tx.document_id ||
+                      tx.document_id === highlightDocumentId);
+
+                  const hasDebit =
+                    tx.debit !== null &&
+                    tx.debit !== undefined &&
+                    tx.debit !== "";
+                  const hasCredit =
+                    tx.credit !== null &&
+                    tx.credit !== undefined &&
+                    tx.credit !== "";
 
                   return (
                     <tr
                       key={tx.id || `row-${tx.source_row}`}
-                      className={`fg-table-row ${isHighlighted ? 'highlighted' : ''} ${selectedTx?.id === tx.id ? 'selected' : ''}`}
-                      onClick={() => setSelectedTx(selectedTx?.id === tx.id ? null : tx)}
+                      className={`fg-table-row ${isHighlighted ? "highlighted" : ""} ${selectedTx?.id === tx.id ? "selected" : ""}`}
+                      onClick={() =>
+                        setSelectedTx(selectedTx?.id === tx.id ? null : tx)
+                      }
                       tabIndex={0}
                       role="button"
                       aria-pressed={selectedTx?.id === tx.id}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
+                        if (e.key === "Enter" || e.key === " ") {
                           setSelectedTx(selectedTx?.id === tx.id ? null : tx);
                         }
                       }}
                     >
                       <td className="fg-cell-row">
-                        <span className="fg-row-tag" title={`Statement original source row ${tx.source_row}`}>
+                        <span
+                          className="fg-row-tag"
+                          title={`Statement original source row ${tx.source_row}`}
+                        >
                           #{tx.source_row}
                         </span>
                       </td>
                       <td className="fg-cell-date">{formatDate(tx.date)}</td>
                       <td className="fg-cell-desc" title={tx.description}>
-                        {tx.description || '—'}
+                        {tx.description || "—"}
                       </td>
                       <td className="fg-cell-debit">
-                        {isDebit ? formatCurrency(tx.debit, currency) : '—'}
+                        {hasDebit ? formatCurrency(tx.debit, currency) : "—"}
                       </td>
                       <td className="fg-cell-credit">
-                        {isCredit ? formatCurrency(tx.credit, currency) : '—'}
+                        {hasCredit ? formatCurrency(tx.credit, currency) : "—"}
                       </td>
                       <td className="fg-cell-balance">
                         {formatBalance(tx.balance, currency)}
@@ -165,7 +229,10 @@ export function TransactionExplorer({
 
       {/* Selected Transaction Detail Drawer */}
       {selectedTx && (
-        <aside className="fg-tx-detail-drawer" aria-label="Transaction Audit Detail">
+        <aside
+          className="fg-tx-detail-drawer"
+          aria-label="Transaction Audit Detail"
+        >
           <div className="fg-drawer-header">
             <h4>Transaction Audit Provenance</h4>
             <button
@@ -180,27 +247,55 @@ export function TransactionExplorer({
           <div className="fg-drawer-grid">
             <div className="fg-drawer-item">
               <span className="fg-drawer-label">Original Statement Row</span>
-              <span className="fg-drawer-value">Row #{selectedTx.source_row}</span>
+              <span className="fg-drawer-value">
+                Row #{selectedTx.source_row}
+              </span>
             </div>
+            {selectedTx.document_id && (
+              <div className="fg-drawer-item">
+                <span className="fg-drawer-label">Source Document ID</span>
+                <span className="fg-drawer-value mono">
+                  {selectedTx.document_id}
+                </span>
+              </div>
+            )}
             <div className="fg-drawer-item">
               <span className="fg-drawer-label">Record Date</span>
-              <span className="fg-drawer-value">{formatDate(selectedTx.date)}</span>
+              <span className="fg-drawer-value">
+                {formatDate(selectedTx.date)}
+              </span>
             </div>
             <div className="fg-drawer-item full">
               <span className="fg-drawer-label">Raw Description</span>
-              <span className="fg-drawer-value mono">{selectedTx.description || '—'}</span>
+              <span className="fg-drawer-value mono">
+                {selectedTx.description || "—"}
+              </span>
             </div>
             <div className="fg-drawer-item">
               <span className="fg-drawer-label">Debit Amount</span>
-              <span className="fg-drawer-value">{selectedTx.debit ? formatCurrency(selectedTx.debit, currency) : '—'}</span>
+              <span className="fg-drawer-value">
+                {selectedTx.debit !== null &&
+                selectedTx.debit !== undefined &&
+                selectedTx.debit !== ""
+                  ? formatCurrency(selectedTx.debit, currency)
+                  : "—"}
+              </span>
             </div>
             <div className="fg-drawer-item">
               <span className="fg-drawer-label">Credit Amount</span>
-              <span className="fg-drawer-value">{selectedTx.credit ? formatCurrency(selectedTx.credit, currency) : '—'}</span>
+              <span className="fg-drawer-value">
+                {selectedTx.credit !== null &&
+                selectedTx.credit !== undefined &&
+                selectedTx.credit !== ""
+                  ? formatCurrency(selectedTx.credit, currency)
+                  : "—"}
+              </span>
             </div>
             <div className="fg-drawer-item">
               <span className="fg-drawer-label">Resulting Balance</span>
-              <span className="fg-drawer-value">{formatBalance(selectedTx.balance, currency)}</span>
+              <span className="fg-drawer-value">
+                {formatBalance(selectedTx.balance, currency)}
+              </span>
             </div>
           </div>
         </aside>

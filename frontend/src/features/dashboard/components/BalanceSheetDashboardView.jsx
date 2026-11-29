@@ -1,14 +1,19 @@
-import React from 'react';
-import MetricCard from './MetricCard.jsx';
-import FinancialMetricsChart from './FinancialMetricsChart.jsx';
+import React from "react";
+import MetricCard from "./MetricCard.jsx";
+import FinancialMetricsChart from "./FinancialMetricsChart.jsx";
 
 /**
  * Balance Sheet Dashboard View
  * Displays Working Capital, Current Ratio, and Balance Difference metrics.
  * Note: Balance sheets have NO transaction ledger, so transaction table is intentionally omitted.
  */
-export function BalanceSheetDashboardView({ metrics = [], currency = 'INR', onInspectEvidence, children }) {
-  const order = ['working_capital', 'current_ratio', 'balance_difference'];
+export function BalanceSheetDashboardView({
+  metrics = [],
+  currency = null,
+  onInspectEvidence,
+  children,
+}) {
+  const order = ["working_capital", "current_ratio", "balance_difference"];
   const sortedMetrics = [...metrics].sort((a, b) => {
     const idxA = order.indexOf(a.key);
     const idxB = order.indexOf(b.key);
@@ -30,6 +35,7 @@ export function BalanceSheetDashboardView({ metrics = [], currency = 'INR', onIn
           <MetricCard
             key={m.key}
             metric={m}
+            currency={currency}
             onInspectEvidence={onInspectEvidence}
           />
         ))}
@@ -43,12 +49,15 @@ export function BalanceSheetDashboardView({ metrics = [], currency = 'INR', onIn
       />
 
       <div className="fg-balance-info-notice" role="note">
-        <span className="fg-info-icon" aria-hidden="true">💡</span>
+        <span className="fg-info-icon" aria-hidden="true">
+          💡
+        </span>
         <div className="fg-info-content">
           <strong>Balance Sheet Exploration:</strong>
           <p>
-            Balance sheets represent instantaneous financial position rather than cash flow transactions. 
-            Transaction logs are not applicable to balance sheets per Sprint 2 architecture contracts.
+            Balance sheets represent instantaneous financial position rather
+            than cash flow transactions. Transaction logs are not applicable to
+            balance sheets per Sprint 2 architecture contracts.
           </p>
         </div>
       </div>
