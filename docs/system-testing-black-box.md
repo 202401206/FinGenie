@@ -84,7 +84,7 @@ From an external perspective, the analytics subsystem functions as a black-box m
 1. **Mathematical Invariant:** $\text{Net Cash Flow} = \text{Total Credit} - \text{Total Debit}$.
 2. **Reconciliation Invariant:** $\text{Discrepancy} = (\text{Opening Balance} + \text{Total Credit} - \text{Total Debit}) - \text{Closing Balance}$. Discrepancy $= 0$ is required for `reliability: "valid"`.
 3. **No Silent Defaults:** Missing or invalid values must never be silently converted to `0` or default currencies.
-4. **Currency Gating:** Missing statement currency blocks all monetary KPIs (`status: "unavailable"`, `unit: null`, `reason: "Missing statement currency; monetary units unconfirmed."`) and forces `reliability: "insufficient_data"`.
+4. **Currency Gating:** Missing statement currency blocks all monetary KPIs (`status: "unavailable"`, `reason: "Missing statement currency; monetary units unconfirmed."`, with `unit: null` at the calculation layer serialized as `unit: "unknown"` in the REST API response) and forces `reliability: "insufficient_data"`.
 5. **Traceability:** Only transactions with active movements ($> 0$) contribute to `source_rows` and `field_paths`. Contributing row numbers must be positive integers ($\ge 1$).
 
 ---
@@ -107,8 +107,8 @@ Equivalence partitioning divides the input domain into classes of valid and inva
 | **EP-AMT-I4** | Transaction Amount | Boolean primitives (`true`, `false`) | Invalid | Rejected; booleans must not coerce to 1 or 0; metric marked `unavailable`. |
 | **EP-AMT-I5** | Transaction Amount | Non-numeric arbitrary strings (`"N/A"`, `"pending"`, `""`) | Invalid | Rejected; metric marked `status: "unavailable"`. |
 | **EP-CUR-V1** | Currency | Valid non-empty 3-letter currency code (e.g., `"INR"`, `"USD"`, `"EUR"`) | Valid | Units confirmed; metrics marked `status: "available"` with matching `unit`. |
-| **EP-CUR-I1** | Currency | Missing currency (`null` or omitted key) | Invalid | All monetary metrics `unavailable` with `unit: null`; `reliability: "insufficient_data"`; warning: `"Missing statement currency; monetary units unconfirmed."`. |
-| **EP-CUR-I2** | Currency | Blank or whitespace string (`""`, `"   "`) | Invalid | Evaluated as unconfirmed currency; `reliability: "insufficient_data"`. |
+| **EP-CUR-I1** | Currency | Missing currency (`null` or omitted key) | Invalid | All monetary metrics `unavailable` with calculation-layer `unit: null` (serialized as `unit: "unknown"` in the REST API response); `reliability: "insufficient_data"`; warning: `"Missing statement currency; monetary units unconfirmed."`. |
+| **EP-CUR-I2** | Currency | Blank or whitespace string (`""`, `"   "`) | Invalid | Evaluated as unconfirmed currency; calculation-layer `unit: null` / REST API `unit: "unknown"`; `reliability: "insufficient_data"`; warning: `"Missing statement currency; monetary units unconfirmed."`. |
 | **EP-CUR-I3** | Currency | Malformed non-empty currency string (e.g., `"US Dollar"`, `"123"`, `"IN"`, `"USDT"`) | Invalid | Rejected at schema-validation layer by `BankStatement.validate_currency` (`pydantic.ValidationError`: requires 3-letter uppercase ISO code). Ingestion halts before reaching downstream analysis engine. (Differs from missing currency, which is schema-valid and handled downstream with `reliability: "insufficient_data"`). |
 | **EP-TXN-V1** | Transactions Array | Non-empty array of valid transaction dictionaries | Valid | Normal multi-transaction summation and trace generation. |
 | **EP-TXN-V2** | Transactions Array | Empty array (`[]`) with matching balances ($O = C$) | Valid | Zero activity analysis: `credit=0`, `debit=0`, `net=0`, `reliability: "valid"`, `warnings: []`. |
@@ -147,14 +147,15 @@ Boundary value analysis focuses on testing the extremes and edges of input parti
 | **BVA-TXN-01** | Transactions Count | `0` (`[]`) | Empty transaction list boundary. | Handled via Empty Transactions Policy ($O = C$ valid; $O \ne C$ unreliable). |
 | **BVA-TXN-02** | Transactions Count | `1` | Minimal non-empty transaction list. | Normal single transaction processing. |
 | **BVA-REC-01** | Discrepancy | `0.00` | Exact reconciliation balance. | Discrepancy $= 0$; `reliability: "valid"`. |
-| **BVA-REC-02** | Discrepancy | `+0.01` | Smallest positive discrepancy. | Discrepancy $= +0.01$; `reliability: "unreliable"`; warning issued. |
-| **BVA-REC-03** | Discrepancy | `-0.01` | Smallest negative discrepancy. | Discrepancy $= -0.01$; `reliability: "unreliable"`; warning issued. |
+| **BVA-REC-02** | Discrepancy | `+0.01` | Example non-zero positive discrepancy. (Illustrative example only; not a minimum discrepancy threshold or accepted tolerance band. Any discrepancy such as `+0.001` also triggers `unreliable`). | Discrepancy $= +0.01 \ne 0$; `reliability: "unreliable"`; warning issued. |
+| **BVA-REC-03** | Discrepancy | `-0.01` | Example non-zero negative discrepancy. (Illustrative example only; not a minimum discrepancy threshold or accepted tolerance band. Any discrepancy such as `-0.001` also triggers `unreliable`). | Discrepancy $= -0.01 \ne 0$; `reliability: "unreliable"`; warning issued. |
 | **BVA-PRC-01** | Numeric Precision | `1000000000000.50` | Large multi-trillion value with fractional paise. | Decimal precision preserved for tested calculation within active 28-digit context (matching verified 25-digit fixture behavior); avoids binary float truncation without claiming unlimited precision across all contexts. |
 
 > **Precision Layer Architecture Note (Helper Precision vs. Schema Restrictions):**
 > 1. **Calculation Helper (`_to_decimal`):** Python `Decimal` arithmetic operates within the active decimal context (which defaults to 28 significant digits in standard Python environments, rather than arbitrary or unbounded precision). It parses plain decimals (including fractional sub-cent amounts like `0.001` or high-precision values like `123456789012345.6789012345`) and grouped strings without enforcing an artificial two-decimal-place limit. It defensively rejects booleans (`True`/`False`), non-finite values (`NaN`, `Infinity`), and malformed comma grouping.
 > 2. **Transaction Schema (`BankTransaction`):** Imposes schema validation requiring `ge=0` (non-negative) and `allow_inf_nan=False` on `credit` and `debit` fields, but does not enforce a minimum positive quantum of `0.01` or round to two decimal places. Sub-cent values (`0.001`) are schema-valid.
 > 3. **Currency & Wire Formatting:** While `0.01` represents the conventional display boundary for cents/paise in user-facing UI and reporting, sub-paisa amounts like `0.001` are examples of accepted positive fractional precision, not a universal minimum accepted limit.
+> 4. **Strict Zero-Tolerance Balance Reconciliation:** Balance reconciliation requires exact mathematical identity ($\text{Opening} + \text{Total Credit} - \text{Total Debit} = \text{Closing}$). Values of `±0.01` in BVA test cases represent illustrative examples of non-zero differences only, not a minimum discrepancy threshold or allowable tolerance window. The calculation engine enforces zero tolerance: any non-zero discrepancy (for example, `0.001` or `-0.001`) yields `reliability: "unreliable"` and emits a mismatch warning. No tolerance band is implemented or accepted.
 
 ---
 
@@ -211,10 +212,10 @@ The following structured test cases specify the complete acceptance requirements
 
 | Test Case ID | Scenario / Feature | Observable Input / Condition | Expected Observable Result | Acceptance Criterion |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-BB-BNK-018** | Missing Currency on Statement | Statement has `currency: null`. Valid transactions and balances present. | All monetary metrics have:<br>• `status: "unavailable"`<br>• `value: null`<br>• `unit: null`<br>• `reason: "Missing statement currency; monetary units unconfirmed."`<br>Overall `reliability: "insufficient_data"`<br>Overall `currency: null`<br>`warnings: ["Missing statement currency; monetary units unconfirmed."]` | Enforces contract rule: unknown currency blocks all monetary KPIs; exact warning text emitted. |
+| **TC-BB-BNK-018** | Missing Currency on Statement | Statement has `currency: null` (or omitted key). Valid transactions and balances present. | All monetary metrics have:<br>• `status: "unavailable"`<br>• `value: null`<br>• `unit: null` (calculation-layer metric dicts) / `unit: "unknown"` (REST API `GET /api/workspaces/{id}/analysis` wire response)<br>• `reason: "Missing statement currency; monetary units unconfirmed."`<br>Overall `reliability: "insufficient_data"`<br>Overall `currency: null`<br>`warnings: ["Missing statement currency; monetary units unconfirmed."]` | Enforces contract rule: missing currency blocks all monetary KPIs; calculation layer yields `unit: null` while REST API envelope maps to `unit: "unknown"`; exact warning text emitted. |
 | **TC-BB-BNK-019** | Source Reference Preservation on Missing Currency | Statement has `currency: null`, but valid transaction credit on row 6 and debit on row 7. | `total_credit.source_refs: [ { source_rows: [6], field_paths: ["transactions[0].credit"] } ]`<br>`total_debit.source_refs: [ { source_rows: [7], field_paths: ["transactions[1].debit"] } ]` | Source references are strictly preserved even when metric is unavailable due to missing currency. |
-| **TC-BB-BNK-020** | Empty or Whitespace Currency String | Statement has `currency: ""` or `currency: "   "`. | Evaluated identically to `null` currency.<br>`reliability: "insufficient_data"`<br>`warning: "Missing statement currency; monetary units unconfirmed."` | Blank or whitespace strings do not pass as valid currency codes. |
-| **TC-BB-BNK-021** | Non-String Currency Value | Statement has `currency: 123` or `currency: ["INR"]`. | Evaluated identically to missing currency.<br>All monetary metrics unavailable. | Rejects non-string currency types without crashing. |
+| **TC-BB-BNK-020** | Empty or Whitespace Currency String | Statement has `currency: ""` or `currency: "   "`. | Evaluated identically to `null` currency (calculation-layer `unit: null`, REST API `unit: "unknown"`).<br>`reliability: "insufficient_data"`<br>`warning: "Missing statement currency; monetary units unconfirmed."` | Blank or whitespace strings do not pass as valid currency codes. |
+| **TC-BB-BNK-021** | Invalid Non-String Currency Types | Statement has non-string currency value, e.g., `currency: 123` or `currency: ["INR"]`. | Rejected at the schema-validation layer with `pydantic.ValidationError` during `BankStatement` model parsing, before calculation execution. The `POST /api/upload` multipart endpoint does not accept a direct JSON statement currency field. Do not describe raw schema type violations as HTTP 422 responses from this endpoint. | Invalid currency types are rejected during schema validation rather than treated as missing currency. Schema-valid missing currency (`null` or omitted key) remains a separate downstream analysis case evaluated in TC-BB-BNK-018. |
 
 ---
 
@@ -342,7 +343,7 @@ The repository currently executes two distinct tiers of automated tests:
      - **Unauthenticated Rejection (HTTP 401):** `test_authentication_and_uuid_validation_precede_database_reads` asserts that requests lacking valid Bearer tokens return HTTP 401 with `WWW-Authenticate: Bearer` before any database reads occur.
      - **Cross-Tenant / Foreign Workspace Isolation (HTTP 404):** `test_missing_or_foreign_workspace_does_not_read_document` asserts that querying another user's workspace or nonexistent workspace returns HTTP 404 without leaking document contents.
      - **Document Not Ready (HTTP 409):** `test_document_not_ready` asserts that workspaces with document status `uploaded` or `failed` return HTTP 409 with error code `document_not_ready`.
-     - **Missing Currency Policy:** `test_bank_analysis_with_missing_currency_reports_unavailable_metrics` verifies that unconfirmed currency yields `reliability: "insufficient_data"` and `unit: "unknown"`.
+     - **Missing Currency Policy:** `test_bank_analysis_with_missing_currency_reports_unavailable_metrics` verifies that unconfirmed currency yields `reliability: "insufficient_data"` and serializes `unit: "unknown"` at the REST API response layer (mapping calculation-layer `unit: None` to satisfy the non-null `AnalysisMetric` schema).
 
 ### 6.2 Nature of Proposed Black-Box Acceptance Tests
 - **Status:** **Proposed / Specification Plan.** None of the 35 proposed black-box test cases in Section 5 are claimed to have been executed as end-to-end black-box system tests.
@@ -489,21 +490,41 @@ analysis_res = httpx.get(
 )
 assert analysis_res.status_code == 200
 
-# 5. Dual Citation Verification: Assert both document_id AND source_rows for every metric
+# 5. Complete Metric and Citation Verification: Assert value, unit, status, calculation_id, and single citation
+from decimal import Decimal
+
 analysis_data = analysis_res.json()
-expected_citations = {
-    "total_credit": [6],
-    "total_debit": [7, 8],
-    "net_cash_flow": [6, 7, 8],
+expected_metrics = {
+    "total_credit": {
+        "value": Decimal("5000"),
+        "unit": "INR",
+        "status": "available",
+        "calculation_id": "bank.total_credit.v1",
+        "source_rows": [6],
+    },
+    "total_debit": {
+        "value": Decimal("2500"),
+        "unit": "INR",
+        "status": "available",
+        "calculation_id": "bank.total_debit.v1",
+        "source_rows": [7, 8],
+    },
+    "net_cash_flow": {
+        "value": Decimal("2500"),
+        "unit": "INR",
+        "status": "available",
+        "calculation_id": "bank.net_cash_flow.v1",
+        "source_rows": [6, 7, 8],
+    },
 }
 
-assert len(analysis_data["metrics"]) == len(expected_citations), (
-    f"Expected {len(expected_citations)} metrics, got {len(analysis_data['metrics'])}"
+assert len(analysis_data["metrics"]) == len(expected_metrics), (
+    f"Expected {len(expected_metrics)} metrics, got {len(analysis_data['metrics'])}"
 )
 
 actual_keys = [metric["key"] for metric in analysis_data["metrics"]]
-assert set(actual_keys) == set(expected_citations), (
-    f"Expected metric keys {set(expected_citations)}, got {actual_keys}"
+assert set(actual_keys) == set(expected_metrics), (
+    f"Expected metric keys {set(expected_metrics)}, got {actual_keys}"
 )
 assert len(actual_keys) == len(set(actual_keys)), (
     f"Duplicate metric keys found: {actual_keys}"
@@ -511,21 +532,41 @@ assert len(actual_keys) == len(set(actual_keys)), (
 
 for metric in analysis_data["metrics"]:
     key = metric["key"]
-    assert key in expected_citations, f"Unexpected metric key: {key}"
-    assert len(metric["source_refs"]) > 0, f"Missing source_refs for {key}"
-    for ref in metric["source_refs"]:
-        # Verify citation document_id matches the uploaded document ID
-        assert ref["document_id"] == document_id, (
-            f"Citation document_id mismatch for {key}: "
-            f"expected {document_id}, got {ref['document_id']}"
-        )
-        # Verify citation source_rows matches the expected 1-based row numbers
-        assert ref["source_rows"] == expected_citations[key], (
-            f"Citation source_rows mismatch for {key}: "
-            f"expected {expected_citations[key]}, got {ref['source_rows']}"
-        )
+    expected = expected_metrics[key]
 
-print("[+] All REST metrics, values, and dual citations verified successfully!")
+    # Assert metric fields (value, unit, status, calculation_id)
+    actual_val = Decimal(str(metric["value"])) if metric["value"] is not None else None
+    assert actual_val == expected["value"], (
+        f"Value mismatch for {key}: expected {expected['value']}, got {metric['value']}"
+    )
+    assert metric["unit"] == expected["unit"], (
+        f"Unit mismatch for {key}: expected {expected['unit']}, got {metric['unit']}"
+    )
+    assert metric["status"] == expected["status"], (
+        f"Status mismatch for {key}: expected {expected['status']}, got {metric['status']}"
+    )
+    assert metric["calculation_id"] == expected["calculation_id"], (
+        f"Calculation ID mismatch for {key}: expected {expected['calculation_id']}, got {metric['calculation_id']}"
+    )
+
+    # Assert source_refs exists and has exactly one citation reference (no duplicates, no omissions)
+    assert "source_refs" in metric, f"Missing source_refs for {key}"
+    assert len(metric["source_refs"]) == 1, (
+        f"Expected exactly 1 citation for {key}, got {len(metric['source_refs'])}"
+    )
+
+    # Assert single citation matches uploaded document_id and expected source_rows
+    ref = metric["source_refs"][0]
+    assert ref["document_id"] == document_id, (
+        f"Citation document_id mismatch for {key}: "
+        f"expected {document_id}, got {ref['document_id']}"
+    )
+    assert ref["source_rows"] == expected["source_rows"], (
+        f"Citation source_rows mismatch for {key}: "
+        f"expected {expected['source_rows']}, got {ref['source_rows']}"
+    )
+
+print("[+] All REST metrics, values, units, calculation IDs, and single citations verified successfully!")
 ```
 
 #### Step 3: Verify Observable Financial Analysis Envelope (`GET /api/workspaces/{id}/analysis`)
@@ -562,26 +603,46 @@ curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" 
    Traceability in FinGenie requires establishing an unbroken audit trail between each calculated metric and the stored document record:
    - **Document ID Verification:** Each citation's `document_id` field in `source_refs` must strictly match the ID of the document uploaded for that workspace (`$DOCUMENT_ID` in Bash or `document_id` in Python). This guarantees that the analysis references the exact document stored in the workspace database.
    - **Source Row Number Verification:** Each citation's `source_rows` list must match the exact 1-based row numbers from the uploaded file containing contributing amounts.
+   - **Exact Single Citation Requirement:** For each primary metric in this statement, `source_refs` must exist and contain exactly one citation entry (`len(source_refs) == 1`). Duplicate citations or empty citation arrays are rejected as traceability errors.
    - **Mandatory Dual Check:** Both the `document_id` and the `source_rows` must be checked for every citation. Verifying row numbers alone without validating `document_id` leaves open the possibility of citing an unverified or cross-contaminated document record.
 
    *Command-Line Dual Citation Verification via jq:*
    ```bash
-   # Verify metrics and dual citations (document_id and source_rows) via jq
+   # Verify metrics, values, units, calculation IDs, and exact single citations via jq
    curl -s -S -X GET "http://localhost:8000/api/workspaces/$WORKSPACE_ID/analysis" \
      -H "Authorization: Bearer $ACCESS_TOKEN" | jq -e --arg doc_id "$DOCUMENT_ID" '
      (.metrics | length == 3) and
-     ((.metrics[] | select(.key == "total_credit").source_refs) as $refs |
-       ($refs | length > 0) and ($refs | all(.document_id == $doc_id and .source_rows == [6]))) and
-     ((.metrics[] | select(.key == "total_debit").source_refs) as $refs |
-       ($refs | length > 0) and ($refs | all(.document_id == $doc_id and .source_rows == [7, 8]))) and
-     ((.metrics[] | select(.key == "net_cash_flow").source_refs) as $refs |
-       ($refs | length > 0) and ($refs | all(.document_id == $doc_id and .source_rows == [6, 7, 8])))
+     ([.metrics[].key] | unique | length) == 3 and
+     ((.metrics[] | select(.key == "total_credit")) as $m |
+       ($m.value == 5000) and
+       ($m.unit == "INR") and
+       ($m.status == "available") and
+       ($m.calculation_id == "bank.total_credit.v1") and
+       ($m.source_refs | length == 1) and
+       ($m.source_refs[0].document_id == $doc_id) and
+       ($m.source_refs[0].source_rows == [6])) and
+     ((.metrics[] | select(.key == "total_debit")) as $m |
+       ($m.value == 2500) and
+       ($m.unit == "INR") and
+       ($m.status == "available") and
+       ($m.calculation_id == "bank.total_debit.v1") and
+       ($m.source_refs | length == 1) and
+       ($m.source_refs[0].document_id == $doc_id) and
+       ($m.source_refs[0].source_rows == [7, 8])) and
+     ((.metrics[] | select(.key == "net_cash_flow")) as $m |
+       ($m.value == 2500) and
+       ($m.unit == "INR") and
+       ($m.status == "available") and
+       ($m.calculation_id == "bank.net_cash_flow.v1") and
+       ($m.source_refs | length == 1) and
+       ($m.source_refs[0].document_id == $doc_id) and
+       ($m.source_refs[0].source_rows == [6, 7, 8]))
    ' > /dev/null
 
    if [ $? -eq 0 ]; then
-     echo "[+] All metrics, values, and dual citations (document_id + source_rows) verified successfully!"
+     echo "[+] All metrics, values, units, calculation IDs, and single citations (document_id + source_rows) verified successfully!"
    else
-     echo "[-] ERROR: Response metrics or citation verification failed!" >&2
+     echo "[-] ERROR: Response metrics, values, calculation IDs, or citation verification failed!" >&2
      exit 1
    fi
    ```

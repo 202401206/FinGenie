@@ -519,6 +519,7 @@ WARNING_MISSING_CURRENCY = "Missing statement currency; monetary units unconfirm
      $$\text{Discrepancy Difference} = \text{Expected Closing} - \text{Closing Balance}$$
    - **Rules:**
      - An exact difference of `Decimal("0")` indicates perfect mathematical balance.
+     - Enforces strict zero tolerance: any non-zero discrepancy (such as `0.001` or `0.01`) constitutes a reconciliation failure; there is no tolerance window or minimum threshold.
      - A non-zero difference generates an explicit reconciliation mismatch warning while setting `status: "available"` with the difference value.
      - Traceability aggregates `source_rows` across opening balance, transactions, and closing balance.
 
