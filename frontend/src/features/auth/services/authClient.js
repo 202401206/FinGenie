@@ -2,17 +2,24 @@
  * Low-level Supabase Auth SDK client operations.
  * Wraps official Supabase JS v2 auth methods with safe parameter validation and errors.
  */
-import { supabase, isLiveSupabase } from "../../../services/supabase.js";
+import {
+  supabase,
+  getEffectiveSupabaseClient,
+} from "../../../services/supabase.js";
 
 function ensureSupabase() {
-  if (!supabase || !isLiveSupabase) {
+  const client =
+    typeof getEffectiveSupabaseClient === "function"
+      ? getEffectiveSupabaseClient()
+      : supabase;
+  if (!client || !client.auth) {
     const error = new Error(
       "Supabase authentication is not configured. Check your frontend environment settings.",
     );
     error.code = "auth_unconfigured";
     throw error;
   }
-  return supabase;
+  return client;
 }
 
 /**
@@ -96,39 +103,72 @@ export async function resendConfirmationEmail({ email, redirectTo }) {
 
 /**
  * Sign out of the Supabase session.
- * Always ensures the local persistent session is cleared, even if remote revocation fails.
- * Returns a structured result distinguishing local cleanup from remote revocation.
+ * Explicitly verifies whether the local persistent session is cleared,
+ * and distinguishes local cleanup success from remote server revocation failure.
+ * Returns { success, localCleared, remoteRevoked, error }.
  */
 export async function signOutClient() {
-  if (!supabase) {
-    return { success: true, remoteRevoked: true, error: null };
+  const client =
+    typeof getEffectiveSupabaseClient === "function"
+      ? getEffectiveSupabaseClient()
+      : supabase;
+
+  if (!client || !client.auth) {
+    return {
+      success: true,
+      localCleared: true,
+      remoteRevoked: true,
+      error: null,
+    };
   }
 
   let remoteRevoked = true;
   let remoteError = null;
 
   try {
-    const { error } = await supabase.auth.signOut({ scope: "global" });
+    const { error } = await client.auth.signOut({ scope: "global" });
     if (error) {
       remoteRevoked = false;
       remoteError = error.message;
-      // Guarantee local session is purged even when remote revocation errors
-      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      try {
+        await client.auth.signOut({ scope: "local" });
+      } catch (localErr) {
+        remoteError = remoteError || localErr?.message;
+      }
     }
   } catch (err) {
     remoteRevoked = false;
     remoteError = err?.message || "Remote sign-out request failed";
     try {
-      await supabase.auth.signOut({ scope: "local" });
+      await client.auth.signOut({ scope: "local" });
     } catch {
-      // Ignore local fallback error
+      // Local check below verifies whether session was removed
     }
   }
 
+  // Verify that the local session has actually been purged
+  let localCleared = false;
+  try {
+    const { data, error: sessionErr } = await client.auth.getSession();
+    if (!sessionErr && !data?.session) {
+      localCleared = true;
+    } else {
+      localCleared = false;
+    }
+  } catch {
+    localCleared = false;
+  }
+
+  const success = localCleared;
+  const finalError = !localCleared
+    ? "Local session could not be cleared. Please clear browser storage."
+    : remoteError;
+
   return {
-    success: true,
+    success,
+    localCleared,
     remoteRevoked,
-    error: remoteError,
+    error: finalError,
   };
 }
 
@@ -217,10 +257,14 @@ export async function updateUserEmail({ email }) {
  * Retrieve the current session.
  */
 export async function getCurrentSession() {
-  if (!supabase) return null;
+  const client =
+    typeof getEffectiveSupabaseClient === "function"
+      ? getEffectiveSupabaseClient()
+      : supabase;
+  if (!client || !client.auth) return null;
   const {
     data: { session },
-  } = await supabase.auth.getSession();
+  } = await client.auth.getSession();
   return session;
 }
 
@@ -228,8 +272,12 @@ export async function getCurrentSession() {
  * Listen to auth state transitions.
  */
 export function onAuthStateChange(callback) {
-  if (!supabase) {
+  const client =
+    typeof getEffectiveSupabaseClient === "function"
+      ? getEffectiveSupabaseClient()
+      : supabase;
+  if (!client || !client.auth) {
     return { data: { subscription: { unsubscribe: () => {} } } };
   }
-  return supabase.auth.onAuthStateChange(callback);
+  return client.auth.onAuthStateChange(callback);
 }

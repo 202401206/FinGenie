@@ -17,6 +17,7 @@ import {
   getWorkspaceTransactions,
 } from "./services/api.js";
 import { adaptTransactionList } from "./utils/transactionAdapter.js";
+import { sanitizeReturnPath } from "./features/auth/utils/urlSecurity.js";
 
 const DEMO_TRANSACTIONS = [
   {
@@ -123,9 +124,35 @@ export function App() {
   const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
   const [activePage, setActivePage] = useState("home");
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [logoutNotice, setLogoutNotice] = useState(null);
   const [currentPath, setCurrentPath] = useState(
     typeof window !== "undefined" ? window.location.pathname : "/",
   );
+
+  const navigateToDestination = useCallback((dest) => {
+    const target = sanitizeReturnPath(dest);
+    if (typeof window !== "undefined") {
+      window.history.pushState({}, "", target);
+      setCurrentPath(target);
+    }
+    if (target.startsWith("/workspaces/")) {
+      const parts = target.split("/");
+      const wsId = parts[2];
+      if (wsId) {
+        setLedger((prev) => ({
+          ...prev,
+          workspaceId: decodeURIComponent(wsId),
+        }));
+      }
+      setActivePage("home");
+    } else if (target.startsWith("/upload")) {
+      setActivePage("upload");
+    } else if (target.startsWith("/settings")) {
+      setActivePage("settings");
+    } else {
+      setActivePage("home");
+    }
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -371,7 +398,19 @@ export function App() {
     setLedger(EMPTY_LEDGER);
     setSelectedTx(null);
     setLedgerCtxId(null);
-    await signOut();
+    const result = await signOut();
+    if (result && !result.remoteRevoked) {
+      setLogoutNotice(
+        result.error ||
+          "You have been signed out on this device. Remote session revocation could not be confirmed.",
+      );
+    } else if (result && !result.localCleared) {
+      setLogoutNotice(
+        "Unable to clear your local session automatically. Please clear browser storage.",
+      );
+    } else {
+      setLogoutNotice(null);
+    }
   };
 
   // ── Auth route mounting ────────────────────────────────────────────────────
@@ -408,27 +447,59 @@ export function App() {
 
   if (currentPath === "/login") {
     return (
-      <LoginPage
-        onLoginSuccess={() => {
-          if (typeof window !== "undefined") {
-            window.history.pushState({}, "", "/documents");
-            setCurrentPath("/documents");
-          }
-        }}
-        onEnableDemoMode={() => setIsDemoMode(true)}
-        onNavigateSignUp={() => {
-          if (typeof window !== "undefined") {
-            window.history.pushState({}, "", "/signup");
-            setCurrentPath("/signup");
-          }
-        }}
-        onNavigateForgotPassword={() => {
-          if (typeof window !== "undefined") {
-            window.history.pushState({}, "", "/forgot-password");
-            setCurrentPath("/forgot-password");
-          }
-        }}
-      />
+      <div>
+        {logoutNotice && (
+          <div
+            data-testid="logout-notice"
+            style={{
+              background: "#FEF2F2",
+              border: "1px solid #F87171",
+              color: "#991B1B",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              margin: "16px auto",
+              maxWidth: "440px",
+              fontSize: "14px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <span>{logoutNotice}</span>
+            <button
+              type="button"
+              onClick={() => setLogoutNotice(null)}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "bold",
+                color: "#991B1B",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        <LoginPage
+          onLoginSuccess={(dest) => {
+            navigateToDestination(dest);
+          }}
+          onEnableDemoMode={() => setIsDemoMode(true)}
+          onNavigateSignUp={() => {
+            if (typeof window !== "undefined") {
+              window.history.pushState({}, "", "/signup");
+              setCurrentPath("/signup");
+            }
+          }}
+          onNavigateForgotPassword={() => {
+            if (typeof window !== "undefined") {
+              window.history.pushState({}, "", "/forgot-password");
+              setCurrentPath("/forgot-password");
+            }
+          }}
+        />
+      </div>
     );
   }
 
@@ -548,17 +619,54 @@ export function App() {
       );
     }
     return (
-      <LoginPage
-        onLoginSuccess={() => setAuthView("login")}
-        onEnableDemoMode={() => setIsDemoMode(true)}
-        onNavigateSignUp={() => setAuthView("signup")}
-        onNavigateForgotPassword={() => {
-          if (typeof window !== "undefined") {
-            window.history.pushState({}, "", "/forgot-password");
-            setCurrentPath("/forgot-password");
-          }
-        }}
-      />
+      <div>
+        {logoutNotice && (
+          <div
+            data-testid="logout-notice"
+            style={{
+              background: "#FEF2F2",
+              border: "1px solid #F87171",
+              color: "#991B1B",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              margin: "16px auto",
+              maxWidth: "440px",
+              fontSize: "14px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <span>{logoutNotice}</span>
+            <button
+              type="button"
+              onClick={() => setLogoutNotice(null)}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "bold",
+                color: "#991B1B",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        <LoginPage
+          onLoginSuccess={(dest) => {
+            navigateToDestination(dest || currentPath);
+          }}
+          onEnableDemoMode={() => setIsDemoMode(true)}
+          onNavigateSignUp={() => setAuthView("signup")}
+          onNavigateForgotPassword={() => {
+            if (typeof window !== "undefined") {
+              window.history.pushState({}, "", "/forgot-password");
+              setCurrentPath("/forgot-password");
+            }
+          }}
+        />
+      </div>
     );
   }
 

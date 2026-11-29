@@ -39,10 +39,11 @@ export function LoginPage({
 
       await signIn({ email: email.trim(), password });
 
+      const returnDest = getReturnPath();
       if (onLoginSuccess) {
-        onLoginSuccess();
+        onLoginSuccess(returnDest);
       } else if (typeof window !== "undefined") {
-        window.location.assign(getReturnPath());
+        window.location.assign(returnDest);
       }
     } catch (err) {
       setError(
