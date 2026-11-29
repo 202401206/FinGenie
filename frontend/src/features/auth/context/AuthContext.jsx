@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { isLiveSupabase } from "../../../services/supabase.js";
+import {
+  isLiveSupabase,
+  supabaseConfigError,
+} from "../../../services/supabase.js";
 import { AuthContext } from "./authContextDefinition.js";
 import {
   signInWithPassword,
@@ -22,21 +25,25 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
 
-  // Track active verification attempts to prevent out-of-order race conditions
-  const verificationGenRef = useRef(0);
+  // Monotonic lifecycle generation counter. Advanced unconditionally on:
+  // - Initial session restoration start
+  // - Account changes (different user ID)
+  // - Sign-out / null session events
+  // - Component unmount
+  const lifecycleGenRef = useRef(0);
   const activeTokenRef = useRef(null);
   const currentSessionRef = useRef(null);
   const currentUserIdRef = useRef(null);
 
-  // Keep refs synchronized with state
-  useEffect(() => {
-    currentSessionRef.current = session;
-    currentUserIdRef.current = user?.id || null;
-    activeTokenRef.current = session?.access_token || null;
-  }, [session, user]);
+  // Synchronously update refs whenever session or user transitions occur
+  const syncRefs = useCallback((newSession, newUser) => {
+    currentSessionRef.current = newSession || null;
+    currentUserIdRef.current = newUser?.id || null;
+    activeTokenRef.current = newSession?.access_token || null;
+  }, []);
 
   // Register unauthorized (401) signal handler with the API transport.
-  // CRITICAL FIX: Only invalidate the session if the failed token matches the current active token!
+  // Only invalidate the session if the failed token matches the current active token.
   // This prevents an in-flight request from an old/different account from clearing a newly established session.
   useEffect(() => {
     setUnauthorizedHandler((_err, failedToken) => {
@@ -45,8 +52,8 @@ export function AuthProvider({ children }) {
         activeTokenRef.current &&
         failedToken === activeTokenRef.current
       ) {
-        // Invalidate any pending verification immediately
-        verificationGenRef.current += 1;
+        lifecycleGenRef.current += 1;
+        syncRefs(null, null);
         setSession(null);
         setUser(null);
         setStatus("unauthenticated");
@@ -57,97 +64,111 @@ export function AuthProvider({ children }) {
     return () => {
       setUnauthorizedHandler(null);
     };
-  }, []);
+  }, [syncRefs]);
 
   /**
    * Verifies the Supabase session with FastAPI GET /me.
-   * Ensures that the backend validates the token and the returned UUID agrees
-   * with the Supabase authenticated user ID before declaring 'authenticated'.
+   * Bound to a specific lifecycle generation to prevent stale responses
+   * from ever committing state out of order.
    */
-  const verifySessionWithBackend = useCallback(async (activeSession) => {
-    if (!activeSession?.access_token || !activeSession?.user?.id) {
-      verificationGenRef.current += 1;
-      setSession(null);
-      setUser(null);
-      setStatus("unauthenticated");
-      setError(null);
-      return;
-    }
-
-    const gen = ++verificationGenRef.current;
-    const targetUserId = activeSession.user.id;
-    const targetToken = activeSession.access_token;
-
-    try {
-      const meData = await getMe(targetToken);
-
-      // Drop response if a newer verification, account change, or logout occurred in the interim
-      if (verificationGenRef.current !== gen) return;
-
-      if (!meData?.id || meData.id !== targetUserId) {
-        // Identity mismatch between Supabase token and backend verification
+  const verifySessionWithBackend = useCallback(
+    async (activeSession, boundLifecycleGen) => {
+      if (!activeSession?.access_token || !activeSession?.user?.id) {
+        lifecycleGenRef.current += 1;
+        syncRefs(null, null);
         setSession(null);
         setUser(null);
         setStatus("unauthenticated");
-        setError("Session identity could not be verified by the backend.");
+        setError(null);
         return;
       }
 
-      // Successfully verified with FastAPI
-      setSession(activeSession);
-      setUser(activeSession.user);
-      setStatus("authenticated");
-      setError(null);
-    } catch (err) {
-      // Drop if cancelled/invalidated
-      if (verificationGenRef.current !== gen) return;
+      const targetUserId = activeSession.user.id;
+      const targetToken = activeSession.access_token;
 
-      if (err.status === 503) {
-        // Backend auth service temporary outage
-        // Retain SDK session, mark status 'unavailable' so user can retry without loss of session
+      try {
+        const meData = await getMe(targetToken);
+
+        // Discard response if a newer verification, account change, or logout occurred
+        if (lifecycleGenRef.current !== boundLifecycleGen) return;
+
+        if (!meData?.id || meData.id !== targetUserId) {
+          syncRefs(null, null);
+          setSession(null);
+          setUser(null);
+          setStatus("unauthenticated");
+          setError("Session identity could not be verified by the backend.");
+          return;
+        }
+
+        // Successfully verified with backend
+        syncRefs(activeSession, activeSession.user);
         setSession(activeSession);
         setUser(activeSession.user);
-        setStatus("unavailable");
-        setError(
-          "Authentication service is temporarily unavailable. Please retry.",
-        );
-      } else if (err.status === 401) {
-        // Token was rejected by backend
-        setSession(null);
-        setUser(null);
-        setStatus("unauthenticated");
-        setError("Your session has expired. Please sign in again.");
-      } else {
-        // Network or unexpected failure
-        setSession(activeSession);
-        setUser(activeSession.user);
-        setStatus("unavailable");
-        setError(
-          err.message || "Unable to verify session with authentication server.",
-        );
+        setStatus("authenticated");
+        setError(null);
+      } catch (err) {
+        if (lifecycleGenRef.current !== boundLifecycleGen) return;
+
+        if (err.status === 503) {
+          // Backend auth service temporary outage: retain SDK session, mark unavailable for retry
+          syncRefs(activeSession, activeSession.user);
+          setSession(activeSession);
+          setUser(activeSession.user);
+          setStatus("unavailable");
+          setError(
+            "Authentication service is temporarily unavailable. Please retry.",
+          );
+        } else if (err.status === 401) {
+          syncRefs(null, null);
+          setSession(null);
+          setUser(null);
+          setStatus("unauthenticated");
+          setError("Your session has expired. Please sign in again.");
+        } else {
+          syncRefs(activeSession, activeSession.user);
+          setSession(activeSession);
+          setUser(activeSession.user);
+          setStatus("unavailable");
+          setError(
+            err.message ||
+              "Unable to verify session with authentication server.",
+          );
+        }
       }
-    }
-  }, []);
+    },
+    [syncRefs],
+  );
 
   // Initialize session on mount and subscribe to auth changes
   useEffect(() => {
     if (!isLiveSupabase) {
       setStatus("unavailable");
       setError(
-        "Supabase credentials are not configured. Check your frontend environment settings.",
+        supabaseConfigError ||
+          "Supabase credentials are not configured. Check your frontend environment settings.",
       );
       return;
     }
 
     let isMounted = true;
+    const initialLifecycleGen = ++lifecycleGenRef.current;
 
     // 1. Initial session restoration
+    // Bound to initialLifecycleGen so that if signOut() or an event fires while
+    // getCurrentSession() is in flight, the stale initial result is discarded immediately.
     getCurrentSession()
       .then((initialSession) => {
         if (!isMounted) return;
+        if (lifecycleGenRef.current !== initialLifecycleGen) {
+          // Lifecycle advanced while initial session was reading (e.g. user logged out)
+          return;
+        }
+
         if (initialSession) {
-          verifySessionWithBackend(initialSession);
+          verifySessionWithBackend(initialSession, initialLifecycleGen);
         } else {
+          syncRefs(null, null);
           setSession(null);
           setUser(null);
           setStatus("unauthenticated");
@@ -156,6 +177,7 @@ export function AuthProvider({ children }) {
       })
       .catch((err) => {
         if (!isMounted) return;
+        if (lifecycleGenRef.current !== initialLifecycleGen) return;
         console.warn("Initial session check failed:", err);
         setStatus("unavailable");
         setError(err.message || "Failed to initialize authentication session.");
@@ -168,8 +190,9 @@ export function AuthProvider({ children }) {
       if (!isMounted) return;
 
       if (event === "SIGNED_OUT" || !newSession) {
-        // Immediately invalidate any in-flight /me verification
-        verificationGenRef.current += 1;
+        // Invalidate any in-flight work immediately
+        lifecycleGenRef.current += 1;
+        syncRefs(null, null);
         setSession(null);
         setUser(null);
         setStatus("unauthenticated");
@@ -178,8 +201,10 @@ export function AuthProvider({ children }) {
       }
 
       if (event === "TOKEN_REFRESHED") {
-        // Same-user token refresh: update session without wiping verified readiness
+        // Same-user token refresh: update credentials without resetting verified readiness
         if (newSession.user?.id === currentUserIdRef.current) {
+          activeTokenRef.current = newSession.access_token;
+          currentSessionRef.current = newSession;
           setSession(newSession);
           setUser(newSession.user);
           return;
@@ -187,21 +212,33 @@ export function AuthProvider({ children }) {
       }
 
       if (event === "USER_UPDATED") {
-        setUser(newSession.user);
-        setSession(newSession);
-        return;
+        if (newSession.user?.id === currentUserIdRef.current) {
+          setUser(newSession.user);
+          setSession(newSession);
+          return;
+        }
       }
 
-      // SIGNED_IN or account change: verify with backend
-      verifySessionWithBackend(newSession);
+      // Account transition (new account or SIGNED_IN):
+      // CRITICAL: Block private content immediately!
+      // Invalidate old account readiness so Account A's private view cannot remain visible
+      // while Account B's verification is pending.
+      const newLifecycleGen = ++lifecycleGenRef.current;
+      syncRefs(null, null);
+      setSession(null);
+      setUser(null);
+      setStatus("initializing");
+      setError(null);
+
+      verifySessionWithBackend(newSession, newLifecycleGen);
     });
 
     return () => {
       isMounted = false;
-      verificationGenRef.current += 1;
+      lifecycleGenRef.current += 1;
       subscription?.unsubscribe();
     };
-  }, [verifySessionWithBackend]);
+  }, [verifySessionWithBackend, syncRefs]);
 
   /**
    * Action methods
@@ -211,11 +248,16 @@ export function AuthProvider({ children }) {
       setError(null);
       const data = await signInWithPassword({ email, password });
       if (data?.session) {
-        await verifySessionWithBackend(data.session);
+        const gen = ++lifecycleGenRef.current;
+        syncRefs(null, null);
+        setSession(null);
+        setUser(null);
+        setStatus("initializing");
+        await verifySessionWithBackend(data.session, gen);
       }
       return data;
     },
-    [verifySessionWithBackend],
+    [verifySessionWithBackend, syncRefs],
   );
 
   const signUp = useCallback(
@@ -223,11 +265,16 @@ export function AuthProvider({ children }) {
       setError(null);
       const data = await signUpWithPassword({ email, password, fullName });
       if (data?.session) {
-        await verifySessionWithBackend(data.session);
+        const gen = ++lifecycleGenRef.current;
+        syncRefs(null, null);
+        setSession(null);
+        setUser(null);
+        setStatus("initializing");
+        await verifySessionWithBackend(data.session, gen);
       }
       return data;
     },
-    [verifySessionWithBackend],
+    [verifySessionWithBackend, syncRefs],
   );
 
   const resendConfirmationEmail = useCallback(async ({ email, redirectTo }) => {
@@ -236,10 +283,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    // 1. Immediately invalidate any pending verification so slow /me calls cannot restore identity
-    verificationGenRef.current += 1;
+    // 1. Immediately advance lifecycle to invalidate any pending verification or in-flight restoration
+    lifecycleGenRef.current += 1;
 
-    // 2. Clear local identity state promptly
+    // 2. Synchronously clear private identity refs and state
+    syncRefs(null, null);
     setSession(null);
     setUser(null);
     setStatus("unauthenticated");
@@ -249,10 +297,10 @@ export function AuthProvider({ children }) {
       localStorage.removeItem("fingenie_demo_session");
     }
 
-    // 3. Perform reliable client logout (local fallback if remote revocation errors)
+    // 3. Perform reliable client logout
     const result = await signOutClient();
     return result;
-  }, []);
+  }, [syncRefs]);
 
   const sendPasswordReset = useCallback(async ({ email, redirectTo }) => {
     setError(null);
@@ -281,7 +329,7 @@ export function AuthProvider({ children }) {
     setError(null);
     const result = await updateUserEmail({ email });
     return {
-      user: result.user,
+      user: result?.user,
       pendingConfirmation: Boolean(result?.user?.new_email),
     };
   }, []);
@@ -294,7 +342,10 @@ export function AuthProvider({ children }) {
   const retrySessionVerification = useCallback(async () => {
     const current = await getCurrentSession();
     if (current) {
-      await verifySessionWithBackend(current);
+      const gen = ++lifecycleGenRef.current;
+      setStatus("initializing");
+      setError(null);
+      await verifySessionWithBackend(current, gen);
     } else {
       setStatus("unauthenticated");
       setError(null);
