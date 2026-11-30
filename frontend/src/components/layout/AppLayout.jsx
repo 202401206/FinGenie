@@ -15,6 +15,10 @@ const PAGE_INFO = {
     title: 'Financial Dashboard',
     subtitle: 'Visual overview of your financial health, cash flows, and performance'
   },
+  summary: {
+    title: 'AI Financial Summary',
+    subtitle: 'Understand your statement through concise insights and traceable calculations'
+  },
   assistant: {
     title: 'AI Financial Assistant',
     subtitle: 'Conversational assistant with deterministic financial tools and number verification'

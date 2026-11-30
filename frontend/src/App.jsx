@@ -6,6 +6,7 @@ import { TransactionHistoryPage } from './features/transactions/TransactionHisto
 import { TransactionDetailDrawer } from './features/transactions/TransactionDetailDrawer.jsx';
 import UploadPage from './features/upload/UploadPage.jsx';
 import SettingsPage from './features/settings/SettingsPage.jsx';
+import AISummaryPage from './features/summary/AISummaryPage.jsx';
 import AppLayout from './components/layout/AppLayout.jsx';
 import { getWorkspaceDetail, getWorkspaceTransactions } from './services/api.js';
 import { adaptTransactionList } from './utils/transactionAdapter.js';
@@ -365,6 +366,19 @@ export function App() {
           <PlaceholderPage
             title="Financial Dashboard"
             description="Visual balance trends, income/expense distributions, and category breakdowns will appear here."
+          />
+        );
+
+      case 'summary':
+        return (
+          <AISummaryPage
+            key={isDemoMode ? 'demo' : `${currentUserId ?? 'anonymous'}:${ledger.workspaceId ?? 'none'}:${ledger.documentMetadata?.id ?? 'none'}`}
+            isDemoMode={isDemoMode}
+            workspaceId={isDemoMode ? 'demo' : ledger.workspaceId}
+            documentMetadata={isDemoMode ? demoDocMeta : ledger.documentMetadata}
+            workspaceLoading={!isDemoMode && ledger.loading}
+            workspaceError={isDemoMode ? null : ledger.error}
+            onNavigate={handleNavigate}
           />
         );
 
