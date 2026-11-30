@@ -11,7 +11,7 @@ import calendar
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
@@ -57,6 +57,16 @@ ERR_NOT_READY_DUPLICATE_ROWS = "Duplicate transaction source rows detected."
 ERR_NOT_READY_RECONCILIATION = (
     "Bank statement balance reconciliation is invalid or unreliable."
 )
+
+DEFAULT_ASSUMPTIONS = [
+    "Projections assume average net cash flow remains unchanged from the baseline period.",
+    "Calculations are strictly based on the last three complete calendar months of bank statement history.",
+    "No adjustments are made for seasonality, one-off events, inflation, interest, or currency exchange fluctuations.",
+    "Cash runway is calculated from net cash burn (net outflow) relative to the closing balance.",
+    "Projections are deterministic mathematical estimates and do not constitute financial advice or guaranteed future balances.",
+]
+
+ROUND_2DP = Decimal("0.01")
 
 
 class ProjectionUnavailable(Exception):
@@ -118,6 +128,12 @@ def _require_exact_decimal(val: Any) -> Decimal:
 def _subtract_calendar_months(year: int, month: int, n: int) -> tuple[int, int]:
     """Subtract n calendar months from (year, month)."""
     total = year * 12 + (month - 1) - n
+    return (total // 12), (total % 12) + 1
+
+
+def _add_calendar_months(year: int, month: int, n: int) -> tuple[int, int]:
+    """Add n calendar months to (year, month)."""
+    total = year * 12 + (month - 1) + n
     return (total // 12), (total % 12) + 1
 
 
@@ -411,3 +427,167 @@ def prepare_projection_history(
         closing_balance_source_row=closing_balance_source_row,
         source_locations=source_locations,
     )
+
+
+def _build_source_refs(
+    history: PreparedProjectionHistory,
+) -> list[dict[str, Any]]:
+    """Build canonical source evidence linking calculations to input rows and field paths."""
+    source_rows: list[int] = []
+
+    # Include closing balance source row if available
+    if history.closing_balance_source_row is not None:
+        source_rows.append(history.closing_balance_source_row)
+
+    # Check for period metadata source rows in source_locations
+    for loc_key in ("period_start", "period_end"):
+        loc_entry = history.source_locations.get(loc_key)
+        if isinstance(loc_entry, dict):
+            sr = loc_entry.get("source_row")
+            if isinstance(sr, int) and not isinstance(sr, bool) and sr > 0:
+                source_rows.append(sr)
+
+    # Include contributing transaction source rows
+    for _, tx in history.window_transactions:
+        source_rows.append(tx["source_row"])
+
+    unique_sorted_rows = sorted(list(dict.fromkeys(source_rows)))
+
+    field_paths = ["period_start", "period_end", "closing_balance"]
+    for orig_idx, _ in history.window_transactions:
+        field_paths.append(f"transactions[{orig_idx}].credit")
+        field_paths.append(f"transactions[{orig_idx}].debit")
+
+    unique_paths = list(dict.fromkeys(field_paths))
+
+    return [
+        {
+            "document_id": history.document_id,
+            "sheet_name": history.sheet_name,
+            "source_rows": unique_sorted_rows,
+            "field_paths": unique_paths,
+        }
+    ]
+
+
+def _calculate_cash_runway(
+    closing_balance: Decimal,
+    window_net_flow: Decimal,
+    source_refs: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Calculate cash runway based on net cash burn over the 3-month window.
+
+    Rules:
+        - When closing_balance <= 0: return available runway Decimal('0.00').
+        - When closing_balance > 0 and net_flow >= 0: return unavailable (reason='not_depleting').
+        - When closing_balance > 0 and net_flow < 0:
+            exact net monthly burn = -net_flow / 3
+            runway = closing_balance / burn = (closing_balance * 3) / (-net_flow)
+            rounded to 2 decimal places with ROUND_HALF_UP.
+    """
+    if closing_balance <= Decimal("0"):
+        return {
+            "value": Decimal("0.00"),
+            "unit": "months",
+            "status": "available",
+            "reason": None,
+            "calculation_id": CALCULATION_ID_CASH_RUNWAY,
+            "source_refs": source_refs,
+        }
+
+    if window_net_flow >= Decimal("0"):
+        return {
+            "value": None,
+            "unit": "months",
+            "status": "unavailable",
+            "reason": "not_depleting",
+            "calculation_id": CALCULATION_ID_CASH_RUNWAY,
+            "source_refs": source_refs,
+        }
+
+    # Net burn = -window_net_flow (where -window_net_flow > 0)
+    net_burn = -window_net_flow
+    exact_runway = (closing_balance * Decimal("3")) / net_burn
+    rounded_runway = exact_runway.quantize(ROUND_2DP, rounding=ROUND_HALF_UP)
+
+    return {
+        "value": rounded_runway,
+        "unit": "months",
+        "status": "available",
+        "reason": None,
+        "calculation_id": CALCULATION_ID_CASH_RUNWAY,
+        "source_refs": source_refs,
+    }
+
+
+def build_bank_projections(
+    statement_data: dict[str, Any],
+    months: int = 3,
+) -> dict[str, Any]:
+    """Compute deterministic bank balance projections and cash runway.
+
+    Pure function adhering strictly to the shared Sprint 3 projection contract:
+        - Validates statement data and history eligibility via prepare_projection_history.
+        - months: integer 1 to 6 (default: 3).
+        - Computes expected balance for k=1..months directly:
+            expected_balance = (closing_balance * 3 + k * (C - D)) / 3
+            rounded to 0.01 base-currency units using ROUND_HALF_UP at the boundary.
+        - Calculates cash runway from net cash burn (C - D < 0).
+        - Attaches full source evidence and plain assumptions.
+
+    Raises:
+        ValueError: if months is not an integer in range [1, 6].
+        ProjectionUnavailable: if history is insufficient or data is not ready.
+    """
+    # 1. Validate months argument at pure function boundary
+    if isinstance(months, bool) or not isinstance(months, int):
+        raise ValueError("months must be an integer between 1 and 6.")
+    if months < 1 or months > 6:
+        raise ValueError("months must be an integer between 1 and 6.")
+
+    # 2. Validate statement eligibility and prepare 3-month window
+    history = prepare_projection_history(statement_data)
+
+    # 3. Build canonical source reference evidence
+    source_refs = _build_source_refs(history)
+
+    # 4. Generate projection points for each consecutive calendar month
+    points: list[dict[str, Any]] = []
+    for k in range(1, months + 1):
+        f_year, f_month = _add_calendar_months(
+            history.period_end.year, history.period_end.month, k
+        )
+        month_label = f"{f_year:04d}-{f_month:02d}"
+
+        # Compute point directly: (closing_balance * 3 + k * net_flow) / 3
+        exact_balance = (
+            history.closing_balance * Decimal("3")
+            + Decimal(k) * history.window_net_flow
+        ) / Decimal("3")
+        rounded_balance = exact_balance.quantize(ROUND_2DP, rounding=ROUND_HALF_UP)
+
+        points.append(
+            {
+                "month": month_label,
+                "expected_balance": rounded_balance,
+            }
+        )
+
+    # 5. Calculate cash runway
+    runway = _calculate_cash_runway(
+        history.closing_balance, history.window_net_flow, source_refs
+    )
+
+    return {
+        "currency": history.currency,
+        "method": METHOD_MONTHLY_AVERAGE_NET_FLOW,
+        "calculation_id": CALCULATION_ID_BALANCE_PROJECTION,
+        "history_months": history.history_months,
+        "history_start": history.history_start,
+        "history_end": history.history_end,
+        "baseline_month": history.baseline_month,
+        "points": points,
+        "runway": runway,
+        "assumptions": list(DEFAULT_ASSUMPTIONS),
+        "source_refs": source_refs,
+    }
