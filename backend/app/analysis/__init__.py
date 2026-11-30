@@ -28,6 +28,10 @@ from app.analysis.duplicate_detector import (
     CALCULATION_ID_DUPLICATE_DETECTOR,
     detect_duplicate_transactions,
 )
+from app.analysis.recurring_detector import (
+    CALCULATION_ID_RECURRING_DETECTOR,
+    detect_recurring_transactions,
+)
 
 __all__ = [
     "calculate_working_capital",
@@ -52,4 +56,6 @@ __all__ = [
     "CALCULATION_ID_MOM_CASH_FLOW_CHANGE",
     "detect_duplicate_transactions",
     "CALCULATION_ID_DUPLICATE_DETECTOR",
+    "detect_recurring_transactions",
+    "CALCULATION_ID_RECURRING_DETECTOR",
 ]
