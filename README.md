@@ -15,6 +15,10 @@ See [database access](backend/app/db/README.md),
 [parsed persistence](backend/app/db/parsed-documents.md), and
 [Sprint 2 verification](docs/sprint-2-verification.md) for tested behavior and limits.
 
+For hosted setup, see the [backend deployment runbook](docs/backend-deployment.md).
+It documents the single-worker entry point, pinned runtime dependencies and
+prepared Render configuration. Committing these files does not deploy a service.
+
 One monorepo (a repository containing both frontend and backend), one modular
 FastAPI server, exactly three development teams. Supabase will provide Auth,
 PostgreSQL and private file storage. See [Supabase setup](docs/supabase-setup.md)
