@@ -10,6 +10,7 @@ Verifies:
 - Short/partial statements remain valid uploads but are safely rejected by the projection calculator.
 """
 
+import asyncio
 import csv
 import io
 from copy import deepcopy
@@ -31,9 +32,22 @@ from app.analysis.projections import (
 )
 from app.db.parsed_models import ParsedBankStatement
 from app.db.parsed_read_models import ParsedDocumentContext
+from app.db.repositories.workspaces import WorkspaceRepository
 from app.parsers.bank_statement.csv_parser import parse_bank_statement_csv
 from app.parsers.bank_statement.xlsx_parser import parse_bank_statement_xlsx
-from tests.integration.test_persistence_recovery import database as database
+from tests.integration.test_persistence_recovery import (
+    api_database_client as api_database_client,
+)
+from tests.integration.test_persistence_recovery import (
+    database as database,
+)
+from tests.integration.test_persistence_recovery import (
+    helpers,
+    statement_upload,
+)
+from tests.integration.test_workspace_dashboard_integration import (
+    financial_snapshot,
+)
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "parsers" / "fixtures"
 PROJECTION_CSV_PATH = FIXTURES_DIR / "synthetic_bank_statement_projection_history.csv"
@@ -191,117 +205,65 @@ def test_short_one_month_statement_is_valid_save_but_ineligible_for_projections(
 # -----------------------------------------------------------------------------
 
 
-def _get_api_fixtures():
-    """Lazy import of integration database fixtures to allow skipping when SQL dependencies missing."""
-    try:
-        from tests.integration.test_persistence_recovery import (
-            api_database_client,
-            database,
-            helpers,
-            statement_upload,
-        )
-        from tests.integration.test_workspace_dashboard_integration import (
-            financial_snapshot,
-        )
-
-        return (
-            api_database_client,
-            database,
-            helpers,
-            statement_upload,
-            financial_snapshot,
-        )
-    except ImportError:
-        return None, None, None, None, None
-
-
 @pytest.mark.parametrize("kind", ["csv", "xlsx"])
 def test_uploaded_statement_reaches_calculator_and_repeat_reads_do_not_write(
-    database, kind
+    api_database_client, kind
 ):
     """Exercise complete upload, save boundary, RLS, repository read, and projection calculation."""
-    from fastapi.testclient import TestClient
+    client, server = api_database_client
 
-    from app.core.security import get_auth_client
-    from app.db.repositories.workspaces import WorkspaceRepository
-    from app.main import app
-    from tests.integration.test_persistence_recovery import (
-        LocalSupabase,
-        helpers,
-        local_api_connection,
-        statement_upload,
-    )
-    from tests.integration.test_workspace_dashboard_integration import (
-        financial_snapshot,
+    csv_content = PROJECTION_CSV_PATH.read_bytes()
+    content = (
+        csv_content
+        if kind == "csv"
+        else csv_to_xlsx_bytes(csv_content, "Synthetic account")
     )
 
-    server = LocalSupabase(database)
-    previous = app.dependency_overrides.copy()
+    # Upload through real API route
+    uploaded = statement_upload(
+        client,
+        content,
+        kind=kind,
+        user_type="business",
+        document_type="bank_statement",
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    workspace_id = UUID(uploaded.json()["workspace"]["id"])
+    doc_id = UUID(uploaded.json()["document"]["id"])
 
-    async def connection():
-        async with local_api_connection(server) as c:
-            yield c
+    snapshot_before = financial_snapshot(server, str(workspace_id))
+    files_before = deepcopy(server.files)
 
-    app.dependency_overrides[get_auth_client] = connection
+    # Read back through owned repository
+    async def run_read():
+        async with helpers(server, "token-a") as (api_client, user):
+            repo = WorkspaceRepository(api_client, user.id, "token-a")
+            return await repo.get_parsed_document(workspace_id)
 
-    try:
-        with TestClient(app) as client:
-            csv_content = PROJECTION_CSV_PATH.read_bytes()
-            content = (
-                csv_content
-                if kind == "csv"
-                else csv_to_xlsx_bytes(csv_content, "Synthetic account")
-            )
+    context = asyncio.run(run_read())
+    assert isinstance(context, ParsedDocumentContext)
+    assert context.document_id == doc_id
+    assert isinstance(context.parsed_json, ParsedBankStatement)
 
-            # Upload through real API route
-            uploaded = statement_upload(
-                client,
-                content,
-                kind=kind,
-                user_type="business",
-                document_type="bank_statement",
-            )
-            assert uploaded.status_code == 201, uploaded.text
-            workspace_id = UUID(uploaded.json()["workspace"]["id"])
-            doc_id = UUID(uploaded.json()["document"]["id"])
+    statement_dict = context.parsed_json.model_dump(mode="python")
 
-            snapshot_before = financial_snapshot(server, str(workspace_id))
-            files_before = deepcopy(server.files)
+    # Execute pure projection calculation on loaded model
+    first_proj = build_bank_projections(statement_dict, months=3)
+    repeated_proj = build_bank_projections(statement_dict, months=3)
 
-            # Read back through owned repository
-            import asyncio
+    assert first_proj == repeated_proj
+    assert first_proj["currency"] == "INR"
+    assert first_proj["points"][0]["expected_balance"] == Decimal("6000.00")
+    assert first_proj["points"][1]["expected_balance"] == Decimal("3000.00")
+    assert first_proj["points"][2]["expected_balance"] == Decimal("0.00")
+    assert first_proj["runway"]["value"] == Decimal("3.00")
 
-            async def run_read():
-                async with helpers(server, "token-a") as (api_client, user):
-                    repo = WorkspaceRepository(api_client, user, "token-a")
-                    return await repo.get_parsed_document(workspace_id)
+    if kind == "xlsx":
+        assert first_proj["source_refs"][0]["sheet_name"] == "Synthetic account"
+    else:
+        assert first_proj["source_refs"][0]["sheet_name"] is None
 
-            context = asyncio.run(run_read())
-            assert isinstance(context, ParsedDocumentContext)
-            assert context.document_id == doc_id
-            assert isinstance(context.parsed_json, ParsedBankStatement)
-
-            statement_dict = context.parsed_json.model_dump(mode="python")
-
-            # Execute pure projection calculation on loaded model
-            first_proj = build_bank_projections(statement_dict, months=3)
-            repeated_proj = build_bank_projections(statement_dict, months=3)
-
-            assert first_proj == repeated_proj
-            assert first_proj["currency"] == "INR"
-            assert first_proj["points"][0]["expected_balance"] == Decimal("6000.00")
-            assert first_proj["points"][1]["expected_balance"] == Decimal("3000.00")
-            assert first_proj["points"][2]["expected_balance"] == Decimal("0.00")
-            assert first_proj["runway"]["value"] == Decimal("3.00")
-
-            if kind == "xlsx":
-                assert first_proj["source_refs"][0]["sheet_name"] == "Synthetic account"
-            else:
-                assert first_proj["source_refs"][0]["sheet_name"] is None
-
-            # Verify repeat calculations and reads do not modify financial tables or storage files
-            snapshot_after = financial_snapshot(server, str(workspace_id))
-            assert snapshot_before == snapshot_after
-            assert server.files == files_before
-    finally:
-        app.dependency_overrides = previous
+    # Verify repeat calculations and reads do not modify financial tables or storage files
+    snapshot_after = financial_snapshot(server, str(workspace_id))
+    assert snapshot_before == snapshot_after
+    assert server.files == files_before
