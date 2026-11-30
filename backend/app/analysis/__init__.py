@@ -32,6 +32,10 @@ from app.analysis.recurring_detector import (
     CALCULATION_ID_RECURRING_DETECTOR,
     detect_recurring_transactions,
 )
+from app.analysis.spending_category_analyzer import (
+    CALCULATION_ID_SPENDING_CATEGORIES,
+    analyze_spending_categories,
+)
 
 __all__ = [
     "calculate_working_capital",
@@ -58,4 +62,6 @@ __all__ = [
     "CALCULATION_ID_DUPLICATE_DETECTOR",
     "detect_recurring_transactions",
     "CALCULATION_ID_RECURRING_DETECTOR",
+    "analyze_spending_categories",
+    "CALCULATION_ID_SPENDING_CATEGORIES",
 ]
