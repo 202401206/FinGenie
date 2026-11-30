@@ -618,3 +618,453 @@ test("Repair 4B: LoginPage sanitizes malicious returnTo before handing to onLogi
 test("Repair 5: isLiveSupabase export is boolean and does not throw for malformed public URL", () => {
   assert.equal(typeof isLiveSupabase, "boolean");
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX 1 REGRESSIONS: Pending sign-in / auth operations cannot undo logout
+// ─────────────────────────────────────────────────────────────────────────────
+
+test("Fix 1A: pending signIn cancelled by signOut cannot restore user A when late result resolves", async () => {
+  let resolveSignIn;
+  const signInPromise = new Promise((resolve) => {
+    resolveSignIn = resolve;
+  });
+
+  const mockClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      signInWithPassword: async () => signInPromise,
+      signOut: async () => ({ error: null }),
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "user-a-uuid", email: "a@fingenie.app" }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+
+  let authContextValue = null;
+  function TestConsumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return (
+      <div>
+        <div data-testid="status">{auth.status}</div>
+        <div data-testid="user-id">{auth.user?.id || "no-user"}</div>
+      </div>
+    );
+  }
+
+  try {
+    const { getByTestId } = render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>,
+    );
+
+    // Initial session is unauthenticated
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    // 1. User starts sign-in (signInWithPassword is held pending)
+    let signInResultPromise;
+    act(() => {
+      signInResultPromise = authContextValue.signIn({
+        email: "a@fingenie.app",
+        password: "password123",
+      });
+    });
+
+    // 2. Before it resolves, user invokes signOut()
+    await act(async () => {
+      await authContextValue.signOut();
+    });
+
+    assert.equal(getByTestId("status").textContent, "unauthenticated");
+    assert.equal(getByTestId("user-id").textContent, "no-user");
+
+    // 3. Old sign-in now resolves with session A
+    await act(async () => {
+      resolveSignIn({
+        data: {
+          session: {
+            access_token: "token-a",
+            user: { id: "user-a-uuid", email: "a@fingenie.app" },
+          },
+          user: { id: "user-a-uuid", email: "a@fingenie.app" },
+        },
+        error: null,
+      });
+      await signInResultPromise;
+    });
+
+    // 4. Stale result must be discarded: status MUST remain unauthenticated, user MUST remain no-user!
+    assert.equal(getByTestId("status").textContent, "unauthenticated");
+    assert.equal(getByTestId("user-id").textContent, "no-user");
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Fix 1B: pending sign-in followed by logout and late SIGNED_IN event cannot restore user A", async () => {
+  const signInPromise = new Promise(() => {});
+
+  let authStateCallback = null;
+  const mockClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      onAuthStateChange: (cb) => {
+        authStateCallback = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+      signInWithPassword: async () => signInPromise,
+      signOut: async () => ({ error: null }),
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "user-a-uuid" }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+
+  let authContextValue = null;
+  function TestConsumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return (
+      <div>
+        <div data-testid="status">{auth.status}</div>
+        <div data-testid="user-id">{auth.user?.id || "no-user"}</div>
+      </div>
+    );
+  }
+
+  try {
+    const { getByTestId } = render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    // User starts sign-in
+    act(() => {
+      authContextValue.signIn({
+        email: "a@fingenie.app",
+        password: "password123",
+      });
+    });
+
+    // User logs out
+    await act(async () => {
+      await authContextValue.signOut();
+    });
+
+    assert.equal(getByTestId("status").textContent, "unauthenticated");
+
+    // Late SIGNED_IN event arrives
+    await act(async () => {
+      authStateCallback("SIGNED_IN", {
+        access_token: "token-a",
+        user: { id: "user-a-uuid", email: "a@fingenie.app" },
+      });
+    });
+
+    // Must remain unauthenticated
+    assert.equal(getByTestId("status").textContent, "unauthenticated");
+    assert.equal(getByTestId("user-id").textContent, "no-user");
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Fix 1C: A pending -> logout -> new explicit sign-in B -> late A does not displace B or sign B out", async () => {
+  let resolveSignInA;
+  const signInPromiseA = new Promise((resolve) => {
+    resolveSignInA = resolve;
+  });
+
+  let clientSession = null;
+  const mockClient = {
+    auth: {
+      getSession: async () => ({
+        data: { session: clientSession },
+        error: null,
+      }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      signInWithPassword: async ({ email }) => {
+        if (email.includes("a@")) {
+          return signInPromiseA;
+        }
+        clientSession = {
+          access_token: "token-b",
+          user: { id: "user-b-uuid", email: "b@fingenie.app" },
+        };
+        return {
+          data: {
+            session: clientSession,
+            user: clientSession.user,
+          },
+          error: null,
+        };
+      },
+      signOut: async () => ({ error: null }),
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url, options) => {
+    const authHeader = options?.headers?.Authorization || "";
+    if (authHeader.includes("token-b")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "user-b-uuid", email: "b@fingenie.app" }),
+      };
+    }
+    if (authHeader.includes("token-a")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "user-a-uuid", email: "a@fingenie.app" }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+
+  let authContextValue = null;
+  function TestConsumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return (
+      <div>
+        <div data-testid="status">{auth.status}</div>
+        <div data-testid="user-id">{auth.user?.id || "no-user"}</div>
+      </div>
+    );
+  }
+
+  try {
+    const { getByTestId } = render(
+      <AuthProvider>
+        <TestConsumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    // 1. User starts sign in as A
+    act(() => {
+      authContextValue.signIn({ email: "a@fingenie.app", password: "pwd" });
+    });
+
+    // 2. User logs out
+    await act(async () => {
+      await authContextValue.signOut();
+    });
+
+    // 3. User explicitly signs in as B
+    await act(async () => {
+      await authContextValue.signIn({
+        email: "b@fingenie.app",
+        password: "pwd",
+      });
+    });
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "authenticated");
+      assert.equal(getByTestId("user-id").textContent, "user-b-uuid");
+    });
+
+    // 4. Now late sign-in A resolves
+    await act(async () => {
+      resolveSignInA({
+        data: {
+          session: {
+            access_token: "token-a",
+            user: { id: "user-a-uuid", email: "a@fingenie.app" },
+          },
+          user: { id: "user-a-uuid", email: "a@fingenie.app" },
+        },
+        error: null,
+      });
+    });
+
+    // 5. User B must remain current and authenticated!
+    assert.equal(getByTestId("status").textContent, "authenticated");
+    assert.equal(getByTestId("user-id").textContent, "user-b-uuid");
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FIX 2 REGRESSIONS: SDK recovery intent without URL type flag
+// ─────────────────────────────────────────────────────────────────────────────
+
+test("Fix 2A: PKCE callback without type=recovery routes to /reset-password when SDK emits PASSWORD_RECOVERY", async () => {
+  resetCallbackPromiseForTesting();
+
+  let assignedUrl = null;
+  mockLocationAssign((url) => {
+    assignedUrl = url;
+  });
+
+  // URL has code parameter only, NO type=recovery
+  setTestLocation(
+    "http://localhost:3000/auth/callback?code=pkce-recovery-code",
+  );
+
+  let authListener = null;
+  let resolveInit;
+  const initPromise = new Promise((resolve) => {
+    resolveInit = resolve;
+  });
+
+  const recoverySession = {
+    access_token: "recovery-token-xyz",
+    user: { id: "recovery-user-uuid" },
+  };
+
+  const mockClient = {
+    auth: {
+      initializePromise: initPromise,
+      getSession: async () => ({
+        data: { session: recoverySession },
+        error: null,
+      }),
+      onAuthStateChange: (cb) => {
+        authListener = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  render(<AuthCallbackPage />);
+
+  // SDK emits PASSWORD_RECOVERY while initialization is pending
+  await act(async () => {
+    if (authListener) {
+      authListener("PASSWORD_RECOVERY", recoverySession);
+    }
+  });
+
+  // Complete initialization
+  await act(async () => {
+    resolveInit({ error: null });
+  });
+
+  await waitFor(() => {
+    assert.equal(
+      assignedUrl,
+      "/reset-password",
+      "Must navigate to /reset-password when SDK confirms PASSWORD_RECOVERY, even without URL type flag",
+    );
+  });
+
+  setSupabaseClientForTesting(null);
+});
+
+test("Fix 2B: distinct callback flows across time do not reuse cached destination or error", async () => {
+  resetCallbackPromiseForTesting();
+
+  let assignedUrls = [];
+  mockLocationAssign((url) => {
+    assignedUrls.push(url);
+  });
+
+  // Callback 1: Ordinary login callback
+  setTestLocation(
+    "http://localhost:3000/auth/callback?code=code-1&returnTo=%2Fworkspaces%2Fws-1",
+  );
+
+  const mockClient1 = {
+    auth: {
+      initializePromise: Promise.resolve({ error: null }),
+      getSession: async () => ({
+        data: { session: { access_token: "tok-1", user: { id: "u-1" } } },
+        error: null,
+      }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+    },
+  };
+  setSupabaseClientForTesting(mockClient1);
+
+  const { unmount } = render(<AuthCallbackPage />);
+
+  await waitFor(() => {
+    assert.equal(assignedUrls[0], "/workspaces/ws-1");
+  });
+
+  unmount();
+
+  // Callback 2: Later recovery callback with distinct code
+  setTestLocation("http://localhost:3000/auth/callback?code=code-2");
+
+  const mockClient2 = {
+    auth: {
+      initializePromise: Promise.resolve({ error: null }),
+      getSession: async () => ({
+        data: { session: { access_token: "tok-2", user: { id: "u-2" } } },
+        error: null,
+      }),
+      onAuthStateChange: (cb) => {
+        cb("PASSWORD_RECOVERY", {
+          access_token: "tok-2",
+          user: { id: "u-2" },
+        });
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+    },
+  };
+  setSupabaseClientForTesting(mockClient2);
+
+  render(<AuthCallbackPage />);
+
+  await waitFor(() => {
+    assert.equal(
+      assignedUrls[1],
+      "/reset-password",
+      "Second distinct callback must execute its own flow and reach /reset-password",
+    );
+  });
+
+  setSupabaseClientForTesting(null);
+});
