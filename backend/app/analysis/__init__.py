@@ -36,6 +36,10 @@ from app.analysis.spending_category_analyzer import (
     CALCULATION_ID_SPENDING_CATEGORIES,
     analyze_spending_categories,
 )
+from app.analysis.unusual_detector import (
+    CALCULATION_ID_UNUSUAL_DETECTOR,
+    detect_unusual_transactions,
+)
 
 __all__ = [
     "calculate_working_capital",
@@ -64,4 +68,6 @@ __all__ = [
     "CALCULATION_ID_RECURRING_DETECTOR",
     "analyze_spending_categories",
     "CALCULATION_ID_SPENDING_CATEGORIES",
+    "detect_unusual_transactions",
+    "CALCULATION_ID_UNUSUAL_DETECTOR",
 ]
