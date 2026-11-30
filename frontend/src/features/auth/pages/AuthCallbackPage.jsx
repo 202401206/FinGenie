@@ -7,6 +7,8 @@ import { sanitizeReturnPath } from "../utils/urlSecurity.js";
 import {
   getInFlightCallbackPromise,
   setInFlightCallbackPromise,
+  recordRecoveryIntent,
+  isRecoveryIntentForSession,
 } from "./callbackCoordinator.js";
 import "./Auth.css";
 
@@ -62,14 +64,32 @@ export function AuthCallbackPage() {
       }
 
       const hasCode = Boolean(params.get("code"));
-      const isRecovery =
+      const isRecoveryFromUrl =
         (params.get("type") || hashParams.get("type")) === "recovery";
       const returnTo = sanitizeReturnPath(params.get("returnTo"));
 
-      let activePromise = getInFlightCallbackPromise();
+      // Key the in-flight promise by the query and hash so distinct callbacks run fresh
+      const callbackKey = url.search + url.hash || "default";
+
+      let activePromise = getInFlightCallbackPromise(callbackKey);
       if (!activePromise) {
         activePromise = (async () => {
           let initErr = null;
+          let recoveryDetected = false;
+
+          // Register auth state listener to capture SDK PASSWORD_RECOVERY event
+          let unsubscribeAuth = null;
+          if (typeof client.auth?.onAuthStateChange === "function") {
+            const { data } = client.auth.onAuthStateChange(
+              (event, eventSession) => {
+                if (event === "PASSWORD_RECOVERY" && eventSession) {
+                  recoveryDetected = true;
+                  recordRecoveryIntent(eventSession);
+                }
+              },
+            );
+            unsubscribeAuth = data?.subscription?.unsubscribe;
+          }
 
           // Let SDK auto-initialization own URL code exchange (flowType: 'pkce' and detectSessionInUrl: true)
           if (client.auth.initializePromise) {
@@ -81,6 +101,10 @@ export function AuthCallbackPage() {
             } catch (err) {
               initErr = err;
             }
+          }
+
+          if (typeof unsubscribeAuth === "function") {
+            unsubscribeAuth();
           }
 
           // If a callback code was present but initialization failed, surface the error
@@ -133,12 +157,17 @@ export function AuthCallbackPage() {
             // In non-browser environments or if history fails, continue
           }
 
+          const isRecovery =
+            recoveryDetected ||
+            isRecoveryFromUrl ||
+            isRecoveryIntentForSession(session);
+
           const destination = isRecovery
             ? "/reset-password"
             : returnTo || "/documents";
           return { error: null, destination };
         })();
-        setInFlightCallbackPromise(activePromise);
+        setInFlightCallbackPromise(activePromise, callbackKey);
       }
 
       try {
