@@ -1,26 +1,17 @@
-import { useCallback, useState } from "react";
-import { FinancialContext } from "./contexts.js";
-import { PreferencesProvider } from "./PreferencesProvider.jsx";
+import { FinancialProvider } from "./FinancialProvider.jsx";
+import { useFinancialData } from "./contexts.js";
 import { WorkspaceProvider } from "./WorkspaceProvider.jsx";
-
+import { PreferencesProvider } from "./PreferencesProvider.jsx";
+function FinancialScope({ children }) {
+  const { financialEpoch } = useFinancialData();
+  return <WorkspaceProvider key={financialEpoch}>{children}</WorkspaceProvider>;
+}
 export function AppProviders({ children }) {
-  const [financialEpoch, setEpoch] = useState(0);
-  const invalidateFinancialData = useCallback(
-    () => setEpoch((epoch) => epoch + 1),
-    [],
-  );
-
   return (
-    <FinancialContext.Provider
-      value={{
-        financialEpoch,
-        deletionPending: false,
-        invalidateFinancialData,
-      }}
-    >
+    <FinancialProvider>
       <PreferencesProvider>
-        <WorkspaceProvider key={financialEpoch}>{children}</WorkspaceProvider>
+        <FinancialScope>{children}</FinancialScope>
       </PreferencesProvider>
-    </FinancialContext.Provider>
+    </FinancialProvider>
   );
 }

@@ -10,7 +10,9 @@ function useRequired(context, name) {
   return value;
 }
 
-/** @returns {{financialEpoch:number,deletionPending:boolean,invalidateFinancialData:Function}} Financial reset contract. */
+/** Financial reset and deletion lifecycle shared by routed features.
+ * @returns {{financialEpoch:number,deletionPending:boolean,invalidateFinancialData:Function,deletionOperation:?object,deletionError:?object,deletionBusy:boolean,deletionMessage:string,beginDeletion:Function,resumeDeletion:Function,stopWaiting:Function}}
+ */
 export function useFinancialData() {
   return useRequired(FinancialContext, "useFinancialData");
 }

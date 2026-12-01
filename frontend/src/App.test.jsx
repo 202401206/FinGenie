@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "./context/AuthContext.jsx";
@@ -167,8 +173,8 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
     ).toBeDisabled();
     expect(currencySelect).toBeDisabled();
     expect(
-      screen.getByText(/Financial data deletion is unavailable/),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: "Delete all financial data" }),
+    ).toBeDisabled();
   });
 });
 
@@ -227,4 +233,118 @@ it("allows discovery while keeping recovery disabled without the confirmed-respo
       ([, options]) => !options?.method || options.method === "GET",
     ),
   ).toBe(true);
+});
+
+it("restores a pending deletion barrier while keeping account preferences accessible", async () => {
+  localStorage.setItem(
+    "fingenie:delete-financial-data:user-1",
+    "00000000-0000-4000-8000-000000000021",
+  );
+  const fetchMock = mockBackendFetch();
+  renderWithAuth("/documents");
+  expect(
+    screen.getByText("Financial data hidden during deletion"),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Refresh library" }),
+  ).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+  expect(await screen.findByLabelText("Default currency")).toHaveValue("INR");
+  expect(
+    screen.getByRole("button", { name: "Resume deletion" }),
+  ).toBeDisabled();
+  expect(screen.getByLabelText("Email address")).toHaveValue(
+    "shlok@example.test",
+  );
+  expect(
+    fetchMock.mock.calls.every(
+      ([url, options]) =>
+        !String(url).includes("/workspaces") && options?.method !== "DELETE",
+    ),
+  ).toBe(true);
+});
+
+it("hides in-flight financial reads on cross-tab deletion and refetches after settlement", async () => {
+  let finishOld;
+  let readOptions;
+  const fetchMock = mockBackendFetch();
+  fetchMock.mockImplementation((url, options) => {
+    if (String(url).includes("/workspaces")) {
+      readOptions = options;
+      return new Promise((resolve) => {
+        finishOld = resolve;
+      });
+    }
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: async () => ({ default_currency: "INR", theme: "light" }),
+    });
+  });
+  renderWithAuth("/documents");
+  await waitFor(() => expect(finishOld).toBeDefined());
+  localStorage.setItem(
+    "fingenie:delete-financial-data:user-1",
+    "00000000-0000-4000-8000-000000000022",
+  );
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "fingenie:delete-financial-data:user-1",
+      }),
+    ),
+  );
+  expect(readOptions.signal.aborted).toBe(true);
+  expect(
+    screen.getByText("Financial data hidden during deletion"),
+  ).toBeInTheDocument();
+  await act(async () =>
+    finishOld({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: [{ id: "old", name: "Deleted workspace" }],
+        total: 1,
+        offset: 0,
+        limit: 50,
+      }),
+    }),
+  );
+  expect(screen.queryByText("Deleted workspace")).not.toBeInTheDocument();
+  fetchMock.mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      items: [{ id: "fresh", name: "Fresh workspace" }],
+      total: 1,
+      offset: 0,
+      limit: 50,
+    }),
+  });
+  localStorage.removeItem("fingenie:delete-financial-data:user-1");
+  act(() =>
+    window.dispatchEvent(
+      new StorageEvent("storage", {
+        key: "fingenie:delete-financial-data:user-1",
+      }),
+    ),
+  );
+  expect(
+    await screen.findByRole("link", { name: "Fresh workspace" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Deleted workspace")).not.toBeInTheDocument();
+});
+it("keeps deletion controls accessible through a trailing-slash settings URL", async () => {
+  localStorage.setItem(
+    "fingenie:delete-financial-data:user-1",
+    "00000000-0000-4000-8000-000000000023",
+  );
+  mockBackendFetch();
+  renderWithAuth("/settings/");
+  expect(
+    await screen.findByRole("button", { name: "Resume deletion" }),
+  ).toBeDisabled();
+  expect(
+    screen.queryByText("Financial data hidden during deletion"),
+  ).not.toBeInTheDocument();
 });

@@ -1,3 +1,4 @@
+import DeletionPanel from "./DeletionPanel.jsx";
 import "./SettingsPage.css";
 import { usePreferences } from "../../state/index.js";
 import { mutationTransportAvailable } from "../../app/confirmedRequest.js";
@@ -75,13 +76,7 @@ export default function SettingsPage() {
           </p>
         )}
       </section>
-      <section className="panel settings-card">
-        <h2>Financial data</h2>
-        <p>
-          Financial data deletion is unavailable while its confirmation and
-          recovery controls are being connected.
-        </p>
-      </section>
+      <DeletionPanel />
     </section>
   );
 }

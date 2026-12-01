@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { FinancialOutlet } from "./FinancialOutlet.jsx";
+import { useLocation } from "react-router-dom";
 import { useAppAuth } from "../../app/authAdapter.js";
 import Sidebar from "./Sidebar.jsx";
 import { WorkspaceSelector } from "./WorkspaceSelector.jsx";
@@ -110,7 +111,7 @@ export default function AppLayout({ children }) {
         </header>
 
         <main id="main" tabIndex={-1} ref={mainRef} className="fg-page-content">
-          {children ?? <Outlet />}
+          <FinancialOutlet>{children}</FinancialOutlet>
         </main>
       </div>
     </div>

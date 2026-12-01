@@ -1,4 +1,4 @@
-# Shared frontend integration — milestones 1–5
+# Shared frontend integration — milestones 1–6
 
 Shlok Thakkar owns shell/state/documents/upload/Settings. Existing auth, API,
 transaction, dashboard and assistant implementations remain with their owners.
@@ -19,8 +19,8 @@ show unavailable. Existing unrelated navigation and styling are retained.
 state/index.js exports useWorkspace and useFinancialData. Reads are scoped by user,
 URL workspace ID and financialEpoch. Abort and stale-response guards protect
 account/workspace changes. Same-user token refresh preserves selection. No financial
-payload is persisted in browser storage. usePreferences now publishes saved currency/theme globally; deletion orchestration
-is a future milestone and deletionPending is currently false. Native Dialog, Button,
+payload is persisted in browser storage. usePreferences publishes saved currency/theme globally. FinancialProvider owns
+the persisted deletion operation, pending barrier and financial invalidation. Native Dialog, Button,
 and Notice provide shared controls. Evidence links display metadata as text.
 
 ## Required transport delivery from Shlok Patel
@@ -97,6 +97,43 @@ Default currency never converts or relabels source amounts. No financial or acco
 payload is persisted by these components. Preference mutations await the same
 apiRequestWithResponse extension as uploads/recovery.
 
-The previous direct deletion controls are unavailable in this integration: the
-handoff's confirmed, resumable deletion orchestration follows next. Existing stored
-operation keys are not removed and no deletion request is sent by these settings.
+Financial deletion now uses the confirmed, resumable flow below. Legacy raw UUID
+operation keys are restored as pending operations for the same account.
+
+## Confirmed financial deletion
+
+FinancialProvider publishes financialEpoch, deletionPending, deletionOperation,
+deletionError, deletionBusy, deletionMessage, beginDeletion, resumeDeletion and
+stopWaiting. Settings alone remains accessible through FinancialOutlet while a
+deletion is pending. Workspace reads are disabled; routed financial state remounts
+on invalidation. Upload/recovery forms abort/unmount or remain blocked. Preferences
+and the auth session remain outside this reset subtree. Feature owners must still
+adopt the epoch/cancellation contract for any independent caches.
+
+A new operation requires explicit cancellable confirmation. Only then does the
+provider generate and persist a UUID under fingenie:delete-financial-data:{accountId}
+before sending DELETE /me/data with Idempotency-Key and no body. Storage contains
+only accountId/key/phase. No tokens or financial payloads are stored. Begin is
+unavailable without the confirmed-response transport. No request is automatically
+replayed on reload, authentication changes, storage events or error responses.
+
+Only HTTP 200 with status:deleted settles the operation and clears its saved key.
+Network errors, unconfirmed responses, 401, 503 and conflicts preserve the pending
+barrier and original identity. A valid operation_id from data_deletion_pending
+replaces the local key; if storage fails during that update it remains in memory
+and the user is told to keep the tab open. Starting requires successful persistence;
+corrupt or unreadable restored storage blocks financial content and new operations.
+
+An outdated key permits new data to be read but requires fresh confirmation and a
+new UUID before deletion. data_deletion_in_progress moves to server-resume phase:
+a separate confirmation explains that a keyless DELETE discovers the server's
+operation and may start deletion of current data if the previous operation finished.
+It is never an automatic fallback. Same-key resume remains an explicit user action.
+Stop waiting aborts the browser request and does not claim to cancel server work.
+
+Cross-tab storage events restore the matching account's operation and invalidate
+financial state. They also invalidate/abort older local deletion requests, which
+cannot clear a newer operation. Account changes unmount the old owner and ignore
+late replies. Strict Mode effect remounts preserve response guards. Logout retains
+a pending operation for deliberate same-account resumption after reauthentication.
+Live destructive acceptance still needs the transport export and disposable users.
