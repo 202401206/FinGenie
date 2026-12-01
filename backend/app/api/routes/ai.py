@@ -12,6 +12,7 @@ from app.ai.providers.groq_provider import (
     GroqError,
 )
 from app.ai.summary import generate_summary
+from app.api.rate_limits import RATE_LIMIT_RESPONSES
 from app.api.workspace_dependencies import Repository, read_owned_document
 from app.schemas.common import DocumentType
 from app.schemas.error_responses import ErrorResponse
@@ -161,22 +162,63 @@ async def get_summary_endpoint(
         raise _handle_provider_error(exc) from exc
 
 
-@router.post("/{workspace_id}/chat", response_model=ChatResponse)
+@router.post(
+    "/{workspace_id}/chat",
+    response_model=ChatResponse,
+    responses={
+        401: {
+            "model": ErrorResponse,
+            "description": "unauthorized: missing or rejected access token.",
+        },
+        404: {
+            "model": ErrorResponse,
+            "description": "workspace_not_found: missing or foreign workspace.",
+        },
+        409: {
+            "model": ErrorResponse,
+            "description": "document_not_ready or analysis_not_ready: required saved data is not ready.",
+        },
+        429: {
+            **RATE_LIMIT_RESPONSES[429],
+            "description": "rate_limit_exceeded: shared summary/chat allowance or provider limit reached. "
+            "The application limiter returns Retry-After. A provider limit may omit it.",
+        },
+        502: {
+            "model": ErrorResponse,
+            "description": "ai_provider_error or ai_validation_failed: provider or numeric verification failed.",
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "auth_unavailable, database_unavailable, rate_limit_unavailable, "
+            "provider_unavailable or chat_unavailable.",
+            "headers": RATE_LIMIT_RESPONSES[429]["headers"],
+        },
+    },
+)
 async def chat_endpoint(
     workspace_id: UUID,
     request: ChatRequest,
     repository: Repository,
 ) -> ChatResponse:
-    """Ask a question about the workspace financial data using tool calling."""
+    """Answer one explicit question about an owned, ready document.
+
+    Accept only message, with at most 2,000 Python Unicode characters. Blank,
+    oversized and unsupported request fields return the standard 422 validation
+    response. Each request is independent and uses the shared AI allowance.
+    """
     data = await get_ready_workspace_data(workspace_id, repository)
     try:
         return await chat_with_workspace(request.message, data)
     except AIValidationError:
         raise _ai_validation_failed() from None
-    except ValueError as exc:
+    except ValueError:
+        # Request text is already validated. A later value error is a service failure.
         raise HTTPException(
-            status_code=422,
-            detail={"code": "invalid_chat_request", "message": str(exc)},
-        ) from exc
+            status_code=503,
+            detail={
+                "code": "chat_unavailable",
+                "message": "The chat response could not be completed.",
+            },
+        ) from None
     except GroqError as exc:
         raise _handle_provider_error(exc) from exc

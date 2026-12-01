@@ -241,7 +241,7 @@ def test_post_chat_whitespace_message_422(auth_client: TestClient) -> None:
 
     assert response.status_code == 422
     data = response.json()
-    assert data["detail"]["code"] == "invalid_chat_request"
+    assert data["detail"][0]["loc"] == ["body", "message"]
 
 
 def test_post_chat_message_too_long_422(auth_client: TestClient) -> None:
