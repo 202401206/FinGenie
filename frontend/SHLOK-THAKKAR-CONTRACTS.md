@@ -1,4 +1,4 @@
-# Shared frontend integration — milestones 1–6
+# Shared frontend integration — milestones 1–7
 
 Shlok Thakkar owns shell/state/documents/upload/Settings. Existing auth, API,
 transaction, dashboard and assistant implementations remain with their owners.
@@ -137,3 +137,31 @@ cannot clear a newer operation. Account changes unmount the old owner and ignore
 late replies. Strict Mode effect remounts preserve response guards. Logout retains
 a pending operation for deliberate same-account resumption after reauthentication.
 Live destructive acceptance still needs the transport export and disposable users.
+
+## Final integration guards and readiness
+
+WorkspaceFeature gates owner page mounting on a ready, matching, authenticated
+workspace read; its key includes account, workspace and financial epoch. Unscoped
+sidebar routes require a selected workspace, and carry a direct-link selection
+through navigation. Missing owner pages remain unavailable; unknown routes show an
+explicit 404 view instead of silently opening Upload. Root opens Documents.
+
+Reauthentication links target /login?reauth=1 with a safe internal returnTo in
+navigation state. This permits an existing session to enter sign-in deliberately;
+only the account owner's actual sign-in operation returns the user to that target.
+No automatic mutation replay follows sign-in. Auth callback/reset routes remain
+outside ordinary protected redirects. Real recovery verification remains pending.
+
+SourceReferences accepts plural field_paths and row metadata. Bank references link
+to the original document/row; balance-sheet fields remain metadata, using the
+workspace type as fallback. Null/malformed collections are handled safely.
+
+Stop waiting now releases the local busy state immediately and advances a request
+generation. A deliberate resume can proceed with the same ID while an ignored old
+response is still in flight; old success/failure cannot settle the newer operation.
+The existing storage/account/epoch guards remain in force.
+
+npm run integration:check performs static owner-export/file presence checks and
+exits nonzero for missing deliveries. It is not a live acceptance test. See
+INTEGRATION-STATUS.md for the exact current missing exports and remaining workflow
+verification. No synthetic test owner consumer is registered in production.

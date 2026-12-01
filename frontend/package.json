@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest",
-    "test:legacy": "node run-tests.js"
+    "test:legacy": "node run-tests.js",
+    "integration:check": "node scripts/check-integrations.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

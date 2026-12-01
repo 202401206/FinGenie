@@ -239,8 +239,11 @@ function RecoveryPanelContent({ knownAttemptId }) {
       )}
       {currentError?.status === 401 && (
         <p>
-          <Link to="/login">Reauthenticate</Link> with the same account, then
-          find or refresh this attempt before deliberately recovering it.
+          <Link to="/login?reauth=1" state={{ returnTo: "/upload" }}>
+            Reauthenticate
+          </Link>{" "}
+          with the same account, then find or refresh this attempt before
+          deliberately recovering it.
         </p>
       )}
       {!mutationTransportAvailable() && (

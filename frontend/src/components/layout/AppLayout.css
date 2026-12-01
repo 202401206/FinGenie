@@ -104,3 +104,27 @@
     padding: 17px;
   }
 }
+
+@media (max-width: 760px) {
+  .fg-topbar {
+    flex-wrap: wrap;
+  }
+  .fg-topbar-page-info,
+  .fg-topbar-actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .fg-topbar-actions {
+    margin-left: 0;
+    flex: 1 1 100%;
+  }
+  .fg-workspace-selector {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .fg-workspace-selector select {
+    width: 100%;
+    max-width: 100%;
+  }
+}

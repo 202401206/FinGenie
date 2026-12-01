@@ -329,3 +329,27 @@ it("ignores late deletion results after an account change", async () => {
     ),
   ).not.toBeInTheDocument();
 });
+
+it("ignores an older stopped failure after a deliberate resume has settled", async () => {
+  let rejectOld;
+  apiRequestWithResponse
+    .mockReset()
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectOld = reject;
+        }),
+    )
+    .mockResolvedValue({ status: 200, data: { status: "deleted" } });
+  mount();
+  await confirmNew();
+  await userEvent.click(screen.getByText("Stop waiting"));
+  await userEvent.click(screen.getByText("Resume deletion"));
+  await screen.findByText(
+    "Financial data deleted. Your account and preferences remain.",
+  );
+  await act(async () => rejectOld(new TypeError("Old request failed late")));
+  expect(screen.getByTestId("barrier")).toHaveTextContent("Open");
+  expect(loadDeletion("a")).toBeNull();
+  expect(screen.queryByText("Old request failed late")).not.toBeInTheDocument();
+});

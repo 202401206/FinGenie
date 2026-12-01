@@ -183,3 +183,13 @@ select {
 .settings-card form button {
   justify-self: start;
 }
+
+:root {
+  --fg-pure-white: var(--surface);
+  --fg-warm-white: var(--background);
+  --fg-charcoal: var(--ink);
+  --fg-muted-grey: var(--muted);
+  --fg-light-grey-green: var(--border);
+  --fg-emerald-green: var(--accent);
+  --fg-forest-green: var(--ink);
+}

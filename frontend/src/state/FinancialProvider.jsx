@@ -86,7 +86,7 @@ function AccountFinancialProvider({ children }) {
     setMessage("");
     controller.current = new AbortController();
     const stamp = id;
-    const requestGeneration = generation.current;
+    const requestGeneration = ++generation.current;
     const signal = controller.current.signal;
     try {
       await deleteFinancialData(
@@ -188,7 +188,16 @@ function AccountFinancialProvider({ children }) {
         deletionMessage,
         beginDeletion,
         resumeDeletion,
-        stopWaiting: () => controller.current?.abort(),
+        stopWaiting: () => {
+          generation.current += 1;
+          controller.current?.abort();
+          lock.current = false;
+          setBusy(false);
+          setError({
+            message:
+              "Stopped waiting. Deletion may still be running. Resume explicitly with the same operation ID.",
+          });
+        },
       }}
     >
       {children}

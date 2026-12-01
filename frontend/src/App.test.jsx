@@ -72,7 +72,7 @@ function renderWithAuth(initialEntry = "/upload", authValue = null) {
 }
 
 describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
-  it("navigates between Home, Settings, and placeholder pages via Sidebar links", async () => {
+  it("navigates between Home, Settings, and workspace selection via Sidebar links", async () => {
     const user = userEvent.setup();
     mockBackendFetch();
 
@@ -97,7 +97,7 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
 
     await user.click(screen.getByRole("link", { name: "Transactions" }));
     expect(
-      screen.getByRole("heading", { level: 2, name: "Transactions" }),
+      screen.getByRole("heading", { name: "Choose a workspace" }),
     ).toBeInTheDocument();
   });
 

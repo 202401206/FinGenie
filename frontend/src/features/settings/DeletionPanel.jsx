@@ -103,8 +103,10 @@ export default function DeletionPanel() {
         >
           {state.deletionError.status === 401 && (
             <p>
-              <Link to="/login">Reauthenticate</Link> with this same account,
-              then explicitly resume the same operation.
+              <Link to="/login?reauth=1" state={{ returnTo: "/settings" }}>
+                Reauthenticate
+              </Link>{" "}
+              with this same account, then explicitly resume the same operation.
             </p>
           )}
           {state.deletionError.code === "data_deletion_conflict" && (

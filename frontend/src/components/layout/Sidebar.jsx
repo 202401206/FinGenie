@@ -114,7 +114,15 @@ export default function Sidebar({
   onNavigate,
   user,
   onLogout,
+  workspaceId,
 }) {
+  const routeFor = (item) => {
+    if (workspaceId && item.id === "dashboard")
+      return `/workspaces/${encodeURIComponent(workspaceId)}/dashboard`;
+    if (workspaceId && item.id === "assistant")
+      return `/workspaces/${encodeURIComponent(workspaceId)}/chat`;
+    return item.to;
+  };
   const accountName =
     user?.user_metadata?.full_name || user?.email || "FinGenie Account";
   const accountInitial = accountName.charAt(0).toUpperCase() || "F";
@@ -138,7 +146,8 @@ export default function Sidebar({
         {NAV_ITEMS.map((item) => (
           <NavLink
             key={item.id}
-            to={item.to}
+            to={routeFor(item)}
+            state={workspaceId ? { workspaceId } : undefined}
             className={({ isActive }) =>
               `fg-nav-item ${isActive ? "active" : ""}`
             }

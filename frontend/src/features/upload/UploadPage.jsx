@@ -227,8 +227,10 @@ export default function UploadPage() {
           {error.attemptId && <p>Attempt ID: {error.attemptId}</p>}
           {error.status === 401 && (
             <p>
-              <Link to="/login">Sign in again</Link> with the same account
-              before reviewing the attempt.
+              <Link to="/login?reauth=1" state={{ returnTo: "/upload" }}>
+                Sign in again
+              </Link>{" "}
+              with the same account before reviewing the attempt.
             </p>
           )}
           {["data_deletion_in_progress", "data_deletion_pending"].includes(

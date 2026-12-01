@@ -40,10 +40,15 @@ export function AuthEntry({ signup = false }) {
     typeof returnTo === "string" &&
     returnTo.startsWith("/") &&
     !returnTo.startsWith("//") &&
+    !Array.from(returnTo).some(
+      (character) => character === "\\" || character.charCodeAt(0) < 32,
+    ) &&
     !/^\/(login|signup|auth|reset-password)/.test(returnTo)
       ? returnTo
       : "/documents";
-  if (auth.status === "authenticated")
+  const reauthenticate =
+    new URLSearchParams(location.search).get("reauth") === "1";
+  if (auth.status === "authenticated" && !reauthenticate)
     return <Navigate to={safeTarget} replace />;
   if (auth.status === "initializing")
     return <Notice title="Checking your session…" />;
@@ -57,12 +62,18 @@ export function AuthEntry({ signup = false }) {
     );
   return signup ? (
     <SignUpPage
-      onSignUpSuccess={() => navigate("/login")}
-      onNavigateLogin={() => navigate("/login")}
+      onSignUpSuccess={() =>
+        navigate("/login", { state: { returnTo: safeTarget } })
+      }
+      onNavigateLogin={() =>
+        navigate("/login", { state: { returnTo: safeTarget } })
+      }
     />
   ) : (
     <LoginPage
-      onNavigateSignUp={() => navigate("/signup")}
+      onNavigateSignUp={() =>
+        navigate("/signup", { state: { returnTo: safeTarget } })
+      }
       onLoginSuccess={() => navigate(safeTarget)}
       onEnableDemoMode={() => navigate("/demo-unavailable")}
     />

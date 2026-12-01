@@ -129,7 +129,7 @@ it.each([
   if (status === 401)
     expect(
       screen.getByRole("link", { name: "Reauthenticate" }),
-    ).toHaveAttribute("href", "/login");
+    ).toHaveAttribute("href", "/login?reauth=1");
   if ([401, 404, 409].includes(status))
     expect(
       screen.getByRole("button", { name: "Recover this attempt" }),

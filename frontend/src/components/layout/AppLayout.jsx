@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FinancialOutlet } from "./FinancialOutlet.jsx";
 import { useLocation } from "react-router-dom";
 import { useAppAuth } from "../../app/authAdapter.js";
+import { useWorkspace } from "../../state/index.js";
 import Sidebar from "./Sidebar.jsx";
 import { WorkspaceSelector } from "./WorkspaceSelector.jsx";
 import "./AppLayout.css";
@@ -60,6 +61,7 @@ function resolvePageKey(pathname) {
 
 export default function AppLayout({ children }) {
   const { user, signOut } = useAppAuth();
+  const { workspaceId } = useWorkspace();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const mainRef = useRef(null);
@@ -83,6 +85,7 @@ export default function AppLayout({ children }) {
         open={menuOpen}
         onNavigate={() => setMenuOpen(false)}
         user={user}
+        workspaceId={workspaceId}
         onLogout={signOut}
       />
 
