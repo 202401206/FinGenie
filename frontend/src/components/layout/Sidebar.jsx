@@ -1,28 +1,33 @@
+import { NavLink } from "react-router-dom";
 import "./Sidebar.css";
 
 const NAV_ITEMS = [
-  { id: "home", label: "Home", icon: "home" },
+  { id: "home", to: "/upload", label: "Home", icon: "home" },
   {
     id: "dashboard",
+    to: "/dashboard",
     label: "Financial Dashboard",
     icon: "dashboard",
   },
   {
     id: "transactions",
+    to: "/transactions",
     label: "Transactions",
     icon: "transactions",
   },
   {
     id: "assistant",
+    to: "/assistant",
     label: "AI Assistant",
     icon: "assistant",
   },
   {
     id: "chat-history",
+    to: "/chat-history",
     label: "Chat History",
     icon: "history",
   },
-  { id: "settings", label: "Settings", icon: "settings" },
+  { id: "settings", to: "/settings", label: "Settings", icon: "settings" },
 ];
 
 function NavIcon({ name }) {
@@ -99,38 +104,52 @@ function NavIcon({ name }) {
   }
 }
 
-export default function Sidebar({ activePage, onNavigate }) {
+export default function Sidebar({
+  id = "main-navigation",
+  open = false,
+  onNavigate,
+  user,
+}) {
+  const accountName =
+    user?.user_metadata?.full_name || user?.email || "FinGenie Account";
+  const accountInitial = accountName.charAt(0).toUpperCase() || "F";
+
   return (
-    <aside className="fg-sidebar">
-      <div className="fg-sidebar-brand">
+    <aside className={`fg-sidebar ${open ? "open" : ""}`}>
+      <NavLink
+        to="/upload"
+        className="fg-sidebar-brand"
+        onClick={() => onNavigate?.()}
+      >
         <div className="fg-sidebar-logo">F</div>
         <span>FinGenie</span>
-      </div>
+      </NavLink>
 
-      <nav className="fg-sidebar-nav" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activePage === item.id;
-
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`fg-nav-item ${isActive ? "active" : ""}`}
-              onClick={() => onNavigate(item.id)}
-              aria-current={isActive ? "page" : undefined}
-            >
-              <NavIcon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+      <nav
+        id={id}
+        className={`fg-sidebar-nav ${open ? "open" : ""}`}
+        aria-label="Main navigation"
+      >
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.id}
+            to={item.to}
+            className={({ isActive }) =>
+              `fg-nav-item ${isActive ? "active" : ""}`
+            }
+            onClick={() => onNavigate?.(item.id)}
+          >
+            <NavIcon name={item.icon} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
       </nav>
 
       <div className="fg-sidebar-footer">
-        <div className="fg-account-avatar">F</div>
+        <div className="fg-account-avatar">{accountInitial}</div>
 
         <div className="fg-account-details">
-          <strong>FinGenie Account</strong>
+          <strong>{accountName}</strong>
           <span>Financial workspace</span>
         </div>
       </div>

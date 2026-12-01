@@ -1,7 +1,10 @@
+import { useEffect, useRef, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth.js";
 import Sidebar from "./Sidebar.jsx";
 import "./AppLayout.css";
 
-export const PAGE_INFO = {
+const PAGE_INFO = {
   home: {
     title: "Home",
     subtitle: "Your financial workspace",
@@ -28,12 +31,41 @@ export const PAGE_INFO = {
   },
 };
 
-export default function AppLayout({ activePage, onNavigate, children }) {
-  const pageInfo = PAGE_INFO[activePage] || PAGE_INFO.home;
+function resolvePageKey(pathname) {
+  if (pathname.startsWith("/settings")) return "settings";
+  if (pathname.startsWith("/dashboard")) return "dashboard";
+  if (pathname.startsWith("/transactions")) return "transactions";
+  if (pathname.startsWith("/assistant")) return "assistant";
+  if (pathname.startsWith("/chat-history")) return "chat-history";
+  return "home";
+}
+
+export default function AppLayout({ children }) {
+  const { user } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const mainRef = useRef(null);
+
+  const pageInfo =
+    PAGE_INFO[resolvePageKey(location.pathname)] || PAGE_INFO.home;
+
+  useEffect(() => {
+    setMenuOpen(false);
+    mainRef.current?.focus();
+  }, [location.pathname]);
 
   return (
     <div className="fg-app-layout">
-      <Sidebar activePage={activePage} onNavigate={onNavigate} />
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+
+      <Sidebar
+        id="main-navigation"
+        open={menuOpen}
+        onNavigate={() => setMenuOpen(false)}
+        user={user}
+      />
 
       <div className="fg-main-area">
         <header className="fg-topbar">
@@ -41,9 +73,26 @@ export default function AppLayout({ activePage, onNavigate, children }) {
             <h1>{pageInfo.title}</h1>
             <p>{pageInfo.subtitle}</p>
           </div>
+
+          <div className="fg-topbar-actions">
+            {user?.email && (
+              <span className="fg-account-label">{user.email}</span>
+            )}
+            <button
+              type="button"
+              className="fg-menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="main-navigation"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              Menu
+            </button>
+          </div>
         </header>
 
-        <main className="fg-page-content">{children}</main>
+        <main id="main" tabIndex={-1} ref={mainRef} className="fg-page-content">
+          {children ?? <Outlet />}
+        </main>
       </div>
     </div>
   );

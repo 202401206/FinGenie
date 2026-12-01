@@ -1,15 +1,73 @@
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: Inter, system-ui, sans-serif;
   color: #17332d;
   background: #f5f8f7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --surface: #fff;
+  --ink: #17332d;
+  --muted: #4e655d;
+  --border: #c5d6cd;
+  --accent: #176344;
+  --background: #f5f8f7;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #172e27;
+  --ink: #ecf5ef;
+  --muted: #bad0c4;
+  --border: #496559;
+  --accent: #8ce0b7;
+  --background: #0e201a;
+  color: var(--ink);
+  background: var(--background);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--background);
+  color: var(--ink);
 }
 
 h1 {
   font-size: 2.5rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  padding: 0.6rem;
+  background: var(--surface);
+  color: var(--accent);
+  z-index: 100;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }
