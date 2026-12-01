@@ -1,77 +1,106 @@
 # Architecture
 
-The frontend is a React/Vite browser app. A single FastAPI backend contains all
-Python code, including analysis and AI. Modules are folders with a focused purpose,
-not independently deployed services.
+## Implemented flow through Sprint 3
 
-Current flow: `React title page`, public `GET /api/health -> health JSON`, and
-`GET /api/me -> Supabase Auth -> verified user UUID`. The health response is a
-liveness check: it does not promise database readiness. Supabase's initial tables,
-ownership policies and private bucket exist; upload/persistence services are next.
-
-Planned flow:
+React/Vite uses Supabase Auth for signup/login and sends the current session's
+Bearer token to one FastAPI application. Analysis and AI are Python modules
+inside that application, not separate services.
 
 ```text
-Browser -> Supabase Auth (signup/login)
-Browser + access token -> FastAPI -> ownership / file checks
-  -> parser -> validated standardized JSON -> private storage / PostgreSQL
-  -> deterministic Python analysis -> dashboards
-  -> validated calculations / tools -> AI -> numeric guard -> summary / chat
+Browser -> Supabase Auth -> access token
+Browser + token -> FastAPI -> verify caller with Supabase Auth
+  -> authenticated ownership/RLS -> owned workspace and saved parsed document
+
+Upload -> bounded CSV/XLSX validation -> parser -> validated data
+  -> durable attempt journal -> original workspace/document reservation
+  -> private source Storage -> atomic SQL finalization -> checked receipt
+
+Owned saved data -> deterministic Decimal analysis -> dashboard
+                -> deterministic bank projections/runway
+                -> ready calculations/tools -> summary/chat -> numeric guard
 ```
 
-The API verifies the Supabase access token and workspace owner before reading
-or writing private data. CORS only controls which browsers may call an API; it
-does not authenticate a user. Current CORS permits GET from localhost/127.0.0.1
-on port 5173. Extend allowed methods when implementing writes. Local development
-uses bearer tokens, so credentialed cookies are not enabled.
+Only health is public. It is a liveness check and does not contact dependencies.
+Owned reads use the caller's verified UUID and token, a public project key and
+existing PostgreSQL RLS. Missing and foreign workspaces share a 404 response.
+There is no client-selected owner, elevated-key shortcut or mutable shared Auth
+session in the backend. See [database access](../backend/app/db/README.md).
+
+CORS allows configured exact origins and GET/POST/PATCH/DELETE with Authorization,
+Content-Type and Idempotency-Key headers. Retry-After is exposed to the browser.
+CORS is not authentication. The API uses Bearer tokens, not credentialed cookies.
 
 ## Module boundaries
 
-- `api/`: HTTP routing, request/response models and status codes.
-- `core/`: settings and the Supabase bearer-token verification dependency.
-- `schemas/`: Pydantic models for shared Python data validation. Only basic enums,
-  a document context model, health response and current-user response exist now.
-- `services/`: later coordinates parsing, persistence, analysis and AI.
-- `parsers/`: later turns CSV/XLSX into standardized JSON. Check inputs before
-  parsing and validate outputs afterward. Never silently discard unknown fields.
-- `db/repositories/`: future database queries; no generic repository framework.
-- `analysis/`: pure Python functions receiving validated data and returning results.
-  No imports from API, database, services, Supabase or LLM providers. Tests use
-  synthetic contract fixtures without credentials or an HTTP server.
-- `ai/`: summary, chat, calculation tools, provider adapters and numeric validation.
-  Calls analysis functions, never invents or recalculates financial results in prose.
+| Module | Responsibility |
+| --- | --- |
+| `api/` | Mounted routes, HTTP validation/error mapping and rate-limit dependencies |
+| `core/` | Settings, verified Auth dependency and process-local limiter |
+| `schemas/` | Validated bank/balance data, requests and public response models |
+| `services/` | Upload/recovery, owned analysis/dashboard/projection orchestration |
+| `parsers/` | Bounded CSV/XLSX layout mapping, exact amounts, original source evidence and unknown data |
+| `db/` | Caller-authenticated repositories, SQL/RPC access and exact Decimal decoding |
+| `analysis/` | Pure bank/balance calculations and forecasts; no HTTP/database/provider calls |
+| `ai/` | Calculation tools, Groq adapter, summary/chat, offline fallback and number guard |
+| `supabase/migrations/` | Versioned ownership, persistence, recovery, settings and deletion SQL |
 
-Planned module names (`upload.py`, `security.py`, `bank_kpis.py`, `summary.py`, etc.)
-are recorded in directory READMEs rather than created as empty Python files.
-Only implemented routes are registered. FastAPI's standard `/docs`, `/redoc` and
-`/openapi.json` are also available; they show the implemented API only.
+FastAPI's `/docs`, `/redoc` and `/openapi.json` show implemented routes.
+See [the endpoint contract](../contracts/api/README.md) and
+[the final frontend handoff](sprint-3-release-handoff.md) for integration.
 
-## Financial integrity
+## Financial integrity and AI
 
-Preserve `source_row` and `unmapped`. Every result needs source document, sheet
-where applicable, original rows and calculation identifier. Amounts need a known
-currency; no implicit currency conversion. Python calculations should use `Decimal`
-for money, with rounding agreed per metric. Convert balance-sheet `unit_scale`
-to base currency exactly once. JSON examples preserve the PDF's numeric fields.
+Parsed money stays exact Decimal data. Derived monetary values are in source
+base currency; balance-sheet scale is applied once. Ratios remain unscaled.
+Missing inputs give unavailable values/reasons, not invented zeros. Reconciliation
+and warnings remain visible even when an uploaded document is incomplete.
 
-A failed Assets = Liabilities + Equity check must flag an unreliable result.
-Do not silently fill missing numbers with zero. Division by zero returns an
-unavailable metric with a reason. Bank projections use deterministic averages or
-trends and require roughly three months of history; the precise coverage rule is
-still to be agreed. Single balance-sheet projections are outside V1.
+Bank projections use the last three explicitly covered complete calendar months,
+verified running balances and reconciliation. Exact flow feeds each forecast
+directly, with output rounding to 0.01 using ROUND_HALF_UP. The caller's Decimal
+context is isolated. Partial/unknown history blocks forecasts. Balance snapshots
+cannot produce forecasts. See [the calculator contract](../contracts/bank-projections.md).
 
-AI receives validated JSON and calculations, preferably aggregates. Numeric claims
-must match tool results with source references; unsupported numeric claims are
-rejected and retried. Each future AI response includes the PDF's financial-advice
-disclaimer. No LLM calls or numeric guard are implemented yet.
+Summary/chat read the owned saved document and require complete, reliable
+metrics. Numeric output must pass the existing calculation/number guard. The
+Groq adapter is implemented; unconfigured providers use deterministic offline
+answers. Chat is one nonstreaming request/answer with evidence and disclaimer;
+no server history is stored. A user's message may reach the configured provider.
+Offline test success does not establish live-provider behavior.
 
-## Scope and privacy
+## Persistence, recovery and deletion
 
-CSV/XLSX only. PDF/scanned uploads, income/cash-flow statements, payments, third-party
-integrations and an admin panel are outside V1. Multi-file workspaces and PDF export
-are stretch goals. One file per workspace is the V1 plan.
+One workspace holds one original document. SQL finalization saves its validated
+parsed snapshot and bank transactions atomically. Balance receipts contain zero
+transactions. Storage and SQL cannot share a rollback: a lost response can mean a
+save actually committed. The durable journal keeps the immutable original
+context/IDs and uses revisions to reconcile attempts after restart.
 
-Never log financial data, account numbers, tokens, prompts containing private data
-or complete provider responses. Keep raw files private; use synthetic public fixtures.
-Server-only Supabase secrets and Groq keys must never use a `VITE_` variable.
-Ollama local experimentation and Groq deployment are intended later choices.
+Manual owned recovery checks saved state before cleanup. A matching completed
+save preserves its source and receipt; unknown state stays pending; conflicting
+state is preserved for review. Clean only a confirmed unfinished upload. Public
+attempt views omit private parsed data, storage paths and credentials.
+
+Confirmed financial deletion uses a persisted operation key and upload-generation
+barrier. It removes owned financial data and sources, cancels old attempts and
+supports explicit retries. It preserves Auth and preferences and prevents an
+old deletion key from removing newly uploaded data. See
+[Settings](settings-api-handoff.md) and [recovery](sprint-2-api-handoff.md).
+
+## Runtime and evidence boundaries
+
+Deploy one API worker in one instance. Summary/chat share a per-verified-user
+in-memory allowance; uploads use a separate allowance. Counters reset on restart
+and cannot enforce a distributed quota. The prepared managed launcher and runtime
+pins are described in [deployment](backend-deployment.md).
+
+[Verification](sprint-3-verification.md) distinguishes local PGlite tests with
+synthetic Auth/Storage, real hosted Supabase checks through a local API, and
+pending deployed-host/live-provider/browser checks. No Render service was created
+by committing configuration. The final combined frontend release still needs
+its own review and acceptance.
+
+CSV/XLSX only; arbitrary layouts, PDFs/scans, multi-file workspaces, stored chat
+history, PDF exports and balance forecasts are outside current scope. Never log
+tokens, raw financial documents, private prompts or complete provider responses.
+Personal plans/viva/operator evidence remain ignored in `local-only/`.

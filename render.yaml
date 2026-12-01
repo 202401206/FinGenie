@@ -1,0 +1,26 @@
+# Prepared for a single course-demo API. Creating the service is a separate action.
+services:
+  - type: web
+    name: fingenie-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: backend
+    buildCommand: python -m pip install -r requirements-production.txt
+    startCommand: python scripts/start_server.py
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    numInstances: 1
+    maxShutdownDelaySeconds: 250
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: FINGENIE_SUPABASE_URL
+        sync: false
+      - key: FINGENIE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: FINGENIE_CORS_ORIGINS
+        sync: false
