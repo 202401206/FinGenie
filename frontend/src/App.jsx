@@ -12,6 +12,7 @@ import { TransactionDetailDrawer } from "./features/transactions/TransactionDeta
 import UploadPage from "./features/upload/UploadPage.jsx";
 import SettingsPage from "./features/settings/SettingsPage.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
+import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
 import {
   getWorkspaceDetail,
   getWorkspaceTransactions,
@@ -788,9 +789,21 @@ export function App() {
 
       case "dashboard":
         return (
-          <PlaceholderPage
-            title="Financial Dashboard"
-            description="Visual balance trends, income/expense distributions, and category breakdowns will appear here."
+          <DashboardPage
+            workspaceId={isDemoMode ? "demo-workspace" : ledger.workspaceId}
+            documentMetadata={
+              isDemoMode ? demoDocMeta : ledger.documentMetadata
+            }
+            transactions={isDemoMode ? demoList : ledger.transactions}
+            total={isDemoMode ? demoList.length : ledger.total}
+            offset={isDemoMode ? 0 : ledger.offset}
+            limit={transactionsLimit}
+            userId={user?.id ?? null}
+            loading={isDemoMode ? false : ledger.loading}
+            error={isDemoMode ? null : ledger.error}
+            onPageChange={handlePageChange}
+            onRetry={handleRetry}
+            onNavigate={handleNavigate}
           />
         );
 

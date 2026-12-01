@@ -122,6 +122,7 @@ test("mock auth fixtures enforce distinct user IDs for isolation", () => {
 // ── Upload state guard ───────────────────────────────────────────────────────
 
 test("upload generation guard: late response from previous account is discarded", async () => {
+  // Simulate uploadGenRef from UploadPage
   let uploadGenRef = 0;
   const results = [];
 
@@ -129,6 +130,7 @@ test("upload generation guard: late response from previous account is discarded"
     if (typeof delay !== "number") throw new Error("bad test setup");
     const gen = ++uploadGenRef;
 
+    // Simulate async upload
     await new Promise((r) => setTimeout(r, delay));
 
     if (uploadGenRef !== gen) {
@@ -138,21 +140,22 @@ test("upload generation guard: late response from previous account is discarded"
     results.push({ discarded: false, gen, payload: resolveWith });
   }
 
-  // User A starts upload (slow)
+  // User A starts upload (slow — 20 ms gives B time to complete and bump the gen)
   const uploadA = handleImportStatement("workspace-A", 20);
 
   // Account switches before A completes
   uploadGenRef += 1;
 
-  // User B starts upload (fast)
+  // User B starts upload (fast — completes almost immediately)
   const uploadB = handleImportStatement("workspace-B", 0);
 
   await Promise.all([uploadA, uploadB]);
 
+  // A's response must be discarded; B's must be accepted
   const aResult = results.find((r) => r.payload === "workspace-A");
   const bResult = results.find((r) => r.payload === "workspace-B");
 
-  assert.ok(aResult, "A result must be recorded");
+  assert.ok(aResult, "A result must be recorded (as discarded)");
   assert.equal(
     aResult.discarded,
     true,
@@ -167,6 +170,10 @@ test("upload generation guard: same-user token refresh preserves response", asyn
   let accepted = false;
 
   const gen = ++uploadGenRef;
+  // No account switch — uploadGenRef unchanged
+  // Simulate token refresh: same user, only session.access_token changes (not user.id)
+  // uploadGenRef is NOT incremented on token refresh
+
   await new Promise((r) => setTimeout(r, 0));
 
   if (uploadGenRef === gen) {
@@ -185,6 +192,7 @@ test("duplicate submit guard: second call while uploading is a no-op", () => {
   const submitCounts = [];
 
   function handleImportStatement() {
+    // Exact guard from UploadPage
     if (uploadStatus === "uploading") return false;
     uploadStatus = "uploading";
     submitCounts.push(Date.now());
@@ -200,16 +208,21 @@ test("duplicate submit guard: second call while uploading is a no-op", () => {
 // ── Workspace/ledger state guard ─────────────────────────────────────────────
 
 test("ledger request guard: B result overwrites A, then slow A is discarded", async () => {
+  // Mirrors requestGenRef + loadWorkspaceLedger pattern in App.jsx
   let requestGen = 0;
   const committed = [];
 
   async function loadWorkspaceLedger(workspaceId, delay = 0) {
     const gen = ++requestGen;
+
     await new Promise((r) => setTimeout(r, delay));
-    if (requestGen !== gen) return;
+
+    if (requestGen !== gen) return; // stale — discard
+
     committed.push({ workspaceId, gen });
   }
 
+  // Start A (slow) then B (fast)
   const loadA = loadWorkspaceLedger("ws-A", 20);
   const loadB = loadWorkspaceLedger("ws-B", 0);
 
