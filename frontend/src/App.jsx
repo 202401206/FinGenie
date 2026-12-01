@@ -114,6 +114,38 @@ const EMPTY_LEDGER = {
   error: null,
 };
 
+function resolveRouteTarget(pathname) {
+  const cleanPath = (pathname || "/").split("?")[0].split("#")[0];
+  if (cleanPath.startsWith("/workspaces/")) {
+    const parts = cleanPath.split("/");
+    const rawWsId = parts[2];
+    const wsId = rawWsId ? decodeURIComponent(rawWsId) : null;
+    const subRoute = parts[3] || "";
+    let page = "transactions";
+    if (subRoute === "dashboard") {
+      page = "dashboard";
+    } else if (subRoute === "transactions") {
+      page = "transactions";
+    } else if (subRoute === "chat" || subRoute === "assistant") {
+      page = "assistant";
+    }
+    return { page, workspaceId: wsId };
+  }
+  if (cleanPath.startsWith("/dashboard")) {
+    return { page: "dashboard", workspaceId: null };
+  }
+  if (cleanPath.startsWith("/transactions")) {
+    return { page: "transactions", workspaceId: null };
+  }
+  if (cleanPath.startsWith("/upload")) {
+    return { page: "upload", workspaceId: null };
+  }
+  if (cleanPath.startsWith("/settings")) {
+    return { page: "settings", workspaceId: null };
+  }
+  return { page: "home", workspaceId: null };
+}
+
 export function App() {
   const {
     user,
@@ -122,48 +154,15 @@ export function App() {
     retrySessionVerification,
     signOut,
   } = useAuth();
+  const initialPathname =
+    typeof window !== "undefined" ? window.location.pathname : "/";
+  const initialRoute = resolveRouteTarget(initialPathname);
+
   const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
-  const [activePage, setActivePage] = useState("home");
+  const [activePage, setActivePage] = useState(initialRoute.page);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [logoutNotice, setLogoutNotice] = useState(null);
-  const [currentPath, setCurrentPath] = useState(
-    typeof window !== "undefined" ? window.location.pathname : "/",
-  );
-
-  const navigateToDestination = useCallback((dest) => {
-    const target = sanitizeReturnPath(dest);
-    if (typeof window !== "undefined") {
-      window.history.pushState({}, "", target);
-      setCurrentPath(target);
-    }
-    if (target.startsWith("/workspaces/")) {
-      const parts = target.split("/");
-      const wsId = parts[2];
-      if (wsId) {
-        setLedger((prev) => ({
-          ...prev,
-          workspaceId: decodeURIComponent(wsId),
-        }));
-      }
-      setActivePage("home");
-    } else if (target.startsWith("/upload")) {
-      setActivePage("upload");
-    } else if (target.startsWith("/settings")) {
-      setActivePage("settings");
-    } else {
-      setActivePage("home");
-    }
-  }, []);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      if (typeof window !== "undefined") {
-        setCurrentPath(window.location.pathname);
-      }
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
+  const [currentPath, setCurrentPath] = useState(initialPathname);
 
   // The drawer binds to the workspace it was opened from.
   // Clearing ledger also closes the drawer.
@@ -177,18 +176,8 @@ export function App() {
   // account change, or unmount. Any response carrying an older generation is dropped.
   const requestGenRef = useRef(0);
   const transactionsLimit = 50;
-
-  // ── Account boundary ────────────────────────────────────────────────────────
-  // When the authenticated user ID changes (login, logout, account switch),
-  // invalidate all in-flight requests and clear all workspace/ledger state.
-  const currentUserId = user?.id ?? null;
-  useEffect(() => {
-    requestGenRef.current += 1;
-    setLedger(EMPTY_LEDGER);
-    setSelectedTx(null);
-    setLedgerCtxId(null);
-    setIsDemoMode(false);
-  }, [currentUserId]);
+  const lastUserIdRef = useRef(null);
+  const pendingWorkspaceIdRef = useRef(initialRoute.workspaceId);
 
   // ── Core ledger loader ───────────────────────────────────────────────────────
   const loadWorkspaceLedger = useCallback(
@@ -350,6 +339,81 @@ export function App() {
     },
     [transactionsLimit],
   );
+
+  // ── Account boundary & deep-link workspace loading ──────────────────────────
+  // When the authenticated user ID changes (login, logout, account switch),
+  // invalidate all in-flight requests and clear all workspace/ledger state.
+  // After verified authentication, load any pending deep-linked workspace.
+  const currentUserId = user?.id ?? null;
+  useEffect(() => {
+    if (lastUserIdRef.current !== currentUserId) {
+      requestGenRef.current += 1;
+      setLedger(EMPTY_LEDGER);
+      setSelectedTx(null);
+      setLedgerCtxId(null);
+      setIsDemoMode(false);
+      lastUserIdRef.current = currentUserId;
+    }
+
+    if (status === "authenticated" && currentUserId) {
+      setLogoutNotice(null);
+      if (pendingWorkspaceIdRef.current) {
+        const wsId = pendingWorkspaceIdRef.current;
+        pendingWorkspaceIdRef.current = null;
+        loadWorkspaceLedger(wsId, 0);
+      }
+    }
+  }, [currentUserId, status, loadWorkspaceLedger]);
+
+  const navigateToDestination = useCallback(
+    (dest) => {
+      const target = sanitizeReturnPath(dest);
+      let nextPath = target.split("?")[0].split("#")[0] || "/";
+      if (typeof window !== "undefined") {
+        const parsed = new URL(target, window.location.origin);
+        nextPath = parsed.pathname;
+        window.history.pushState({}, "", target);
+        setCurrentPath(nextPath);
+      }
+      setLogoutNotice(null);
+
+      const resolved = resolveRouteTarget(nextPath);
+      setActivePage(resolved.page);
+      if (resolved.workspaceId) {
+        if (
+          status === "authenticated" &&
+          currentUserId &&
+          lastUserIdRef.current === currentUserId
+        ) {
+          pendingWorkspaceIdRef.current = null;
+          loadWorkspaceLedger(resolved.workspaceId, 0);
+        } else {
+          pendingWorkspaceIdRef.current = resolved.workspaceId;
+        }
+      }
+    },
+    [status, currentUserId, loadWorkspaceLedger],
+  );
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (typeof window !== "undefined") {
+        const nextPath = window.location.pathname;
+        setCurrentPath(nextPath);
+        const resolved = resolveRouteTarget(nextPath);
+        setActivePage(resolved.page);
+        if (
+          resolved.workspaceId &&
+          status === "authenticated" &&
+          resolved.workspaceId !== ledger.workspaceId
+        ) {
+          loadWorkspaceLedger(resolved.workspaceId, 0);
+        }
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [status, ledger.workspaceId, loadWorkspaceLedger]);
 
   // ── Workspace selection ─────────────────────────────────────────────────────
   const handleSelectWorkspace = useCallback(
@@ -655,6 +719,13 @@ export function App() {
           </div>
         )}
         <LoginPage
+          defaultReturnTo={
+            typeof window !== "undefined" &&
+            currentPath !== "/" &&
+            currentPath !== "/login"
+              ? `${currentPath}${window.location.search}${window.location.hash}`
+              : "/documents"
+          }
           onLoginSuccess={(dest) => {
             navigateToDestination(dest || currentPath);
           }}

@@ -8,6 +8,7 @@ export function LoginPage({
   onEnableDemoMode,
   onNavigateSignUp,
   onNavigateForgotPassword,
+  defaultReturnTo = "/documents",
 }) {
   const { signIn, status, error: authError } = useAuth();
   const [email, setEmail] = useState("");
@@ -16,12 +17,16 @@ export function LoginPage({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Extract return path from query string or default to /documents
+  // Extract return path from query string or fall back to validated defaultReturnTo
   const getReturnPath = () => {
-    if (typeof window === "undefined") return "/documents";
+    if (typeof window === "undefined") {
+      return sanitizeReturnPath(defaultReturnTo);
+    }
     const params = new URLSearchParams(window.location.search);
-    const returnTo = params.get("returnTo");
-    return sanitizeReturnPath(returnTo);
+    if (params.has("returnTo")) {
+      return sanitizeReturnPath(params.get("returnTo"));
+    }
+    return sanitizeReturnPath(defaultReturnTo);
   };
 
   const handleSubmit = async (e) => {
@@ -30,14 +35,25 @@ export function LoginPage({
     setLoading(true);
 
     try {
-      if (status === "unavailable") {
-        throw new Error(
-          authError ||
-            "Authentication service is unavailable. Please check your connection.",
-        );
+      if (status === "unavailable" && authError?.includes("not configured")) {
+        throw new Error(authError);
       }
 
-      await signIn({ email: email.trim(), password });
+      const result = await signIn({ email: email.trim(), password });
+      if (
+        !result?.session ||
+        result?.cancelled ||
+        result?.verified === false ||
+        result?.error
+      ) {
+        if (result?.error) {
+          setError(
+            result.error.message ||
+              "Sign-in could not be completed. Please try again.",
+          );
+        }
+        return;
+      }
 
       const returnDest = getReturnPath();
       if (onLoginSuccess) {

@@ -18,6 +18,7 @@ import {
   cleanup,
 } from "@testing-library/react";
 
+import { createClient } from "@supabase/supabase-js";
 import {
   setSupabaseClientForTesting,
   isLiveSupabase,
@@ -27,6 +28,8 @@ import { useAuth } from "../src/features/auth/hooks/useAuth.js";
 import { AuthCallbackPage } from "../src/features/auth/pages/AuthCallbackPage.jsx";
 import { resetCallbackPromiseForTesting } from "../src/features/auth/pages/callbackCoordinator.js";
 import { LoginPage } from "../src/features/auth/pages/LoginPage.jsx";
+import { SignupPage } from "../src/features/auth/pages/SignupPage.jsx";
+import { App } from "../src/App.jsx";
 import { signOutClient } from "../src/features/auth/services/authClient.js";
 
 test.afterEach(() => {
@@ -1067,4 +1070,850 @@ test("Fix 2B: distinct callback flows across time do not reuse cached destinatio
   });
 
   setSupabaseClientForTesting(null);
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// MILESTONE 2 REGRESSIONS: SDK Event Correlation & Recoverable Cancellation
+// ─────────────────────────────────────────────────────────────────────────────
+
+function createMemoryStorage() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => {
+      store.set(k, String(v));
+    },
+    removeItem: (k) => {
+      store.delete(k);
+    },
+    _store: store,
+  };
+}
+
+test("Regression 1: real SDK normal signIn emits SIGNED_IN before resolving while /me is delayed — authenticates without cancelling", async () => {
+  const storage = createMemoryStorage();
+  let logoutRequests = 0;
+  let resolveMe;
+  const mePromise = new Promise((resolve) => {
+    resolveMe = resolve;
+  });
+
+  const makeJwt = (sub, email) => {
+    const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+    const payload = btoa(
+      JSON.stringify({
+        sub,
+        email,
+        aud: "authenticated",
+        role: "authenticated",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      }),
+    );
+    return `${header}.${payload}.sig`;
+  };
+
+  const tokenA = makeJwt("user-reg1-uuid", "reg1@fingenie.app");
+
+  const fakeSdkFetch = async (url, options) => {
+    const urlStr = String(url);
+    if (urlStr.includes("/token?grant_type=password")) {
+      return new Response(
+        JSON.stringify({
+          access_token: tokenA,
+          token_type: "bearer",
+          expires_in: 3600,
+          refresh_token: "refresh-reg1",
+          user: {
+            id: "user-reg1-uuid",
+            email: "reg1@fingenie.app",
+            aud: "authenticated",
+            role: "authenticated",
+          },
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+    }
+    if (urlStr.includes("/logout")) {
+      logoutRequests += 1;
+      return new Response(null, { status: 204 });
+    }
+    throw new Error(`Unexpected SDK fetch URL: ${urlStr} (${options?.method})`);
+  };
+
+  const realSdkClient = createClient(
+    "https://synthetic-reg1.supabase.co",
+    "synthetic-anon-key",
+    {
+      auth: {
+        storage,
+        persistSession: true,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        flowType: "pkce",
+      },
+      global: { fetch: fakeSdkFetch },
+    },
+  );
+  setSupabaseClientForTesting(realSdkClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      const mePayload = await mePromise;
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => mePayload,
+      };
+    }
+    throw new Error(`Unexpected app fetch URL: ${url}`);
+  };
+
+  let authContextValue = null;
+  function Consumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return (
+      <div>
+        <div data-testid="status">{auth.status}</div>
+        <div data-testid="user-id">{auth.user?.id || "no-user"}</div>
+      </div>
+    );
+  }
+
+  try {
+    const { getByTestId } = render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    // Start normal sign-in while /me stays pending
+    let signInPromise;
+    act(() => {
+      signInPromise = authContextValue.signIn({
+        email: "reg1@fingenie.app",
+        password: "Password123!",
+      });
+    });
+
+    // Private status must remain initializing (never authenticated before /me)
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "initializing");
+    });
+    assert.equal(getByTestId("user-id").textContent, "no-user");
+
+    // Allow /me to resolve
+    let signInResult;
+    await act(async () => {
+      resolveMe({ id: "user-reg1-uuid", email: "reg1@fingenie.app" });
+      signInResult = await signInPromise;
+    });
+
+    assert.equal(
+      logoutRequests,
+      0,
+      "Normal sign-in must NOT trigger a cancellation logout request",
+    );
+    assert.equal(signInResult?.error || null, null);
+    assert.ok(signInResult?.session, "signIn must return verified session");
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "authenticated");
+      assert.equal(getByTestId("user-id").textContent, "user-reg1-uuid");
+    });
+  } finally {
+    await realSdkClient.auth.dispose();
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Regression 2: cancelled signIn A does not blacklist user A from a fresh deliberate login with a new token", async () => {
+  let resolveSlowSignInA;
+  const slowSignInPromise = new Promise((resolve) => {
+    resolveSlowSignInA = resolve;
+  });
+
+  let callNum = 0;
+  let currentSdkSession = null;
+  let authListener = null;
+  let unexpectedSignOutDuringRetry = false;
+  let retrying = false;
+
+  const mockClient = {
+    auth: {
+      getSession: async () => ({
+        data: { session: currentSdkSession },
+        error: null,
+      }),
+      onAuthStateChange: (cb) => {
+        authListener = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+      signInWithPassword: async () => {
+        callNum += 1;
+        if (callNum === 1) {
+          return slowSignInPromise;
+        }
+        // Second deliberate sign-in by SAME user A with a new token (emitting SIGNED_IN like real SDK)
+        const session2 = {
+          access_token: "token-a-2",
+          user: { id: "user-a-uuid", email: "a@fingenie.app" },
+        };
+        currentSdkSession = session2;
+        if (authListener) {
+          await authListener("SIGNED_IN", session2);
+        }
+        return {
+          data: { session: session2, user: session2.user },
+          error: null,
+        };
+      },
+      signOut: async () => {
+        if (retrying) {
+          unexpectedSignOutDuringRetry = true;
+        }
+        currentSdkSession = null;
+        return { error: null };
+      },
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  let delayRetryMe = false;
+  let resolveRetryMe;
+  const retryMePromise = new Promise((resolve) => {
+    resolveRetryMe = resolve;
+  });
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      if (delayRetryMe) {
+        const res = await retryMePromise;
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          json: async () => res,
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "user-a-uuid", email: "a@fingenie.app" }),
+      };
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+
+  let authContextValue = null;
+  function Consumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return (
+      <div>
+        <div data-testid="status">{auth.status}</div>
+        <div data-testid="user-id">{auth.user?.id || "no-user"}</div>
+      </div>
+    );
+  }
+
+  try {
+    const { getByTestId } = render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    // 1. Start slow signIn A, then cancel it via signOut()
+    let firstSignInPromise;
+    act(() => {
+      firstSignInPromise = authContextValue.signIn({
+        email: "a@fingenie.app",
+        password: "pwd",
+      });
+    });
+
+    await act(async () => {
+      await authContextValue.signOut();
+    });
+
+    // 2. Resolve old signIn A late & flush cleanup microtasks
+    const staleSession1 = {
+      access_token: "token-a-1",
+      user: { id: "user-a-uuid", email: "a@fingenie.app" },
+    };
+    await act(async () => {
+      currentSdkSession = staleSession1;
+      resolveSlowSignInA({
+        data: { session: staleSession1, user: staleSession1.user },
+        error: null,
+      });
+      await firstSignInPromise;
+      await new Promise((r) => setTimeout(r, 10));
+    });
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    // 3. Without reloading provider, deliberately sign in as same user A with fresh token (with /me delayed)
+    retrying = true;
+    delayRetryMe = true;
+    let secondPromise;
+    act(() => {
+      secondPromise = authContextValue.signIn({
+        email: "a@fingenie.app",
+        password: "pwd",
+      });
+    });
+
+    // Allow SIGNED_IN microtasks to run before resolving /me
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+      resolveRetryMe({ id: "user-a-uuid", email: "a@fingenie.app" });
+      await secondPromise;
+    });
+
+    assert.equal(
+      unexpectedSignOutDuringRetry,
+      false,
+      "Deliberate retry by same user must not be rejected/signed out",
+    );
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "authenticated");
+      assert.equal(getByTestId("user-id").textContent, "user-a-uuid");
+    });
+
+    // 4. Subsequent late event carrying the old token-a-1 cannot displace token-a-2
+    await act(async () => {
+      if (authListener) {
+        await authListener("SIGNED_IN", staleSession1);
+      }
+    });
+
+    assert.equal(getByTestId("status").textContent, "authenticated");
+    assert.equal(getByTestId("user-id").textContent, "user-a-uuid");
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Regression 3: normal signUp returning immediate session authenticates without cancelling", async () => {
+  let authListener = null;
+  let signOutCalled = false;
+
+  const mockClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      onAuthStateChange: (cb) => {
+        authListener = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+      signUp: async () => {
+        const session = {
+          access_token: "signup-token-1",
+          user: { id: "signup-user-uuid", email: "new@fingenie.app" },
+        };
+        if (authListener) {
+          await authListener("SIGNED_IN", session);
+        }
+        return {
+          data: { session, user: session.user },
+          error: null,
+        };
+      },
+      signOut: async () => {
+        signOutCalled = true;
+        return { error: null };
+      },
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          id: "signup-user-uuid",
+          email: "new@fingenie.app",
+        }),
+      };
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+
+  let authContextValue = null;
+  function Consumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return (
+      <div>
+        <div data-testid="status">{auth.status}</div>
+        <div data-testid="user-id">{auth.user?.id || "no-user"}</div>
+      </div>
+    );
+  }
+
+  try {
+    const { getByTestId } = render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    let res;
+    await act(async () => {
+      res = await authContextValue.signUp({
+        email: "new@fingenie.app",
+        password: "Password123!",
+        fullName: "New User",
+      });
+    });
+
+    assert.equal(signOutCalled, false);
+    assert.ok(res?.session);
+    assert.equal(getByTestId("status").textContent, "authenticated");
+    assert.equal(getByTestId("user-id").textContent, "signup-user-uuid");
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Regression 4: cancelled signIn/signUp or /me 503 failure in UI never calls success callback", async () => {
+  setTestLocation("http://localhost:3000/login?returnTo=%2Fworkspaces%2Fws-1");
+
+  const mockClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      signInWithPassword: async () => ({
+        data: {
+          session: { access_token: "tok-fail", user: { id: "u-fail" } },
+          user: { id: "u-fail" },
+        },
+        error: null,
+      }),
+      signUp: async () => ({
+        data: {
+          session: { access_token: "tok-fail-2", user: { id: "u-fail-2" } },
+          user: { id: "u-fail-2" },
+        },
+        error: null,
+      }),
+      signOut: async () => ({ error: null }),
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      return {
+        ok: false,
+        status: 503,
+        headers: new Headers(),
+        json: async () => ({ detail: "Backend unavailable" }),
+      };
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+
+  let loginSuccessCalled = false;
+  let signupSuccessCalled = false;
+
+  try {
+    const loginView = render(
+      <AuthProvider>
+        <LoginPage
+          onLoginSuccess={() => {
+            loginSuccessCalled = true;
+          }}
+        />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      fireEvent.change(loginView.container.querySelector("#login-email"), {
+        target: { value: "u@fingenie.app" },
+      });
+      fireEvent.change(loginView.container.querySelector("#login-password"), {
+        target: { value: "Password123!" },
+      });
+      loginView.getByRole("button", { name: /Sign In/i }).click();
+    });
+
+    await waitFor(() => {
+      assert.ok(
+        loginView.getByRole("alert").textContent.includes("unavailable"),
+        "LoginPage must surface backend verification outage error",
+      );
+    });
+    assert.equal(
+      loginSuccessCalled,
+      false,
+      "LoginPage must not invoke onLoginSuccess when /me fails with 503",
+    );
+
+    cleanup();
+
+    const signupView = render(
+      <AuthProvider>
+        <SignupPage
+          onSignUpSuccess={() => {
+            signupSuccessCalled = true;
+          }}
+        />
+      </AuthProvider>,
+    );
+
+    await act(async () => {
+      fireEvent.change(signupView.container.querySelector("#signup-name"), {
+        target: { value: "Test User" },
+      });
+      fireEvent.change(signupView.container.querySelector("#signup-email"), {
+        target: { value: "u2@fingenie.app" },
+      });
+      fireEvent.change(signupView.container.querySelector("#signup-password"), {
+        target: { value: "Password123!" },
+      });
+      signupView.getByRole("button", { name: /Create Account/i }).click();
+    });
+
+    await waitFor(() => {
+      assert.ok(
+        signupView.getByRole("alert").textContent.includes("unavailable"),
+        "SignupPage must surface backend verification outage error",
+      );
+    });
+    assert.equal(
+      signupSuccessCalled,
+      false,
+      "SignupPage must not invoke onSignUpSuccess when /me fails with 503",
+    );
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Regression 5: mounted App integrates login returnTo -> real DashboardPage -> workspace loading -> logout clears state & surfaces notice", async () => {
+  setTestLocation(
+    "http://localhost:3000/login?returnTo=%2Fworkspaces%2Fws-real-42%2Fdashboard",
+  );
+
+  let sdkSession = null;
+  let authListener = null;
+
+  const mockClient = {
+    auth: {
+      getSession: async () => ({ data: { session: sdkSession }, error: null }),
+      onAuthStateChange: (cb) => {
+        authListener = cb;
+        return { data: { subscription: { unsubscribe: () => {} } } };
+      },
+      signInWithPassword: async () => {
+        const session = {
+          access_token: "app-tok-1",
+          user: { id: "app-user-1", email: "shlok@fingenie.app" },
+        };
+        sdkSession = session;
+        if (authListener) {
+          await authListener("SIGNED_IN", session);
+        }
+        return { data: { session, user: session.user }, error: null };
+      },
+      signOut: async ({ scope }) => {
+        if (scope === "global") {
+          return { error: new Error("Remote revocation timeout") };
+        }
+        sdkSession = null;
+        return { error: null };
+      },
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes("/me")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "app-user-1", email: "shlok@fingenie.app" }),
+      };
+    }
+    if (u.includes("/workspaces/ws-real-42/transactions")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          items: [
+            {
+              id: "tx-1",
+              date: "2026-11-01",
+              description: "SALARY CREDIT",
+              debit: null,
+              credit: 50000,
+              balance: 50000,
+              source_row: 2,
+            },
+          ],
+          total: 1,
+        }),
+      };
+    }
+    if (u.includes("/workspaces/ws-real-42/analysis")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          workspace_id: "ws-real-42",
+          document_type: "bank_statement",
+          currency: "INR",
+          reliability: "valid",
+          warnings: [],
+          metrics: [
+            {
+              key: "total_credit",
+              label: "Total Inflows",
+              value: 50000,
+              unit: "INR",
+              status: "available",
+            },
+          ],
+        }),
+      };
+    }
+    if (u.includes("/workspaces/ws-real-42")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({
+          workspace: { id: "ws-real-42", name: "Primary Bank" },
+          documents: [
+            {
+              id: "doc-42",
+              original_filename: "statement.csv",
+              currency: "INR",
+              status: "parsed",
+            },
+          ],
+        }),
+      };
+    }
+    if (u.includes("/workspaces")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ workspaces: [] }),
+      };
+    }
+    throw new Error(`Unexpected App fetch URL: ${u}`);
+  };
+
+  try {
+    const view = render(
+      <AuthProvider>
+        <App />
+      </AuthProvider>,
+    );
+
+    // 1. Login page mounts at /login
+    await waitFor(() => {
+      assert.ok(view.container.querySelector("#login-email"));
+    });
+
+    // 2. User logs in -> must preserve returnTo and mount real DashboardPage with loaded ws-real-42
+    await act(async () => {
+      fireEvent.change(view.container.querySelector("#login-email"), {
+        target: { value: "shlok@fingenie.app" },
+      });
+      fireEvent.change(view.container.querySelector("#login-password"), {
+        target: { value: "Password123!" },
+      });
+      view.getByRole("button", { name: /Sign In/i }).click();
+    });
+
+    await waitFor(() => {
+      assert.equal(
+        window.location.pathname,
+        "/workspaces/ws-real-42/dashboard",
+      );
+      assert.ok(
+        view.getByText(/Financial Statement Dashboard/i),
+        "Must render real DashboardPage instead of placeholder",
+      );
+      assert.ok(view.getByText(/statement\.csv/i));
+    });
+
+    // 3. Logout where remote revocation fails -> workspace cleared & logout notice visible
+    await act(async () => {
+      view.getByRole("button", { name: /Sign Out|Logout|Log out/i }).click();
+    });
+
+    await waitFor(() => {
+      assert.ok(view.getByTestId("logout-notice"));
+      assert.ok(
+        view
+          .getByTestId("logout-notice")
+          .textContent.includes("Remote revocation timeout"),
+      );
+      assert.equal(view.queryByText(/statement\.csv/i), null);
+    });
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
+});
+
+test("Regression 6: pending signIn A -> logout -> stale cleanup purges persisted SDK session before remount", async () => {
+  let resolveSlowSignInA;
+  const slowSignInPromise = new Promise((resolve) => {
+    resolveSlowSignInA = resolve;
+  });
+
+  let persistedSdkSession = null;
+  let localSignOutCount = 0;
+
+  const mockClient = {
+    auth: {
+      getSession: async () => ({
+        data: { session: persistedSdkSession },
+        error: null,
+      }),
+      onAuthStateChange: () => ({
+        data: { subscription: { unsubscribe: () => {} } },
+      }),
+      signInWithPassword: async () => slowSignInPromise,
+      signOut: async ({ scope } = {}) => {
+        if (scope === "local") {
+          localSignOutCount += 1;
+        }
+        persistedSdkSession = null;
+        return { error: null };
+      },
+    },
+  };
+  setSupabaseClientForTesting(mockClient);
+
+  const originalFetch = global.fetch;
+  global.fetch = async (url) => {
+    if (String(url).includes("/me")) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        json: async () => ({ id: "user-a-uuid" }),
+      };
+    }
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+
+  let authContextValue = null;
+  function Consumer() {
+    const auth = useAuth();
+    authContextValue = auth;
+    return <div data-testid="status">{auth.status}</div>;
+  }
+
+  try {
+    const { getByTestId, unmount } = render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(getByTestId("status").textContent, "unauthenticated");
+    });
+
+    let pendingPromise;
+    act(() => {
+      pendingPromise = authContextValue.signIn({
+        email: "a@fingenie.app",
+        password: "pwd",
+      });
+    });
+
+    await act(async () => {
+      await authContextValue.signOut();
+    });
+
+    // Simulate slow signIn A persisting session to storage after logout
+    const staleSession = {
+      access_token: "stale-persisted-tok",
+      user: { id: "user-a-uuid", email: "a@fingenie.app" },
+    };
+    await act(async () => {
+      persistedSdkSession = staleSession;
+      resolveSlowSignInA({
+        data: { session: staleSession, user: staleSession.user },
+        error: null,
+      });
+      await pendingPromise;
+      await new Promise((r) => setTimeout(r, 15));
+    });
+
+    assert.equal(
+      localSignOutCount >= 1,
+      true,
+      "Cancelled persisted session must be purged locally",
+    );
+    assert.equal(
+      persistedSdkSession,
+      null,
+      "Persisted SDK session must be null after stale cleanup",
+    );
+
+    // Remount fresh AuthProvider against the same storage: must remain unauthenticated
+    unmount();
+    const remounted = render(
+      <AuthProvider>
+        <Consumer />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => {
+      assert.equal(
+        remounted.getByTestId("status").textContent,
+        "unauthenticated",
+      );
+    });
+  } finally {
+    global.fetch = originalFetch;
+    setSupabaseClientForTesting(null);
+  }
 });

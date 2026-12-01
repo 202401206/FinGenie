@@ -84,11 +84,8 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
     setLoading(true);
 
     try {
-      if (status === "unavailable") {
-        throw new Error(
-          authError ||
-            "Authentication service is unavailable. Please check your connection.",
-        );
+      if (status === "unavailable" && authError?.includes("not configured")) {
+        throw new Error(authError);
       }
 
       const data = await signUp({
@@ -97,10 +94,18 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
         fullName: fullName.trim(),
       });
 
+      if (data?.cancelled || data?.verified === false || data?.error) {
+        setError(
+          data?.error?.message ||
+            "Signup could not be completed. Please try again.",
+        );
+        return;
+      }
+
       // If email confirmation is required by Supabase project
       if (data?.user && !data?.session) {
         setIsConfirmationNotice(true);
-      } else {
+      } else if (data?.session) {
         if (onSignUpSuccess) {
           onSignUpSuccess();
         } else if (typeof window !== "undefined") {

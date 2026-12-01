@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
 
   // Monotonic lifecycle generation counter. Advanced unconditionally on:
   // - Initial session restoration start
-  // - Account changes (different user ID)
+  // - Account/session verification start
   // - Sign-out / null session events
   // - Component unmount
   const lifecycleGenRef = useRef(0);
@@ -40,33 +40,49 @@ export function AuthProvider({ children }) {
   const currentUserIdRef = useRef(null);
 
   // Intent tracking for in-flight asynchronous auth operations (signIn, signUp, retry).
-  // Captures the lifecycle before the async operation begins so that if a logout or account
-  // switch occurs before resolution, the superseded operation can never advance a new lifecycle,
-  // restore private identity, or leave unwanted persisted SDK sessions.
+  // Captures lifecycle and correlates the SDK's own SIGNED_IN notification to its active
+  // operation, while scoping cancellations strictly to superseded operations/tokens rather
+  // than blacklisting a user ID or email across future deliberate logins.
   const activeIntentRef = useRef(null);
   const intentSeqRef = useRef(0);
-  const cancelledIntentIdsRef = useRef(new Set());
-  const cancelledUserIdsRef = useRef(new Set());
+  const unsettledCancelledIntentsRef = useRef(new Set());
   const cancelledTokensRef = useRef(new Set());
-  const cancelledEmailsRef = useRef(new Set());
 
   const startAuthIntent = useCallback((type, extra = {}) => {
-    // If there is an existing in-flight intent, cancel it
-    if (activeIntentRef.current && !activeIntentRef.current.cancelled) {
-      activeIntentRef.current.cancelled = true;
-      cancelledIntentIdsRef.current.add(activeIntentRef.current.id);
+    const prev = activeIntentRef.current;
+    if (prev && !prev.cancelled) {
+      prev.cancelled = true;
+      if (!prev.settled) {
+        unsettledCancelledIntentsRef.current.add(prev);
+      }
     }
-    const id = ++intentSeqRef.current;
-    const boundLifecycleGen = lifecycleGenRef.current;
+    const normalizedEmail = extra.email
+      ? String(extra.email).trim().toLowerCase()
+      : null;
     const intent = {
-      id,
+      id: ++intentSeqRef.current,
       type,
-      lifecycleGen: boundLifecycleGen,
+      email: normalizedEmail,
+      boundLifecycleGen: lifecycleGenRef.current,
       cancelled: false,
-      ...extra,
+      settled: false,
+      observedSession: null,
+      observedLifecycleGen: null,
+      verifyPromise: null,
     };
     activeIntentRef.current = intent;
     return intent;
+  }, []);
+
+  const cancelActiveIntent = useCallback(() => {
+    const prev = activeIntentRef.current;
+    if (prev) {
+      prev.cancelled = true;
+      if (!prev.settled) {
+        unsettledCancelledIntentsRef.current.add(prev);
+      }
+      activeIntentRef.current = null;
+    }
   }, []);
 
   // Synchronously update refs whenever session or user transitions occur
@@ -76,9 +92,28 @@ export function AuthProvider({ children }) {
     activeTokenRef.current = newSession?.access_token || null;
   }, []);
 
+  // Purge a stale session persisted by a cancelled operation only if we are still
+  // unauthenticated with no new active auth intent and storage still holds that exact token.
+  const purgeCancelledSessionIfStillStored = useCallback((staleSession) => {
+    const staleToken = staleSession?.access_token;
+    if (!staleToken) return;
+    cancelledTokensRef.current.add(staleToken);
+
+    getCurrentSession()
+      .then((cur) => {
+        if (
+          cur?.access_token === staleToken &&
+          !currentUserIdRef.current &&
+          !activeIntentRef.current
+        ) {
+          signOutClient({ scope: "local" }).catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Register unauthorized (401) signal handler with the API transport.
   // Only invalidate the session if the failed token matches the current active token.
-  // This prevents an in-flight request from an old/different account from clearing a newly established session.
   useEffect(() => {
     setUnauthorizedHandler((_err, failedToken) => {
       if (
@@ -114,7 +149,7 @@ export function AuthProvider({ children }) {
         setUser(null);
         setStatus("unauthenticated");
         setError(null);
-        return;
+        return { verified: false, stale: false, error: null };
       }
 
       const targetUserId = activeSession.user.id;
@@ -124,15 +159,19 @@ export function AuthProvider({ children }) {
         const meData = await getMe(targetToken);
 
         // Discard response if a newer verification, account change, or logout occurred
-        if (lifecycleGenRef.current !== boundLifecycleGen) return;
+        if (lifecycleGenRef.current !== boundLifecycleGen) {
+          return { verified: false, stale: true, error: null };
+        }
 
         if (!meData?.id || meData.id !== targetUserId) {
+          const mismatchMsg =
+            "Session identity could not be verified by the backend.";
           syncRefs(null, null);
           setSession(null);
           setUser(null);
           setStatus("unauthenticated");
-          setError("Session identity could not be verified by the backend.");
-          return;
+          setError(mismatchMsg);
+          return { verified: false, stale: false, error: mismatchMsg };
         }
 
         // Successfully verified with backend
@@ -141,33 +180,40 @@ export function AuthProvider({ children }) {
         setUser(activeSession.user);
         setStatus("authenticated");
         setError(null);
+        return { verified: true, stale: false, error: null };
       } catch (err) {
-        if (lifecycleGenRef.current !== boundLifecycleGen) return;
+        if (lifecycleGenRef.current !== boundLifecycleGen) {
+          return { verified: false, stale: true, error: null };
+        }
 
         if (err.status === 503) {
+          const msg =
+            "Authentication service is temporarily unavailable. Please retry.";
           // Backend auth service temporary outage: retain SDK session, mark unavailable for retry
           syncRefs(activeSession, activeSession.user);
           setSession(activeSession);
           setUser(activeSession.user);
           setStatus("unavailable");
-          setError(
-            "Authentication service is temporarily unavailable. Please retry.",
-          );
+          setError(msg);
+          return { verified: false, stale: false, error: msg };
         } else if (err.status === 401) {
+          const msg = "Your session has expired. Please sign in again.";
           syncRefs(null, null);
           setSession(null);
           setUser(null);
           setStatus("unauthenticated");
-          setError("Your session has expired. Please sign in again.");
+          setError(msg);
+          return { verified: false, stale: false, error: msg };
         } else {
+          const msg =
+            err.message ||
+            "Unable to verify session with authentication server.";
           syncRefs(activeSession, activeSession.user);
           setSession(activeSession);
           setUser(activeSession.user);
           setStatus("unavailable");
-          setError(
-            err.message ||
-              "Unable to verify session with authentication server.",
-          );
+          setError(msg);
+          return { verified: false, stale: false, error: msg };
         }
       }
     },
@@ -230,14 +276,7 @@ export function AuthProvider({ children }) {
       if (event === "SIGNED_OUT" || !newSession) {
         // Invalidate any in-flight work immediately
         lifecycleGenRef.current += 1;
-        if (activeIntentRef.current) {
-          activeIntentRef.current.cancelled = true;
-          cancelledIntentIdsRef.current.add(activeIntentRef.current.id);
-          if (activeIntentRef.current.email) {
-            cancelledEmailsRef.current.add(activeIntentRef.current.email);
-          }
-          activeIntentRef.current = null;
-        }
+        cancelActiveIntent();
         consumeRecoveryIntent();
         syncRefs(null, null);
         setSession(null);
@@ -249,7 +288,10 @@ export function AuthProvider({ children }) {
 
       if (event === "TOKEN_REFRESHED") {
         // Same-user token refresh: update credentials without resetting verified readiness
-        if (newSession.user?.id === currentUserIdRef.current) {
+        if (
+          currentUserIdRef.current &&
+          newSession.user?.id === currentUserIdRef.current
+        ) {
           activeTokenRef.current = newSession.access_token;
           currentSessionRef.current = newSession;
           setSession(newSession);
@@ -259,48 +301,57 @@ export function AuthProvider({ children }) {
       }
 
       if (event === "USER_UPDATED") {
-        if (newSession.user?.id === currentUserIdRef.current) {
+        if (
+          currentUserIdRef.current &&
+          newSession.user?.id === currentUserIdRef.current
+        ) {
           setUser(newSession.user);
           setSession(newSession);
           return;
         }
       }
 
-      // Check if this session belongs to an explicitly cancelled intent (e.g. late sign-in event after logout)
-      const isCancelled =
-        cancelledTokensRef.current.has(newSession.access_token) ||
-        (newSession.user?.id &&
-          cancelledUserIdsRef.current.has(newSession.user.id)) ||
-        (newSession.user?.email &&
-          cancelledEmailsRef.current.has(newSession.user.email)) ||
-        (activeIntentRef.current?.cancelled &&
-          activeIntentRef.current?.email &&
-          activeIntentRef.current.email === newSession.user?.email);
-
-      if (isCancelled) {
-        // Discard event and ensure unwanted session is purged from local SDK storage
-        if (
-          newSession.user?.id &&
-          currentUserIdRef.current !== newSession.user.id
-        ) {
-          getCurrentSession()
-            .then((cur) => {
-              if (
-                cur?.user?.id === newSession.user.id &&
-                currentUserIdRef.current !== newSession.user.id
-              ) {
-                signOutClient({ scope: "local" }).catch(() => {});
-              }
-            })
-            .catch(() => {});
-        }
+      // 1. Discard events carrying a token known to belong to a cancelled operation
+      if (
+        newSession.access_token &&
+        cancelledTokensRef.current.has(newSession.access_token)
+      ) {
+        purgeCancelledSessionIfStillStored(newSession);
         return;
       }
 
-      // Account transition (new account or SIGNED_IN):
-      // CRITICAL: Block private content immediately!
-      // Invalidate old account readiness so Account A's private view cannot remain visible
-      // while Account B's verification is pending.
+      // 2. Correlate event with an active uncancelled signIn / signUp intent if one is expecting it
+      const activeIntent = activeIntentRef.current;
+      const eventEmail = newSession.user?.email
+        ? String(newSession.user.email).trim().toLowerCase()
+        : null;
+      const matchesActiveIntent = Boolean(
+        activeIntent &&
+        !activeIntent.cancelled &&
+        (activeIntent.type === "signIn" || activeIntent.type === "signUp") &&
+        !activeIntent.observedSession &&
+        (!activeIntent.email ||
+          !eventEmail ||
+          activeIntent.email === eventEmail),
+      );
+
+      // 3. If no active uncancelled intent exists, check if an unsettled cancelled intent
+      // explains this late SIGNED_IN event (e.g. signIn promise still pending after logout)
+      if (!matchesActiveIntent && !activeIntent) {
+        for (const ci of unsettledCancelledIntentsRef.current) {
+          if (
+            (ci.type === "signIn" || ci.type === "signUp") &&
+            (!ci.email || !eventEmail || ci.email === eventEmail)
+          ) {
+            unsettledCancelledIntentsRef.current.delete(ci);
+            purgeCancelledSessionIfStillStored(newSession);
+            return;
+          }
+        }
+      }
+
+      // 4. Account transition / valid sign-in:
+      // Block private content immediately while verifying with backend.
       const newLifecycleGen = ++lifecycleGenRef.current;
       syncRefs(null, null);
       setSession(null);
@@ -308,149 +359,169 @@ export function AuthProvider({ children }) {
       setStatus("initializing");
       setError(null);
 
-      verifySessionWithBackend(newSession, newLifecycleGen);
+      const verifyPromise = verifySessionWithBackend(
+        newSession,
+        newLifecycleGen,
+      );
+      if (matchesActiveIntent) {
+        activeIntent.observedSession = newSession;
+        activeIntent.observedLifecycleGen = newLifecycleGen;
+        activeIntent.verifyPromise = verifyPromise;
+      }
     });
 
     return () => {
       isMounted = false;
       lifecycleGenRef.current += 1;
-      if (activeIntentRef.current) {
-        activeIntentRef.current.cancelled = true;
-        activeIntentRef.current = null;
-      }
+      cancelActiveIntent();
       subscription?.unsubscribe();
     };
-  }, [verifySessionWithBackend, syncRefs]);
+  }, [
+    verifySessionWithBackend,
+    syncRefs,
+    cancelActiveIntent,
+    purgeCancelledSessionIfStillStored,
+  ]);
+
+  /**
+   * Shared execution helper for credential actions (signIn, signUp) that
+   * may synchronously emit SIGNED_IN through the SDK before resolving.
+   */
+  const executeCredentialAuth = useCallback(
+    async ({ type, email, runAuth, actionLabel }) => {
+      setError(null);
+      const intent = startAuthIntent(type, { email });
+      const cancelMsg =
+        type === "signUp"
+          ? "Sign-up request was cancelled."
+          : "Sign-in request was cancelled.";
+
+      let data;
+      try {
+        data = await runAuth();
+      } catch (err) {
+        intent.settled = true;
+        unsettledCancelledIntentsRef.current.delete(intent);
+        if (activeIntentRef.current === intent) {
+          activeIntentRef.current = null;
+        }
+        if (
+          intent.cancelled ||
+          lifecycleGenRef.current !== intent.boundLifecycleGen
+        ) {
+          return { session: null, user: null, cancelled: true, error: err };
+        }
+        setError(err?.message || `Failed to ${actionLabel}.`);
+        throw err;
+      }
+
+      intent.settled = true;
+      unsettledCancelledIntentsRef.current.delete(intent);
+
+      // Correlate whether lifecycleGen changed only because of THIS operation's own SIGNED_IN event
+      const ownedByThisIntent =
+        intent.observedLifecycleGen !== null &&
+        lifecycleGenRef.current === intent.observedLifecycleGen;
+      const unchangedSinceStart =
+        lifecycleGenRef.current === intent.boundLifecycleGen;
+
+      if (intent.cancelled || (!ownedByThisIntent && !unchangedSinceStart)) {
+        if (activeIntentRef.current === intent) {
+          activeIntentRef.current = null;
+        }
+        if (data?.session) {
+          purgeCancelledSessionIfStillStored(data.session);
+        }
+        return {
+          session: null,
+          user: null,
+          cancelled: true,
+          error: new Error(cancelMsg),
+        };
+      }
+
+      if (data?.session) {
+        let verifyResult;
+        if (intent.verifyPromise) {
+          verifyResult = await intent.verifyPromise;
+        } else {
+          const gen = ++lifecycleGenRef.current;
+          intent.observedLifecycleGen = gen;
+          syncRefs(null, null);
+          setSession(null);
+          setUser(null);
+          setStatus("initializing");
+          verifyResult = await verifySessionWithBackend(data.session, gen);
+        }
+
+        if (
+          intent.cancelled ||
+          lifecycleGenRef.current !== intent.observedLifecycleGen
+        ) {
+          if (activeIntentRef.current === intent) {
+            activeIntentRef.current = null;
+          }
+          purgeCancelledSessionIfStillStored(data.session);
+          return {
+            session: null,
+            user: null,
+            cancelled: true,
+            error: new Error(cancelMsg),
+          };
+        }
+
+        if (!verifyResult?.verified) {
+          if (activeIntentRef.current === intent) {
+            activeIntentRef.current = null;
+          }
+          return {
+            session: null,
+            user: null,
+            verified: false,
+            error: new Error(
+              verifyResult?.error ||
+                "Session could not be verified by the backend.",
+            ),
+          };
+        }
+      }
+
+      if (activeIntentRef.current === intent) {
+        activeIntentRef.current = null;
+      }
+      return data;
+    },
+    [
+      startAuthIntent,
+      verifySessionWithBackend,
+      syncRefs,
+      purgeCancelledSessionIfStillStored,
+    ],
+  );
 
   /**
    * Action methods
    */
   const signIn = useCallback(
-    async ({ email, password }) => {
-      setError(null);
-      if (email) {
-        cancelledEmailsRef.current.delete(email);
-      }
-      const intent = startAuthIntent("signIn", { email });
-      let data;
-      try {
-        data = await signInWithPassword({ email, password });
-      } catch (err) {
-        if (
-          intent.cancelled ||
-          lifecycleGenRef.current !== intent.lifecycleGen
-        ) {
-          return { session: null, user: null, error: err };
-        }
-        setError(err?.message || "Failed to sign in.");
-        throw err;
-      }
-
-      // Check if this intent was superseded or cancelled (e.g. user called signOut while signIn was in-flight)
-      if (intent.cancelled || lifecycleGenRef.current !== intent.lifecycleGen) {
-        if (data?.session) {
-          const staleUserId = data.session.user?.id;
-          const staleToken = data.session.access_token;
-          if (staleUserId) {
-            cancelledUserIdsRef.current.add(staleUserId);
-          }
-          if (staleToken) {
-            cancelledTokensRef.current.add(staleToken);
-          }
-          if (email) {
-            cancelledEmailsRef.current.add(email);
-          }
-          // Purge stale session from SDK persistent storage if current user is not this user
-          getCurrentSession()
-            .then((cur) => {
-              if (
-                cur?.user?.id === staleUserId &&
-                currentUserIdRef.current !== staleUserId
-              ) {
-                signOutClient({ scope: "local" }).catch(() => {});
-              }
-            })
-            .catch(() => {});
-        }
-        return {
-          session: null,
-          user: null,
-          error: new Error("Sign-in request was cancelled."),
-        };
-      }
-
-      if (data?.session) {
-        const gen = ++lifecycleGenRef.current;
-        intent.lifecycleGen = gen;
-        syncRefs(null, null);
-        setSession(null);
-        setUser(null);
-        setStatus("initializing");
-        await verifySessionWithBackend(data.session, gen);
-      }
-      return data;
-    },
-    [verifySessionWithBackend, syncRefs, startAuthIntent],
+    ({ email, password }) =>
+      executeCredentialAuth({
+        type: "signIn",
+        email,
+        actionLabel: "sign in",
+        runAuth: () => signInWithPassword({ email, password }),
+      }),
+    [executeCredentialAuth],
   );
 
   const signUp = useCallback(
-    async ({ email, password, fullName }) => {
-      setError(null);
-      if (email) {
-        cancelledEmailsRef.current.delete(email);
-      }
-      const intent = startAuthIntent("signUp", { email });
-      let data;
-      try {
-        data = await signUpWithPassword({ email, password, fullName });
-      } catch (err) {
-        if (
-          intent.cancelled ||
-          lifecycleGenRef.current !== intent.lifecycleGen
-        ) {
-          return { session: null, user: null, error: err };
-        }
-        setError(err?.message || "Failed to sign up.");
-        throw err;
-      }
-
-      if (intent.cancelled || lifecycleGenRef.current !== intent.lifecycleGen) {
-        if (data?.session) {
-          const staleUserId = data.session.user?.id;
-          const staleToken = data.session.access_token;
-          if (staleUserId) cancelledUserIdsRef.current.add(staleUserId);
-          if (staleToken) cancelledTokensRef.current.add(staleToken);
-          if (email) cancelledEmailsRef.current.add(email);
-          getCurrentSession()
-            .then((cur) => {
-              if (
-                cur?.user?.id === staleUserId &&
-                currentUserIdRef.current !== staleUserId
-              ) {
-                signOutClient({ scope: "local" }).catch(() => {});
-              }
-            })
-            .catch(() => {});
-        }
-        return {
-          session: null,
-          user: null,
-          error: new Error("Sign-up request was cancelled."),
-        };
-      }
-
-      if (data?.session) {
-        const gen = ++lifecycleGenRef.current;
-        intent.lifecycleGen = gen;
-        syncRefs(null, null);
-        setSession(null);
-        setUser(null);
-        setStatus("initializing");
-        await verifySessionWithBackend(data.session, gen);
-      }
-      return data;
-    },
-    [verifySessionWithBackend, syncRefs, startAuthIntent],
+    ({ email, password, fullName }) =>
+      executeCredentialAuth({
+        type: "signUp",
+        email,
+        actionLabel: "sign up",
+        runAuth: () => signUpWithPassword({ email, password, fullName }),
+      }),
+    [executeCredentialAuth],
   );
 
   const resendConfirmationEmail = useCallback(async ({ email, redirectTo }) => {
@@ -459,19 +530,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    // 1. Immediately advance lifecycle to invalidate any pending verification or in-flight restoration
+    // 1. Immediately advance lifecycle and cancel any active in-flight auth intent
     lifecycleGenRef.current += 1;
-
-    // Cancel any active in-flight auth intent
-    if (activeIntentRef.current) {
-      activeIntentRef.current.cancelled = true;
-      cancelledIntentIdsRef.current.add(activeIntentRef.current.id);
-      if (activeIntentRef.current.email) {
-        cancelledEmailsRef.current.add(activeIntentRef.current.email);
-      }
-      activeIntentRef.current = null;
-    }
-
+    cancelActiveIntent();
     consumeRecoveryIntent();
 
     // 2. Synchronously clear private identity refs and state
@@ -485,10 +546,10 @@ export function AuthProvider({ children }) {
       localStorage.removeItem("fingenie_demo_session");
     }
 
-    // 3. Perform reliable client logout
+    // 3. Perform reliable client logout (global scope with local fallback & verification)
     const result = await signOutClient();
     return result;
-  }, [syncRefs]);
+  }, [syncRefs, cancelActiveIntent]);
 
   const sendPasswordReset = useCallback(async ({ email, redirectTo }) => {
     setError(null);
@@ -535,15 +596,27 @@ export function AuthProvider({ children }) {
       current = await getCurrentSession();
     } catch {
       current = null;
+    } finally {
+      intent.settled = true;
+      unsettledCancelledIntentsRef.current.delete(intent);
     }
 
-    if (intent.cancelled || lifecycleGenRef.current !== intent.lifecycleGen) {
+    if (
+      intent.cancelled ||
+      lifecycleGenRef.current !== intent.boundLifecycleGen
+    ) {
+      if (activeIntentRef.current === intent) {
+        activeIntentRef.current = null;
+      }
       return;
     }
 
     if (current) {
       const gen = ++lifecycleGenRef.current;
-      intent.lifecycleGen = gen;
+      intent.observedLifecycleGen = gen;
+      syncRefs(null, null);
+      setSession(null);
+      setUser(null);
       setStatus("initializing");
       setError(null);
       await verifySessionWithBackend(current, gen);
@@ -551,7 +624,11 @@ export function AuthProvider({ children }) {
       setStatus("unauthenticated");
       setError(null);
     }
-  }, [verifySessionWithBackend, startAuthIntent]);
+
+    if (activeIntentRef.current === intent) {
+      activeIntentRef.current = null;
+    }
+  }, [verifySessionWithBackend, startAuthIntent, syncRefs]);
 
   const value = {
     // Identity fields

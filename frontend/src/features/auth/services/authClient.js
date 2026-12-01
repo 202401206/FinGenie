@@ -105,9 +105,10 @@ export async function resendConfirmationEmail({ email, redirectTo }) {
  * Sign out of the Supabase session.
  * Explicitly verifies whether the local persistent session is cleared,
  * and distinguishes local cleanup success from remote server revocation failure.
+ * Accepts optional `{ scope: 'global' | 'local' }` (defaults to 'global').
  * Returns { success, localCleared, remoteRevoked, error }.
  */
-export async function signOutClient() {
+export async function signOutClient(options = {}) {
   const client =
     typeof getEffectiveSupabaseClient === "function"
       ? getEffectiveSupabaseClient()
@@ -122,27 +123,32 @@ export async function signOutClient() {
     };
   }
 
-  let remoteRevoked = true;
+  const requestedScope = options?.scope === "local" ? "local" : "global";
+  let remoteRevoked = requestedScope === "global";
   let remoteError = null;
 
   try {
-    const { error } = await client.auth.signOut({ scope: "global" });
+    const { error } = await client.auth.signOut({ scope: requestedScope });
     if (error) {
       remoteRevoked = false;
       remoteError = error.message;
-      try {
-        await client.auth.signOut({ scope: "local" });
-      } catch (localErr) {
-        remoteError = remoteError || localErr?.message;
+      if (requestedScope === "global") {
+        try {
+          await client.auth.signOut({ scope: "local" });
+        } catch (localErr) {
+          remoteError = remoteError || localErr?.message;
+        }
       }
     }
   } catch (err) {
     remoteRevoked = false;
     remoteError = err?.message || "Remote sign-out request failed";
-    try {
-      await client.auth.signOut({ scope: "local" });
-    } catch {
-      // Local check below verifies whether session was removed
+    if (requestedScope === "global") {
+      try {
+        await client.auth.signOut({ scope: "local" });
+      } catch {
+        // Local check below verifies whether session was removed
+      }
     }
   }
 
