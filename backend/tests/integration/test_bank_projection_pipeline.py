@@ -26,6 +26,7 @@ from app.analysis.projections import (
     CALCULATION_ID_BALANCE_PROJECTION,
     CALCULATION_ID_CASH_RUNWAY,
     CODE_INSUFFICIENT_HISTORY,
+    CODE_PROJECTION_NOT_READY,
     METHOD_MONTHLY_AVERAGE_NET_FLOW,
     ProjectionUnavailable,
     build_bank_projections,
@@ -267,3 +268,105 @@ def test_uploaded_statement_reaches_calculator_and_repeat_reads_do_not_write(
     snapshot_after = financial_snapshot(server, str(workspace_id))
     assert snapshot_before == snapshot_after
     assert server.files == files_before
+
+
+@pytest.mark.parametrize("kind", ["csv", "xlsx"])
+@pytest.mark.parametrize(
+    "row,reason,allowed",
+    [
+        (
+            b"Unknown financial adjustment,500\n",
+            "insufficient_columns_for_transaction",
+            False,
+        ),
+        (b"Unknown entry,500 adjustment,,,\n", "invalid_or_missing_date", False),
+        (b"Note,500\n", "insufficient_columns_for_transaction", False),
+        (
+            b"Note,Statement information only\n",
+            "insufficient_columns_for_transaction",
+            True,
+        ),
+        (b"Notice,Statement information only,,,\n", "invalid_or_missing_date", True),
+    ],
+)
+def test_saved_unresolved_rows_block_projections_but_harmless_notes_remain_supported(
+    api_database_client, kind, row, reason, allowed
+):
+    client, server = api_database_client
+    content = PROJECTION_CSV_PATH.read_bytes().replace(
+        b"Closing Balance: 9000", row + b"Closing Balance: 9000", 1
+    )
+    if kind == "xlsx":
+        content = csv_to_xlsx_bytes(content)
+    uploaded = statement_upload(client, content, kind=kind, user_type="business")
+    assert uploaded.status_code == 201, uploaded.text
+    workspace_id = UUID(uploaded.json()["workspace"]["id"])
+    document_id = uploaded.json()["document"]["id"]
+    before = financial_snapshot(server, str(workspace_id))
+    files_before = deepcopy(server.files)
+
+    async def read():
+        async with helpers(server, "token-a") as (api_client, user):
+            repository = WorkspaceRepository(api_client, user.id, "token-a")
+            return await repository.get_parsed_document(workspace_id)
+
+    context = asyncio.run(read())
+    original = context.parsed_json.model_dump(mode="python")
+    preserved = next(item for item in original["unmapped"] if item["source_row"] == 10)
+    # XLSX pads short rows to the sheet width, so the date check retains them.
+    expected_reason = "invalid_or_missing_date" if kind == "xlsx" else reason
+    assert preserved["reason"] == expected_reason
+    for _ in range(2):
+        if allowed:
+            result = build_bank_projections(original)
+            assert result["points"][0]["expected_balance"] == Decimal("6000.00")
+            assert result["source_refs"][0]["document_id"] == document_id
+            assert result["source_refs"][0]["sheet_name"] == (
+                "Synthetic account" if kind == "xlsx" else None
+            )
+        else:
+            with pytest.raises(ProjectionUnavailable) as error:
+                build_bank_projections(original)
+            assert error.value.code == CODE_PROJECTION_NOT_READY
+        assert preserved in original["unmapped"]
+    assert financial_snapshot(server, str(workspace_id)) == before
+    assert server.files == files_before and content in server.files.values()
+
+
+@pytest.mark.parametrize("kind", ["csv", "xlsx"])
+def test_large_exact_amount_survives_upload_reader_and_projection(
+    api_database_client, kind
+):
+    client, server = api_database_client
+    amount = "1000000000000000000000000000000"
+    content = (
+        "Currency: INR,Period: 2026-01-01 to 2026-03-31\n"
+        "Opening Balance: 0\nDate,Description,Debit,Credit,Balance\n"
+        f"2026-01-15,Synthetic precise credit,0,{amount},{amount}\n"
+        f"Closing Balance: {amount}\n"
+    ).encode()
+    if kind == "xlsx":
+        content = csv_to_xlsx_bytes(content)
+    uploaded = statement_upload(client, content, kind=kind)
+    assert uploaded.status_code == 201, uploaded.text
+    workspace_id = UUID(uploaded.json()["workspace"]["id"])
+    before = financial_snapshot(server, str(workspace_id))
+
+    async def read():
+        async with helpers(server, "token-a") as (api_client, user):
+            repository = WorkspaceRepository(api_client, user.id, "token-a")
+            return await repository.get_parsed_document(workspace_id)
+
+    context = asyncio.run(read())
+    data = context.parsed_json.model_dump(mode="python")
+    assert data["closing_balance"] == Decimal(amount)
+    assert data["transactions"][0]["credit"] == Decimal(amount)
+    result = build_bank_projections(data)
+    assert result["points"][0]["expected_balance"] == Decimal(
+        "1333333333333333333333333333333.33"
+    )
+    assert result["points"][2]["expected_balance"] == Decimal(
+        "2000000000000000000000000000000.00"
+    )
+    assert financial_snapshot(server, str(workspace_id)) == before
+    assert list(server.files.values()) == [content]

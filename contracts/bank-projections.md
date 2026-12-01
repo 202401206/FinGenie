@@ -82,6 +82,10 @@ class ProjectionUnavailable(Exception):
    - Broken transitions, ambiguous same-day orderings, or duplicate source rows raise `projection_not_ready`.
 7. **Reconciliation Reuse:**
    - Reuses `calculate_balance_reconciliation()` from `app.analysis.bank_kpis`. Unreconciled or unreliable statements are rejected.
+8. **Unresolved Transaction Rows:**
+   - Rows retained under `insufficient_columns_for_transaction` or `invalid_or_missing_date` prevent complete projection history and raise `projection_not_ready`, following the existing bank dashboard coverage policy.
+   - A nonnumeric `note`/`notice` label and nonnumeric value remain supported. Numeric notices and other ambiguous rows are not silently treated as zero activity.
+   - Uploads and stored `unmapped` evidence remain intact; the derived projection is withheld rather than deleting unknown content.
 
 ---
 
@@ -102,6 +106,8 @@ $$\text{expected\_balance}_k = \frac{\text{closing\_balance} \times 3 + k \times
 - Each forecast point is calculated **directly** using integer multiplication and exact Decimal division.
 - We do not repeatedly add a rounded monthly average, avoiding cumulative rounding drift across multi-month forecasts.
 - Output balances are rounded to `0.01` base-currency units using `ROUND_HALF_UP` only at the output boundary.
+- Both public entry points use an isolated Decimal context sized from the whole/fractional places of all exact input amounts, with carry and working digits. It covers history verification, reconciliation, sums, forecasts and runway; large amounts and small cancelling flows are preserved before final rounding.
+- The caller's precision, rounding, traps and flags are unchanged on success or failure. Financial output does not depend on a caller's low-precision context.
 - **Negative Balances Preserved:** Negative expected balances are preserved as negative numbers and are never clamped to zero.
 
 ### Month Labels

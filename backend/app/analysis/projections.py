@@ -8,10 +8,11 @@ No database, HTTP, FastAPI, Supabase, environment settings, or LLM dependencies.
 from __future__ import annotations
 
 import calendar
+import re
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Context, Decimal, localcontext
 from typing import Any
 from uuid import UUID
 
@@ -56,6 +57,9 @@ ERR_NOT_READY_RUNNING_BALANCES = "Transaction running balances are inconsistent 
 ERR_NOT_READY_DUPLICATE_ROWS = "Duplicate transaction source rows detected."
 ERR_NOT_READY_RECONCILIATION = (
     "Bank statement balance reconciliation is invalid or unreliable."
+)
+ERR_NOT_READY_HISTORY = (
+    "Unresolved transaction rows prevent complete projection history."
 )
 
 DEFAULT_ASSUMPTIONS = [
@@ -125,6 +129,63 @@ def _require_exact_decimal(val: Any) -> Decimal:
     raise ProjectionUnavailable(CODE_PROJECTION_NOT_READY, ERR_NOT_READY_BALANCES)
 
 
+def _calculation_precision(statement_data: Any) -> int:
+    """Keep all input places, sum carries and working digits before rounding."""
+    if not isinstance(statement_data, dict):
+        return 38
+    values = [
+        statement_data.get("opening_balance"),
+        statement_data.get("closing_balance"),
+    ]
+    transactions = statement_data.get("transactions")
+    if isinstance(transactions, list):
+        values.extend(
+            row.get(field)
+            for row in transactions
+            if isinstance(row, dict)
+            for field in ("credit", "debit", "balance")
+        )
+    amounts = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, (Decimal, int)):
+            continue
+        exact = Decimal(value)
+        if exact.is_finite():
+            amounts.append(exact)
+    if not amounts:
+        return 38
+    whole_digits = max(1, max(value.adjusted() + 1 for value in amounts))
+    fractional_digits = max(2, max(-value.as_tuple().exponent for value in amounts))
+    carry_digits = len(str(len(amounts))) + 2
+    return max(38, whole_digits + fractional_digits + carry_digits + 16)
+
+
+def _require_complete_history(statement_data: dict[str, Any]) -> None:
+    """Follow the existing bank dashboard's unresolved-row coverage policy."""
+    unmapped = statement_data.get("unmapped", [])
+    if not isinstance(unmapped, list):
+        raise ProjectionUnavailable(CODE_PROJECTION_NOT_READY, ERR_NOT_READY_HISTORY)
+    for row in unmapped:
+        if not isinstance(row, dict):
+            raise ProjectionUnavailable(
+                CODE_PROJECTION_NOT_READY, ERR_NOT_READY_HISTORY
+            )
+        if row.get("reason") not in {
+            "insufficient_columns_for_transaction",
+            "invalid_or_missing_date",
+        }:
+            continue
+        label = str(row.get("raw_label", ""))
+        value = str(row.get("raw_value", ""))
+        harmless_note = re.search(
+            r"\b(?:note|notice)\b", label, re.I
+        ) and not re.search(r"\d", label + " " + value)
+        if not harmless_note:
+            raise ProjectionUnavailable(
+                CODE_PROJECTION_NOT_READY, ERR_NOT_READY_HISTORY
+            )
+
+
 def _subtract_calendar_months(year: int, month: int, n: int) -> tuple[int, int]:
     """Subtract n calendar months from (year, month)."""
     total = year * 12 + (month - 1) - n
@@ -189,6 +250,17 @@ def _order_and_verify_running_balances(
 
 
 def prepare_projection_history(
+    statement_data: dict[str, Any],
+) -> PreparedProjectionHistory:
+    """Validate history with enough local precision, leaving the caller unchanged."""
+    context = Context(
+        prec=_calculation_precision(statement_data), rounding=ROUND_HALF_EVEN
+    )
+    with localcontext(context):
+        return _prepare_projection_history(statement_data)
+
+
+def _prepare_projection_history(
     statement_data: dict[str, Any],
 ) -> PreparedProjectionHistory:
     """Validate bank statement eligibility and prepare the 3-month history window.
@@ -321,6 +393,7 @@ def prepare_projection_history(
         raise ProjectionUnavailable(
             CODE_PROJECTION_NOT_READY, ERR_NOT_READY_TRANSACTIONS
         )
+    _require_complete_history(statement_data)
 
     seen_source_rows: set[int] = set()
     validated_txs: list[tuple[int, dict[str, Any]]] = []
@@ -524,6 +597,18 @@ def build_bank_projections(
     statement_data: dict[str, Any],
     months: int = 3,
 ) -> dict[str, Any]:
+    """Build forecasts in one local context covering validation and calculations."""
+    context = Context(
+        prec=_calculation_precision(statement_data), rounding=ROUND_HALF_EVEN
+    )
+    with localcontext(context):
+        return _build_bank_projections(statement_data, months)
+
+
+def _build_bank_projections(
+    statement_data: dict[str, Any],
+    months: int,
+) -> dict[str, Any]:
     """Compute deterministic bank balance projections and cash runway.
 
     Pure function adhering strictly to the shared Sprint 3 projection contract:
@@ -546,7 +631,7 @@ def build_bank_projections(
         raise ValueError("months must be an integer between 1 and 6.")
 
     # 2. Validate statement eligibility and prepare 3-month window
-    history = prepare_projection_history(statement_data)
+    history = _prepare_projection_history(statement_data)
 
     # 3. Build canonical source reference evidence
     source_refs = _build_source_refs(history)
