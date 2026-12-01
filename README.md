@@ -3,24 +3,26 @@
 A semester team project for understanding financial documents through dashboards
 and an AI assistant.
 
-The integrated Sprint 2 backend supports authenticated bank/balance CSV/XLSX
-uploads, private sources, atomic parsed persistence, owned reads/analysis/summaries,
-durable manual upload recovery and Settings preferences/financial-data deletion.
+The integrated Sprint 3 backend supports authenticated bank/balance CSV/XLSX
+uploads, private sources, atomic parsed persistence, owned reads, analysis,
+dashboards, summary/chat, bank projections/runway, durable manual upload recovery
+and Settings preferences/financial-data deletion.
 Personal users upload bank statements; business users may also upload balance
-sheets. Dashboard calculations/endpoints and frontend integration have separate
-team milestones. A working persistence flow does not mean the whole app is finished.
+sheets. Frontend integration, deployed-host/browser acceptance and live-provider
+verification remain separate release work. Start with the
+[final backend/frontend handoff](docs/sprint-3-release-handoff.md).
 
 See [database access](backend/app/db/README.md),
 [source uploads](backend/app/services/source-uploads.md),
 [parsed persistence](backend/app/db/parsed-documents.md), and
-[Sprint 2 verification](docs/sprint-2-verification.md) for tested behavior and limits.
+[Sprint 3 verification](docs/sprint-3-verification.md) for tested behavior and limits.
 
 For hosted setup, see the [backend deployment runbook](docs/backend-deployment.md).
 It documents the single-worker entry point, pinned runtime dependencies and
 prepared Render configuration. Committing these files does not deploy a service.
 
 One monorepo (a repository containing both frontend and backend), one modular
-FastAPI server, exactly three development teams. Supabase will provide Auth,
+FastAPI server, exactly three development teams. Supabase provides Auth,
 PostgreSQL and private file storage. See [Supabase setup](docs/supabase-setup.md)
 and the [migration inventory](supabase/migrations/README.md) for configuration
 and the current development deployment.
@@ -44,7 +46,7 @@ In another terminal:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 Copy-Item .env.example .env
 npm run dev
 ```
@@ -52,7 +54,7 @@ npm run dev
 Open <http://localhost:5173>, <http://localhost:8000/docs>, and
 <http://localhost:8000/api/health>. Configure the local environment files using
 the setup guide; protected endpoints require a valid Supabase user session.
-Run the backend checks in [Sprint 2 verification](docs/sprint-2-verification.md).
+Run the backend checks in [Sprint 3 verification](docs/sprint-3-verification.md).
 
 ## Find your work
 
@@ -61,11 +63,11 @@ Run the backend checks in [Sprint 2 verification](docs/sprint-2-verification.md)
 | `frontend/` | React UI, API client, local mocks | Frontend |
 | `backend/app/api`, `core`, `schemas`, `services`, `parsers`, `db` | API and integration | Backend |
 | `backend/app/analysis`, `ai` | Pure calculations and AI modules inside the same server | AI + Analysis |
-| `contracts/` | Proposed shared API and JSON agreements | Affected teams together |
-| `supabase/migrations/` | Future SQL changes | Backend |
+| `contracts/` | Shared API/data contracts and synthetic examples | Affected teams together |
+| `supabase/migrations/` | Versioned schema, ownership and persistence SQL | Backend |
 
 See [architecture](docs/architecture.md), [ownership](docs/team-ownership.md),
-[planned database](docs/database-schema.md), [contracts](contracts/README.md),
+[database schema](docs/database-schema.md), [contracts](contracts/README.md),
 and [contributing](CONTRIBUTING.md).
 
 The requirements were read from the supplied *FinGenie Brainstorming Session*

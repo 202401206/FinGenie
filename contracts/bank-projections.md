@@ -189,10 +189,10 @@ The following standard reference case is verified by automated unit tests:
 Every projection response carries canonical `source_refs`:
 - `document_id`: UUID string of the parsed document.
 - `sheet_name`: `None` for CSV uploads; worksheet title string (e.g. `"Corporate Checking"`) for XLSX uploads.
-- `source_rows`: Sorted, deduplicated list of 1-based physical file row numbers:
-  - Closing balance physical row (from `source_locations.closing_balance`).
+- `source_rows`: Sorted, deduplicated list of 1-based original CSV logical records or XLSX worksheet rows, including preamble and header:
+  - Closing balance source row (from `source_locations.closing_balance`).
   - Period start / end metadata rows (if declared in preambles).
-  - Physical row numbers for all transactions contributing to the 3-month window (accounting for multiline quoted CSV records).
+  - Original source rows for all transactions contributing to the 3-month window. A multiline quoted CSV record counts once, rather than once per physical text line; XLSX uses physical worksheet rows.
 - `field_paths`: Canonical path references:
   - `["period_start", "period_end", "closing_balance"]`
   - Contributing transaction paths: `f"transactions[{original_index}].credit"`, `f"transactions[{original_index}].debit"`.

@@ -1,8 +1,10 @@
 # V1 endpoint contract
 
 This file describes the implemented V1 routes and their frontend contracts.
-Sprint 3 chat and bank projections are implemented on the API branch. Hosted
-verification and affected-team review remain separate release checks.
+Sprint 3 chat and bank projections are integrated on the release branch. See
+the [final frontend/release handoff](../../docs/sprint-3-release-handoff.md) and
+[verification scope](../../docs/sprint-3-verification.md). Deployed-host,
+live-provider and browser acceptance remain separate release checks.
 
 | Sprint | Method | Path | Success |
 | --- | --- | --- | --- |
@@ -13,7 +15,14 @@ verification and affected-team review remain separate release checks.
 | 1 | GET | `/api/workspaces/{id}` | 200 |
 | 1 | GET | `/api/workspaces/{id}/transactions` | 200 |
 | 2 | GET | `/api/workspaces/{id}/analysis` | 200 |
+| 2 | GET | `/api/workspaces/{id}/dashboard` | 200 |
 | 2 | POST | `/api/workspaces/{id}/summary` | 200 |
+| 2 | GET | `/api/upload-attempts` | 200 |
+| 2 | GET | `/api/upload-attempts/{attempt_id}` | 200 |
+| 2 | POST | `/api/upload-attempts/{attempt_id}/recover` | 200 |
+| 2 | GET | `/api/me/preferences` | 200 |
+| 2 | PATCH | `/api/me/preferences` | 200 |
+| 2 | DELETE | `/api/me/data` | 200 |
 | 3 | POST | `/api/workspaces/{id}/chat` | 200 |
 | 3 | GET | `/api/workspaces/{id}/projections` | 200 |
 
@@ -356,8 +365,8 @@ limits, so clients should display server results rather than recompute them.
 
 References preserve saved source semantics: bank CSV uses logical records
 (quoted line breaks count once); XLSX uses physical worksheet rows. Do not invent
-physical line offsets for CSV metadata. The handoff records the older calculator
-contract's conflicting wording for owner review.
+physical line offsets for CSV metadata. The calculator contract uses the same
+stored-evidence convention; the API does not renumber source references.
 
 Unexpected calculator/serialization failures return sanitized 503
 `projections_unavailable`; dependency errors retain existing safe mappings.

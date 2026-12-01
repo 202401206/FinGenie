@@ -147,10 +147,11 @@ Projection references include contributing credits/debits, closing balance and
 period evidence. A metadata field can be cited by field path when no physical
 row was recorded. Chat references depend on the selected calculation.
 
-Review note: the [calculator contract](../contracts/bank-projections.md) describes
-CSV rows as physical lines. That wording differs from the existing parser's
-[documented logical-row convention](../backend/app/parsers/README.md) and needs
-calculator-owner review. The API preserves stored evidence without renumbering.
+The [calculator contract](../contracts/bank-projections.md) and
+[parser convention](../backend/app/parsers/README.md) use the same logical CSV
+record/physical XLSX row definition. The API preserves stored evidence without
+renumbering. The final release handoff corrects earlier physical-CSV-line wording;
+the calculation and public evidence values are unchanged.
 
 ## Errors and frontend behavior
 
@@ -208,7 +209,7 @@ Run from `backend`, with the existing SQL dependencies installed:
 .\.venv\Scripts\python.exe -m pytest tests/api/test_chat_contract.py tests/api/test_workspace_projections.py tests/integration/test_workspace_chat_integration.py tests/integration/test_workspace_projections_integration.py -q
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
-.\.venv\Scripts\python.exe scripts/verify_sprint2.py
+.\.venv\Scripts\python.exe scripts/verify_sprint3.py
 ```
 
 The strict verification runs backend tests, eight SQL suites, catalog security
@@ -217,7 +218,10 @@ and rejects skipped test reports. Automated providers are mocked or offline.
 
 Before merge, request Frontend review of response usability, units and retry
 behavior, and AI + Analysis review of numeric/AI contracts and source semantics.
-Shreyav owns combined release checks. Hosted two-user Auth/Storage, browser flows,
-independent-session contention, deployment and explicitly authorized live-provider
-verification are separate checks. Local passing tests do not mark these reviewed
-or completed.
+Shreyav owns combined release checks. The
+[Sprint 3 verification guide](sprint-3-verification.md) records completed local
+and hosted two-user checks through a local API. Browser flows, independent-session
+contention, deployed-host and explicitly authorized live-provider verification
+remain separate checks. Passing tests do not mark team review or release approval
+completed. See the [final handoff](sprint-3-release-handoff.md) for frontend tasks
+and the release checklist.
