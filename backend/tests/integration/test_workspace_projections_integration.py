@@ -13,10 +13,14 @@ from tests.integration.test_bank_projection_pipeline import (
     csv_to_xlsx_bytes,
 )
 from tests.integration.test_persistence_recovery import (
+    ROOT,
+    layout_bytes,
+    statement_upload,
+)
+from tests.integration.test_persistence_recovery import (
     api_database_client as api_database_client,
 )
 from tests.integration.test_persistence_recovery import database as database
-from tests.integration.test_persistence_recovery import layout_bytes, statement_upload
 from tests.integration.test_workspace_dashboard_integration import financial_snapshot
 
 HEADERS = {"Authorization": "Bearer token-a"}
@@ -104,6 +108,17 @@ def test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only(
     missing = client.get(f"/api/workspaces/{uuid4()}/projections", headers=HEADERS)
     assert foreign.status_code == missing.status_code == 404
     assert foreign.json() == missing.json()
+
+    if kind == "csv" and user_type == "personal" and months is None:
+        example = simplejson.loads(
+            (ROOT / "contracts/examples/bank-projections.json").read_bytes(),
+            use_decimal=True,
+        )
+        normalized = first.content.decode().replace(
+            workspace_id, example["workspace_id"]
+        )
+        normalized = normalized.replace(document_id, example["document_id"])
+        assert simplejson.loads(normalized, use_decimal=True) == example
 
 
 @pytest.mark.parametrize(

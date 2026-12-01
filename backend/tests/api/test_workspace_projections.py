@@ -365,3 +365,18 @@ def test_openapi_describes_projection_numbers_auth_and_query():
         s["type"] for s in schemas["CashRunway"]["properties"]["value"]["anyOf"]
     } == {"number", "null"}
     assert schemas["WorkspaceProjectionsResponse"]["additionalProperties"] is False
+
+
+def test_published_projection_example_validates_and_round_trips_exactly():
+    path = (
+        Path(__file__).resolve().parents[3] / "contracts/examples/bank-projections.json"
+    )
+    example = simplejson.loads(path.read_bytes(), use_decimal=True)
+    payload = WorkspaceProjectionsResponse.model_validate(example)
+    assert simplejson.loads(payload.to_wire_json(), use_decimal=True) == example
+    assert payload.runway.value == Decimal("3.00")
+    assert [point.expected_balance for point in payload.points] == [
+        Decimal("6000.00"),
+        Decimal("3000.00"),
+        Decimal("0.00"),
+    ]

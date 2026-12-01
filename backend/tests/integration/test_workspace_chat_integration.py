@@ -17,12 +17,13 @@ from app.ai.providers.groq_provider import GroqProvider
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.security import get_auth_client
-from tests.integration.test_persistence_recovery import database as database
 from tests.integration.test_persistence_recovery import (
+    ROOT,
     layout_bytes,
     local_api_connection,
     statement_upload,
 )
+from tests.integration.test_persistence_recovery import database as database
 from tests.integration.test_settings import SettingsSupabase
 from tests.integration.test_workspace_dashboard_integration import financial_snapshot
 
@@ -428,4 +429,85 @@ def test_saved_summary_and_chat_share_the_same_http_allowance(chat_client):
     assert blocked.status_code == 429
     assert blocked.json()["detail"]["code"] == "rate_limit_exceeded"
     assert 1 <= int(blocked.headers["retry-after"]) <= 60
+    assert len(state.provider_requests) == before
+
+
+def test_saved_workspace_supports_dashboard_chat_and_projections_then_deletion(
+    chat_client,
+):
+    client, server, state = chat_client
+    content = (
+        ROOT
+        / "backend/tests/parsers/fixtures/synthetic_bank_statement_projection_history.csv"
+    ).read_bytes()
+    saved, _ = upload(client, content=content)
+    workspace_id = saved["workspace"]["id"]
+    base = f"/api/workspaces/{workspace_id}"
+    before = financial_snapshot(server, workspace_id)
+    files_before = deepcopy(server.files)
+    call_start = len(server.calls)
+
+    dashboard = client.get(base + "/dashboard", headers=HEADERS)
+    analysis = client.get(base + "/analysis", headers=HEADERS)
+    summary = client.post(base + "/summary", headers=HEADERS, json={})
+    chat = ask(client, workspace_id, "What is my net cash flow?")
+    projections = client.get(base + "/projections?months=6", headers=HEADERS)
+    for result in (dashboard, analysis, summary, chat, projections):
+        assert result.status_code == 200, result.text
+    metrics = {item["key"]: item for item in analysis.json()["metrics"]}
+    assert metrics["net_cash_flow"]["value"] == -9000
+    assert chat.json()["text"] == "Verified amount is INR -9000."
+    assert chat.json()["calculation_ids"] == ["bank.net_cash_flow.v1"]
+    assert chat.json()["source_refs"][0]["document_id"] == saved["document"]["id"]
+    assert projections.json()["points"][-1] == {
+        "month": "2026-09",
+        "expected_balance": -9000,
+    }
+    assert projections.json()["runway"]["value"] == 3
+    calls_before_denial = len(state.provider_requests)
+    for suffix in ("/dashboard", "/projections"):
+        denied = client.get(base + suffix, headers={"Authorization": "Bearer token-b"})
+        assert denied.status_code == 404
+    assert ask(client, workspace_id, token="token-b").status_code == 404
+    assert len(state.provider_requests) == calls_before_denial
+    assert all(
+        not path.startswith("/rest/v1/rpc/") for path in server.calls[call_start:]
+    )
+    assert financial_snapshot(server, workspace_id) == before
+    assert server.files == files_before
+
+    deleted = client.delete(
+        "/api/me/data", headers={**HEADERS, "Idempotency-Key": str(uuid4())}
+    )
+    assert deleted.status_code == 200, deleted.text
+    for suffix in ("/analysis", "/dashboard", "/projections"):
+        result = client.get(base + suffix, headers=HEADERS)
+        assert result.status_code == 404
+        assert result.json()["detail"]["code"] == "workspace_not_found"
+    assert ask(client, workspace_id).status_code == 404
+    assert len(state.provider_requests) == calls_before_denial
+    assert not server.files
+
+
+@pytest.mark.parametrize("failure,status", [(503, 503), ("guard", 502)])
+def test_chat_provider_failure_does_not_disable_saved_projections(
+    chat_client, failure, status
+):
+    client, _, state = chat_client
+    content = (
+        ROOT
+        / "backend/tests/parsers/fixtures/synthetic_bank_statement_projection_history.csv"
+    ).read_bytes()
+    saved, _ = upload(client, content=content)
+    workspace_id = saved["workspace"]["id"]
+    state.failure = failure
+    chat = ask(client, workspace_id)
+    assert chat.status_code == status
+    assert "text" not in chat.json()
+    before = len(state.provider_requests)
+    projections = client.get(
+        f"/api/workspaces/{workspace_id}/projections", headers=HEADERS
+    )
+    assert projections.status_code == 200, projections.text
+    assert projections.json()["points"][0]["expected_balance"] == 6000
     assert len(state.provider_requests) == before
