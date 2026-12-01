@@ -19,7 +19,12 @@ function mockBackendFetch({ workspaces = [] } = {}) {
       return Promise.resolve({
         ok: true,
         status: 200,
-        json: async () => ({ items: workspaces }),
+        json: async () => ({
+          items: workspaces,
+          total: workspaces.length,
+          limit: 50,
+          offset: 0,
+        }),
       });
     }
     return Promise.resolve({
@@ -58,7 +63,7 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
     renderWithAuth("/upload");
 
     expect(
-      screen.getByRole("heading", { name: "Upload a bank statement" }),
+      screen.getByRole("heading", { name: "Upload document" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
       "aria-current",
@@ -113,22 +118,23 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
 
     renderWithAuth("/upload");
 
-    expect(await screen.findByText("HDFC Savings Oct")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "HDFC Savings Oct" }),
+    ).toBeInTheDocument();
 
     await user.selectOptions(
-      screen.getByLabelText("Select your account type"),
+      screen.getByLabelText("Workspace type"),
       "personal",
     );
 
-    const fileInput = screen.getByLabelText("Your bank statement");
+    const fileInput = screen.getByLabelText("Choose file");
     const pdfFile = new File(["%PDF-1.4"], "statement.pdf", {
       type: "application/pdf",
     });
     fireEvent.change(fileInput, { target: { files: [pdfFile] } });
 
-    await user.click(screen.getByRole("button", { name: /Continue/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Unsupported file type. Please choose a CSV or XLSX file.",
+    expect(screen.getAllByRole("alert").at(-1)).toHaveTextContent(
+      "Only CSV and XLSX files are supported.",
     );
   });
 
@@ -156,4 +162,34 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
       screen.queryByRole("alertdialog", { name: "Are you sure?" }),
     ).not.toBeInTheDocument();
   });
+});
+
+it("disables upload before sending any mutation when transport confirmation is unavailable", async () => {
+  const fetchMock = mockBackendFetch();
+  renderWithAuth("/upload");
+  expect(
+    screen.getByRole("button", { name: "Upload document" }),
+  ).toBeDisabled();
+  expect(screen.getByText("Uploads unavailable")).toBeInTheDocument();
+  await userEvent.upload(
+    screen.getByLabelText("Choose file"),
+    new File(["a,b"], "synthetic.csv"),
+  );
+  expect(
+    fetchMock.mock.calls.every(
+      ([, options]) => !options?.method || options.method === "GET",
+    ),
+  ).toBe(true);
+});
+it("never mounts private routes while auth is unavailable", () => {
+  const fetchMock = mockBackendFetch();
+  renderWithAuth("/documents/private-id", {
+    status: "unavailable",
+    user: null,
+  });
+  expect(screen.getByText("Sign-in service unavailable")).toBeInTheDocument();
+  expect(
+    screen.queryByRole("navigation", { name: "Main navigation" }),
+  ).not.toBeInTheDocument();
+  expect(fetchMock).not.toHaveBeenCalled();
 });

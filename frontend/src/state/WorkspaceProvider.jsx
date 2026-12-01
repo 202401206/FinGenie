@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "../hooks/useAuth.js";
+import { useAppAuth } from "../app/authAdapter.js";
 import { WorkspaceContext, useFinancialData } from "./contexts.js";
 import { useOwnedRead } from "./useOwnedRead.js";
 import {
@@ -10,7 +10,7 @@ import {
 
 /** URL workspace IDs override selection and are verified by an authenticated read. */
 export function WorkspaceProvider({ children }) {
-  const auth = useAuth();
+  const auth = useAppAuth();
   const user = auth?.user ?? null;
   const isAuthenticated =
     auth?.status != null

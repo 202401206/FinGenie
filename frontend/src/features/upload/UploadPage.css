@@ -861,3 +861,31 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* Milestone 3 document controls share the existing FinGenie palette. */
+.upload-document-form {
+  max-width: 760px;
+}
+.upload-document-form fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.upload-document-form label {
+  display: grid;
+  gap: 0.5rem;
+}
+.upload-document-form select,
+.upload-document-form input {
+  max-width: 100%;
+  padding: 0.6rem;
+}
+.upload-document-form .drop-zone {
+  border-style: dashed;
+}
+.upload-document-form button[type="submit"] {
+  background: var(--accent);
+  color: var(--surface);
+}

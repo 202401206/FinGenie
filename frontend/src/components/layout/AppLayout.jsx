@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth.js";
+import { useAppAuth } from "../../app/authAdapter.js";
 import Sidebar from "./Sidebar.jsx";
 import { WorkspaceSelector } from "./WorkspaceSelector.jsx";
 import "./AppLayout.css";
@@ -58,7 +58,7 @@ function resolvePageKey(pathname) {
 }
 
 export default function AppLayout({ children }) {
-  const { user } = useAuth();
+  const { user, signOut } = useAppAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const mainRef = useRef(null);
@@ -82,6 +82,7 @@ export default function AppLayout({ children }) {
         open={menuOpen}
         onNavigate={() => setMenuOpen(false)}
         user={user}
+        onLogout={signOut}
       />
 
       <div className="fg-main-area">

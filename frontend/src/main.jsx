@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { AuthProvider } from "./context/AuthContext.jsx";
+import { AppAuthProvider } from "./app/AuthBoundary.jsx";
 import { App } from "./App.jsx";
 import "./index.css";
 
@@ -10,9 +10,9 @@ if (rootEl) {
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
       <BrowserRouter>
-        <AuthProvider>
+        <AppAuthProvider>
           <App />
-        </AuthProvider>
+        </AppAuthProvider>
       </BrowserRouter>
     </React.StrictMode>,
   );

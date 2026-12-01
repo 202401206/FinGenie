@@ -13,7 +13,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest"
+    "test": "vitest",
+    "test:legacy": "node run-tests.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
