@@ -1,4 +1,4 @@
-# Shared frontend integration — milestones 1–4
+# Shared frontend integration — milestones 1–5
 
 Shlok Thakkar owns shell/state/documents/upload/Settings. Existing auth, API,
 transaction, dashboard and assistant implementations remain with their owners.
@@ -19,8 +19,8 @@ show unavailable. Existing unrelated navigation and styling are retained.
 state/index.js exports useWorkspace and useFinancialData. Reads are scoped by user,
 URL workspace ID and financialEpoch. Abort and stale-response guards protect
 account/workspace changes. Same-user token refresh preserves selection. No financial
-payload is persisted in browser storage. usePreferences and deletion orchestration
-are future milestones; deletionPending is currently false. Native Dialog, Button,
+payload is persisted in browser storage. usePreferences now publishes saved currency/theme globally; deletion orchestration
+is a future milestone and deletionPending is currently false. Native Dialog, Button,
 and Notice provide shared controls. Evidence links display metadata as text.
 
 ## Required transport delivery from Shlok Patel
@@ -71,3 +71,32 @@ scope checks ignore stale replies. Discovery remains available without the respo
 metadata extension; recovery is visibly disabled until the extension is delivered.
 Full same-account reauthentication still depends on the auth owner's verified
 session/recovery flow. No new token transport or browser persistence is introduced.
+
+## Account operations and saved preferences
+
+Settings delegates updateProfile({fullName}), updateEmail({email}),
+updatePassword({password}) and signOut() to useAppAuth's owner operations. They must
+reject or return {error} on failure and refresh shared user state after success.
+An email result is pending unless confirmationRequired:false and user.email matches
+the requested email. Settings never calls the auth SDK directly. Missing methods
+are visibly unavailable. The current provider lacks the three update methods;
+its existing sign-out error-verification limitations remain an owner dependency.
+
+usePreferences exports preferences/status/error/saving/savePreferences/
+refreshPreferences. GET /me/preferences validates the supported currency and
+light/dark theme. No preference defaults are fabricated during an outage. The
+neutral light theme is the shell fallback while account preferences are unknown.
+PATCH sends changed fields only and requires HTTP 200 with validated saved values.
+No optimistic values are published. Saving is locked against duplicate writes.
+Explicit server refresh replaces saved overrides and clears earlier save errors.
+
+PreferencesProvider remains outside the financial-epoch reset subtree. Its
+account-keyed state discards old reads/saves and clears theme on logout/unmount.
+Root data-theme applies the saved theme across the shell, shared panels and Settings.
+Default currency never converts or relabels source amounts. No financial or account
+payload is persisted by these components. Preference mutations await the same
+apiRequestWithResponse extension as uploads/recovery.
+
+The previous direct deletion controls are unavailable in this integration: the
+handoff's confirmed, resumable deletion orchestration follows next. Existing stored
+operation keys are not removed and no deletion request is sent by these settings.

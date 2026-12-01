@@ -148,8 +148,7 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
     );
   });
 
-  it("renders SettingsPage account fields, saved preferences, and delete confirmation", async () => {
-    const user = userEvent.setup();
+  it("renders account controls and confirmed preferences with unavailable mutations", async () => {
     mockBackendFetch();
 
     renderWithAuth("/settings");
@@ -162,15 +161,14 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
     const currencySelect = await screen.findByLabelText("Default currency");
     expect(currencySelect).toHaveValue("INR");
 
-    await user.click(screen.getByRole("button", { name: "Delete all data" }));
+    expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
     expect(
-      screen.getByRole("alertdialog", { name: "Are you sure?" }),
+      screen.getByRole("button", { name: "Request email change" }),
+    ).toBeDisabled();
+    expect(currencySelect).toBeDisabled();
+    expect(
+      screen.getByText(/Financial data deletion is unavailable/),
     ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      screen.queryByRole("alertdialog", { name: "Are you sure?" }),
-    ).not.toBeInTheDocument();
   });
 });
 

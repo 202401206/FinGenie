@@ -1,1 +1,1 @@
-export { useFinancialData, useWorkspace } from "./contexts.js";
+export { useFinancialData, useWorkspace, usePreferences } from "./contexts.js";

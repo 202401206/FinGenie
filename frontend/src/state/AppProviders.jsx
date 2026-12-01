@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { FinancialContext } from "./contexts.js";
+import { PreferencesProvider } from "./PreferencesProvider.jsx";
 import { WorkspaceProvider } from "./WorkspaceProvider.jsx";
 
 export function AppProviders({ children }) {
@@ -17,7 +18,9 @@ export function AppProviders({ children }) {
         invalidateFinancialData,
       }}
     >
-      <WorkspaceProvider key={financialEpoch}>{children}</WorkspaceProvider>
+      <PreferencesProvider>
+        <WorkspaceProvider key={financialEpoch}>{children}</WorkspaceProvider>
+      </PreferencesProvider>
     </FinancialContext.Provider>
   );
 }
