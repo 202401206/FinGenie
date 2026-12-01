@@ -5,9 +5,19 @@ import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "./context/AuthContext.jsx";
 import { App } from "./App.jsx";
 
-function mockBackendFetch({ workspaces = [] } = {}) {
+function mockBackendFetch({ workspaces = [], attempts = [] } = {}) {
   return vi.spyOn(globalThis, "fetch").mockImplementation((url) => {
     const target = String(url);
+    if (target.includes("/upload-attempts")) {
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () =>
+          target.includes("?")
+            ? { items: attempts, total: attempts.length, limit: 50, offset: 0 }
+            : attempts[0],
+      });
+    }
     if (target.includes("/me/preferences")) {
       return Promise.resolve({
         ok: true,
@@ -192,4 +202,31 @@ it("never mounts private routes while auth is unavailable", () => {
     screen.queryByRole("navigation", { name: "Main navigation" }),
   ).not.toBeInTheDocument();
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("allows discovery while keeping recovery disabled without the confirmed-response transport", async () => {
+  const fetchMock = mockBackendFetch({
+    attempts: [{ attempt_id: "original", status: "pending", receipt: null }],
+  });
+  renderWithAuth("/upload");
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: "Find recent attempts" }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: /original · pending/ }),
+  );
+  expect(
+    await screen.findByRole("button", { name: "Recover this attempt" }),
+  ).toBeDisabled();
+  expect(
+    screen.getByText(
+      /recovery awaits the authenticated response-confirmation update/,
+    ),
+  ).toBeInTheDocument();
+  expect(
+    fetchMock.mock.calls.every(
+      ([, options]) => !options?.method || options.method === "GET",
+    ),
+  ).toBe(true);
 });

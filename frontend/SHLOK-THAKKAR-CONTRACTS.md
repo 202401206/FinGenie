@@ -1,4 +1,4 @@
-# Shared frontend integration — milestones 1–3
+# Shared frontend integration — milestones 1–4
 
 Shlok Thakkar owns shell/state/documents/upload/Settings. Existing auth, API,
 transaction, dashboard and assistant implementations remain with their owners.
@@ -41,7 +41,33 @@ compatible for other consumers.
 Until the confirmed-response export exists, uploads are visibly disabled and no
 file is sent. Test doubles exercise the proposed contract; they do not establish
 live integration. Unexpected success status, network failures and 5xx outcomes
-prevent resubmission on the current page. Recovery discovery follows in milestone 4.
+prevent resubmission on the current page. Recovery discovery and explicit original-attempt recovery are available from the upload page.
 A full page reload does not persist that lock: check the document library before
 starting another upload. A 429 uses Retry-After seconds where preserved and a
 60-second fallback otherwise. Attempt IDs are shown when available.
+
+## Interrupted upload discovery and recovery
+
+RecoveryPanel uses authenticated GET /upload-attempts?limit=50&offset=... only after
+an explicit discovery click. A known attempt ID from an upload error triggers an
+on-demand GET /upload-attempts/{id}. Selecting a listed attempt fetches its details;
+it never fetches every detail or automatically starts recovery.
+
+Only pending attempts offer recovery. POST /upload-attempts/{id}/recover sends
+empty JSON {} and requires HTTP 200 with the same attempt_id and a terminal
+completed/cleaned state. Completed requires parsed status and original workspace
+and document IDs. When summary IDs are present, receipts must match them. Cleaned
+means no import; needs_review does not offer a forced retry or cleanup.
+
+401 prompts same-account reauthentication; 404 gives a private unavailable message;
+409/state_conflict requires review. These errors require an explicit detail refresh
+before another recovery action. Pending 503 reconciliation_required/cleanup_required
+errors allow deliberate same-ID recovery later. Nothing automatically retries or
+reuploads a file. A lost recovery reply can be inspected via Refresh attempt details.
+
+Attempt selection, receipts and errors remain in memory, reset on account or
+financial-epoch changes, and survive same-user session updates. Cancellation plus
+scope checks ignore stale replies. Discovery remains available without the response
+metadata extension; recovery is visibly disabled until the extension is delivered.
+Full same-account reauthentication still depends on the auth owner's verified
+session/recovery flow. No new token transport or browser persistence is introduced.

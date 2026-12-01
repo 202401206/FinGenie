@@ -1,3 +1,4 @@
+import RecoveryPanel from "./RecoveryPanel.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./UploadPage.css";
@@ -249,6 +250,10 @@ export default function UploadPage() {
           </p>
         </Notice>
       )}
+      <RecoveryPanel
+        key={`${user?.id}:${financialEpoch}`}
+        knownAttemptId={error?.attemptId}
+      />
     </>
   );
 }
