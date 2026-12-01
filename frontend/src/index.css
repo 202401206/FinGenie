@@ -64,6 +64,67 @@ select {
   top: 1rem;
 }
 
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  padding: 1.5rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.panel a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.panel button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.65rem 1rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.panel button:disabled,
+.actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+
+.actions button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.actions a {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.workspace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

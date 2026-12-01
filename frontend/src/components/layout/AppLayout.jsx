@@ -2,40 +2,57 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth.js";
 import Sidebar from "./Sidebar.jsx";
+import { WorkspaceSelector } from "./WorkspaceSelector.jsx";
 import "./AppLayout.css";
 
 const PAGE_INFO = {
   home: {
-    title: 'Upload Bank Statement',
-    subtitle: 'Upload your bank statement (CSV or XLSX) to parse records and generate financial insights'
+    title: "Upload Bank Statement",
+    subtitle:
+      "Upload your bank statement (CSV or XLSX) to parse records and generate financial insights",
+  },
+  documents: {
+    title: "Documents",
+    subtitle:
+      "Browse your financial workspaces and inspect uploaded document metadata",
   },
   transactions: {
-    title: 'Transaction History & Ledger',
-    subtitle: 'High-density verifiable ledger with multi-parameter filtering and row provenance'
+    title: "Transaction History & Ledger",
+    subtitle:
+      "High-density verifiable ledger with multi-parameter filtering and row provenance",
   },
   dashboard: {
-    title: 'Financial Dashboard',
-    subtitle: 'Visual overview of your financial health, cash flows, and performance'
+    title: "Financial Dashboard",
+    subtitle:
+      "Visual overview of your financial health, cash flows, and performance",
   },
   assistant: {
-    title: 'AI Financial Assistant',
-    subtitle: 'Conversational assistant with deterministic financial tools and number verification'
+    title: "AI Financial Assistant",
+    subtitle:
+      "Conversational assistant with deterministic financial tools and number verification",
   },
-  'chat-history': {
-    title: 'Audit & Chat History',
-    subtitle: 'Review historical questions, tool executions, and data provenance traces'
+  "chat-history": {
+    title: "Audit & Chat History",
+    subtitle:
+      "Review historical questions, tool executions, and data provenance traces",
   },
   settings: {
-    title: 'Settings',
-    subtitle: 'Account preferences, format conventions, and workspace configuration'
-  }
+    title: "Settings",
+    subtitle:
+      "Account preferences, format conventions, and workspace configuration",
+  },
 };
 
 function resolvePageKey(pathname) {
+  if (pathname.startsWith("/documents")) return "documents";
   if (pathname.startsWith("/settings")) return "settings";
-  if (pathname.startsWith("/dashboard")) return "dashboard";
+  if (pathname.startsWith("/dashboard") || pathname.endsWith("/dashboard")) {
+    return "dashboard";
+  }
   if (pathname.startsWith("/transactions")) return "transactions";
-  if (pathname.startsWith("/assistant")) return "assistant";
+  if (pathname.startsWith("/assistant") || pathname.endsWith("/chat")) {
+    return "assistant";
+  }
   if (pathname.startsWith("/chat-history")) return "chat-history";
   return "home";
 }
@@ -75,6 +92,7 @@ export default function AppLayout({ children }) {
           </div>
 
           <div className="fg-topbar-actions">
+            <WorkspaceSelector />
             {user?.email && (
               <span className="fg-account-label">{user.email}</span>
             )}
@@ -97,5 +115,3 @@ export default function AppLayout({ children }) {
     </div>
   );
 }
-
-export default AppLayout;

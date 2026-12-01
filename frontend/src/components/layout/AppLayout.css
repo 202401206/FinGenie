@@ -26,8 +26,27 @@
 .fg-topbar-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-left: auto;
+}
+
+.fg-workspace-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #52685c;
+  font-size: 12px;
+}
+
+.fg-workspace-selector select {
+  max-width: 220px;
+  padding: 5px 10px;
+  border: 1px solid #d5e0d9;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #18352f;
+  font-size: 12px;
 }
 
 .fg-account-label {
