@@ -5,13 +5,27 @@ import AppLayout from "./components/layout/AppLayout.jsx";
 
 function PlaceholderPage({ title, description }) {
   return (
-    <section className="fg-placeholder-page">
-      <span className="fg-step-label">COMING SOON</span>
-      <h2>{title}</h2>
-      <p>{description}</p>
-      <p className="fg-placeholder-note">
-        This section will be connected when its development is completed.
+    <section className="fg-placeholder-page" style={{ padding: '64px 24px', textAlign: 'center' }}>
+      <span style={{
+        display: 'inline-block',
+        fontSize: '11px',
+        fontWeight: 700,
+        color: '#1D8A60',
+        background: '#E7F3EB',
+        padding: '4px 10px',
+        borderRadius: '20px',
+        marginBottom: '12px',
+        letterSpacing: '0.8px'
+      }}>
+        SPRINT 2 ROADMAP
+      </span>
+      <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '8px 0', color: '#18352F' }}>{title}</h2>
+      <p style={{ color: '#66776D', fontSize: '14px', maxWidth: '480px', margin: '0 auto 16px auto', lineHeight: 1.5 }}>
+        {description}
       </p>
+      <div style={{ fontSize: '12px', color: '#88998E' }}>
+        This module is scheduled for Sprint 2 per team specification.
+      </div>
     </section>
   );
 }
@@ -65,6 +79,4 @@ function App() {
   );
 }
 
-// Support both named and default imports.
-export { App };
 export default App;

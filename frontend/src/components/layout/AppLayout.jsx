@@ -6,29 +6,29 @@ import "./AppLayout.css";
 
 const PAGE_INFO = {
   home: {
-    title: "Home",
-    subtitle: "Your financial workspace",
-  },
-  dashboard: {
-    title: "Financial Dashboard",
-    subtitle: "Understand your financial performance",
+    title: 'Upload Bank Statement',
+    subtitle: 'Upload your bank statement (CSV or XLSX) to parse records and generate financial insights'
   },
   transactions: {
-    title: "Transactions",
-    subtitle: "View and manage your transactions",
+    title: 'Transaction History & Ledger',
+    subtitle: 'High-density verifiable ledger with multi-parameter filtering and row provenance'
+  },
+  dashboard: {
+    title: 'Financial Dashboard',
+    subtitle: 'Visual overview of your financial health, cash flows, and performance'
   },
   assistant: {
-    title: "AI Assistant",
-    subtitle: "Get insights into your finances",
+    title: 'AI Financial Assistant',
+    subtitle: 'Conversational assistant with deterministic financial tools and number verification'
   },
-  "chat-history": {
-    title: "Chat History",
-    subtitle: "View your previous conversations",
+  'chat-history': {
+    title: 'Audit & Chat History',
+    subtitle: 'Review historical questions, tool executions, and data provenance traces'
   },
   settings: {
-    title: "Settings",
-    subtitle: "Account and application preferences",
-  },
+    title: 'Settings',
+    subtitle: 'Account preferences, format conventions, and workspace configuration'
+  }
 };
 
 function resolvePageKey(pathname) {
@@ -97,3 +97,5 @@ export default function AppLayout({ children }) {
     </div>
   );
 }
+
+export default AppLayout;
