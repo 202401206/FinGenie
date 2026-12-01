@@ -1,7 +1,7 @@
 """Combined workspace flows using real parsers, repositories and local SQL/RLS.
 
 Auth and Storage use the existing synthetic transport; AI is explicitly offline.
-Projection coverage belongs in final integration once its real dependency lands.
+Includes the merged projection route and its original saved-document evidence.
 """
 
 from copy import deepcopy
@@ -15,6 +15,10 @@ from fastapi.testclient import TestClient
 
 from app.core.security import get_auth_client
 from app.main import app
+from tests.integration.test_bank_projection_pipeline import (
+    PROJECTION_CSV_PATH,
+    csv_to_xlsx_bytes,
+)
 from tests.integration.test_persistence_recovery import database as database
 from tests.integration.test_persistence_recovery import (
     layout_bytes,
@@ -66,6 +70,7 @@ def workspace_views(client, workspace_id, headers=OWNER_HEADERS):
             ("transactions", "/transactions"),
             ("analysis", "/analysis"),
             ("dashboard", "/dashboard"),
+            ("projections", "/projections"),
         )
     }
     responses["summary"] = client.post(f"{url}/summary", headers=headers, json={})
@@ -140,6 +145,13 @@ def test_uploaded_workspace_has_consistent_views_and_source_currency(
         expected = Decimal(7_000_000 if layout == "a" else 400_000_000)
         assert metrics["working_capital"]["value"] == expected
         metric_key = "working_capital"
+
+    assert views["projections"].status_code == 409
+    assert views["projections"].json()["detail"]["code"] == (
+        "insufficient_history"
+        if document_type == "bank_statement"
+        else "unsupported_document_type"
+    )
 
     currency = analysis["currency"]
     assert currency == dashboard["metadata"]["currency"]
@@ -262,7 +274,7 @@ def test_pending_cleanup_cannot_be_read_as_a_completed_workspace(
     before = financial_snapshot(server, workspace_id)
     sources = deepcopy(server.files)
     views = workspace_views(client, workspace_id)
-    for name in ("analysis", "dashboard", "summary", "chat"):
+    for name in ("analysis", "dashboard", "projections", "summary", "chat"):
         assert views[name].status_code == 409, views[name].text
         assert views[name].json()["detail"]["code"] == "document_not_ready"
     assert not provider_calls
@@ -309,3 +321,69 @@ def test_incomplete_metadata_keeps_the_dashboard_but_blocks_both_ai_actions(
         assert views[name].json()["detail"]["code"] == "analysis_not_ready"
     assert not provider_calls
     assert financial_snapshot(server, workspace_id) == before
+
+
+@pytest.mark.parametrize("kind", ["csv", "xlsx"])
+def test_projection_workflow_survives_preferences_then_revokes_deleted_ids(
+    workflow_client, kind
+):
+    client, server, provider_calls = workflow_client
+    content = PROJECTION_CSV_PATH.read_bytes()
+    if kind == "xlsx":
+        content = csv_to_xlsx_bytes(content)
+    uploaded = statement_upload(client, content, kind=kind)
+    assert uploaded.status_code == 201, uploaded.text
+    workspace_id = uploaded.json()["workspace"]["id"]
+    document_id = uploaded.json()["document"]["id"]
+    before = financial_snapshot(server, workspace_id)
+    sources = deepcopy(server.files)
+    views = workspace_views(client, workspace_id)
+    projections = decoded(views["projections"])
+    assert [point["expected_balance"] for point in projections["points"]] == [
+        Decimal("6000.00"),
+        Decimal("3000.00"),
+        Decimal("0.00"),
+    ]
+    assert projections["runway"]["value"] == Decimal("3.00")
+    assert projections["document_id"] == document_id
+    assert projections["currency"] == decoded(views["analysis"])["currency"] == "INR"
+    dashboard = decoded(views["dashboard"])
+    net = next(
+        item
+        for item in dashboard["analysis"]["metrics"]
+        if item["key"] == "net_cash_flow"
+    )
+    assert net["value"] == Decimal("-9000")
+    assert "INR -9000" in decoded(views["chat"])["text"]
+    assert "INR -9000" in decoded(views["summary"])["text"]
+    assert all(ref["document_id"] == document_id for ref in projections["source_refs"])
+    assert projections["source_refs"][0]["sheet_name"] == (
+        "Synthetic account" if kind == "xlsx" else None
+    )
+
+    changed = client.patch(
+        "/api/me/preferences", headers=OWNER_HEADERS, json={"default_currency": "EUR"}
+    )
+    assert changed.status_code == 200, changed.text
+    repeated = workspace_views(client, workspace_id)
+    assert all(
+        repeated[key].content == response.content for key, response in views.items()
+    )
+    assert financial_snapshot(server, workspace_id) == before
+    assert server.files == sources
+
+    provider_count = len(provider_calls)
+    foreign = workspace_views(client, workspace_id, OTHER_HEADERS)
+    missing = workspace_views(client, uuid4(), OTHER_HEADERS)
+    assert_not_found(foreign)
+    assert_not_found(missing)
+    assert all(foreign[key].json() == missing[key].json() for key in foreign)
+    assert len(provider_calls) == provider_count
+
+    removed = client.delete(
+        "/api/me/data", headers=OWNER_HEADERS | {"Idempotency-Key": str(uuid4())}
+    )
+    assert removed.status_code == 200, removed.text
+    assert_not_found(workspace_views(client, workspace_id))
+    assert len(provider_calls) == provider_count
+    assert not server.files

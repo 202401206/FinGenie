@@ -88,8 +88,8 @@ jobs:
           python backend/scripts/check_test_results.py
           test-results/backend.xml test-results/sprint-2-acceptance.xml
 
-      - name: Verify mounted Sprint 2 API prerequisites
-        run: python backend/scripts/verify_sprint2.py --readiness-only
+      - name: Verify mounted Sprint 3 API prerequisites
+        run: python backend/scripts/verify_sprint3.py --readiness-only
 
       - name: Save test reports
         if: always()
