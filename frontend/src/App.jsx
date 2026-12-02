@@ -9,9 +9,13 @@ import SettingsPage from "./features/settings/SettingsPage.jsx";
 import AISummaryPage, {
   FinancialSummary,
 } from "./features/summary/AISummaryPage.jsx";
-import { useFinancialSummary } from "./features/summary/useFinancialSummary.js";
+import {
+  useDemoSummary,
+  useFinancialSummary,
+} from "./features/summary/useFinancialSummary.js";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
+import demoDashboardAnalysis from "./mocks/dashboard/bankAnalysisValid.json" with { type: "json" };
 import {
   getWorkspaceDetail,
   getWorkspaceTransactions,
@@ -124,7 +128,8 @@ export function App() {
   const { session, user, loading, signOut } = useAuth();
   const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
   const [activePage, setActivePage] = useState("home");
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [demoRequested, setDemoRequested] = useState(false);
+  const isDemoMode = demoRequested && !session && !user;
 
   // The drawer binds to the workspace it was opened from.
   // Clearing ledger also closes the drawer.
@@ -155,7 +160,7 @@ export function App() {
 
   useEffect(() => {
     clearWorkspace();
-    setIsDemoMode(false);
+    setDemoRequested(false);
   }, [currentUserId, clearWorkspace]);
 
   const handleDeletionState = useCallback((userId, state) => {
@@ -200,6 +205,7 @@ export function App() {
     ready: !isDemoMode && !deletionState && docContext.metadata?.status === "parsed",
     visible: activePage === "summary" || activePage === "dashboard",
   });
+  const demoSummary = useDemoSummary(isDemoMode);
 
   // ── Core ledger loader ───────────────────────────────────────────────────────
   const loadWorkspaceLedger = useCallback(
@@ -432,7 +438,7 @@ export function App() {
   // ── Logout ──────────────────────────────────────────────────────────────────
   const handleLogout = async () => {
     clearWorkspace();
-    setIsDemoMode(false);
+    setDemoRequested(false);
     await signOut();
   };
 
@@ -468,7 +474,7 @@ export function App() {
     return (
       <LoginPage
         onLoginSuccess={() => setAuthView("login")}
-        onEnableDemoMode={() => setIsDemoMode(true)}
+          onEnableDemoMode={() => setDemoRequested(true)}
         onNavigateSignUp={() => setAuthView("signup")}
       />
     );
@@ -476,22 +482,29 @@ export function App() {
 
   // ── Demo data (isolated from real workspace data) ───────────────────────────
   const demoDocMeta = {
-    original_filename: "HDFC_Statement_Oct2026.csv",
+    original_filename: "Sample_HDFC_Statement_Oct2026.csv",
     currency: "INR",
     status: "parsed",
     document_type: "bank_statement",
   };
   const demoList = adaptTransactionList(DEMO_TRANSACTIONS, demoDocMeta);
-  const summaryProps = {
-    workspaceId: docContext.workspaceId,
-    documentMetadata: docContext.metadata,
-    workspaceLoading: docContext.loading,
-    workspaceError: docContext.error,
-    deletionPending: Boolean(deletionState),
-    onNavigate: handleNavigate,
-    onRetryWorkspace: handleRetry,
-    summary,
-  };
+  const summaryProps = isDemoMode
+    ? {
+        isDemoMode: true,
+        documentMetadata: demoDocMeta,
+        onNavigate: handleNavigate,
+        summary: demoSummary,
+      }
+    : {
+        workspaceId: docContext.workspaceId,
+        documentMetadata: docContext.metadata,
+        workspaceLoading: docContext.loading,
+        workspaceError: docContext.error,
+        deletionPending: Boolean(deletionState),
+        onNavigate: handleNavigate,
+        onRetryWorkspace: handleRetry,
+        summary,
+      };
 
   // ── Page renderer ───────────────────────────────────────────────────────────
   function renderPageContent() {
@@ -626,7 +639,9 @@ export function App() {
       case "dashboard":
         return (
           <DashboardPage
-            workspaceId={isDemoMode ? "demo-workspace" : docContext.workspaceId}
+            isDemoMode={isDemoMode}
+            workspaceId={isDemoMode ? null : docContext.workspaceId}
+            analysis={isDemoMode ? demoDashboardAnalysis : null}
             documentMetadata={
               isDemoMode ? demoDocMeta : docContext.metadata
             }
@@ -640,8 +655,8 @@ export function App() {
             transactionError={isDemoMode ? null : ledger.error}
             transactionLoading={!isDemoMode && ledger.loading}
             deletionPending={Boolean(deletionState)}
-            SummaryComponent={isDemoMode ? null : FinancialSummary}
-            summaryProps={isDemoMode ? null : summaryProps}
+            SummaryComponent={FinancialSummary}
+            summaryProps={summaryProps}
             onPageChange={handlePageChange}
             onRetry={handleRetry}
             onNavigate={handleNavigate}
@@ -653,8 +668,6 @@ export function App() {
           <AISummaryPage
             key={isDemoMode ? "demo" : `${currentUserId ?? "anonymous"}:${docContext.workspaceId ?? "none"}:${docContext.metadata?.id ?? "none"}`}
             {...summaryProps}
-            isDemoMode={isDemoMode}
-            documentMetadata={isDemoMode ? demoDocMeta : docContext.metadata}
           />
         );
 

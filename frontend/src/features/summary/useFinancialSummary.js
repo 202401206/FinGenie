@@ -1,10 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   createSummarySession,
   getReportAnalysis,
   getSummaryBlockedReason,
   summaryErrorState,
 } from "./summaryService.js";
+import { DEMO_ANALYSIS, DEMO_SUMMARY } from "./summaryMock.js";
 
 const EMPTY_ANALYSIS = { data: null, error: null, loading: false };
 const EMPTY_SUMMARY = {
@@ -13,6 +14,54 @@ const EMPTY_SUMMARY = {
   error: null,
   generatedAt: null,
 };
+
+export function useDemoSummary(enabled) {
+  const [state, setState] = useState(EMPTY_SUMMARY);
+  const [scenario, setScenario] = useState("success");
+  const timer = useRef(null);
+
+  useEffect(() => {
+    if (!enabled) {
+      setState(EMPTY_SUMMARY);
+      setScenario("success");
+    }
+    return () => {
+      clearTimeout(timer.current);
+      timer.current = null;
+    };
+  }, [enabled]);
+
+  function generate() {
+    if (!enabled || timer.current !== null) return;
+    setState({ ...EMPTY_SUMMARY, status: "loading" });
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      if (scenario === "error") {
+        setState({
+          ...EMPTY_SUMMARY,
+          status: "error",
+          error: {
+            message:
+              "The simulated summary request failed. Try again to generate the sample report.",
+            retryable: true,
+          },
+        });
+        setScenario("success");
+      } else {
+        setState({
+          ...EMPTY_SUMMARY,
+          status: "success",
+          report: DEMO_SUMMARY,
+          generatedAt: Date.now(),
+        });
+      }
+    }, 700);
+  }
+
+  return enabled
+    ? { ...state, generate, analysis: { data: DEMO_ANALYSIS }, scenario, setScenario }
+    : null;
+}
 
 export function useFinancialSummary({
   userId,

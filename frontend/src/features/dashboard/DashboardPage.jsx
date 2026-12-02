@@ -17,9 +17,10 @@ import "./DashboardPage.css";
 /**
  * Person 3: DashboardPage
  * Default export required by Person 1 router at /workspaces/:workspaceId/dashboard
- * Strictly renders real workspace analysis and statement data without synthetic fixture fallbacks.
+ * Demo analysis is injected explicitly. Saved workspaces load their own analysis.
  */
 export function DashboardPage({
+  isDemoMode = false,
   workspaceId = null,
   analysis = null,
   documentMetadata = null,
@@ -48,7 +49,7 @@ export function DashboardPage({
   const hookResult = useDashboardAnalysis(workspaceId, {
     userId,
     financialEpoch,
-    skip: Boolean(analysis) || !workspaceId || deletionPending,
+    skip: isDemoMode || Boolean(analysis) || !workspaceId || deletionPending,
   });
 
   // Evidence query handling: read ?documentId=...&sourceRow=...
@@ -95,7 +96,7 @@ export function DashboardPage({
   const activeLoading =
     loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
   const activeError = error || (!analysis && hookResult.error);
-  const handleRetryAction = onRetry || hookResult.reload;
+  const handleRetryAction = error && onRetry ? onRetry : hookResult.reload;
 
   if (deletionPending) {
     return (
@@ -131,7 +132,7 @@ export function DashboardPage({
   const activeAnalysis = analysis || hookResult.analysis;
 
   // 4. Empty State: No workspace selected, or no analysis and no document metadata
-  if (!workspaceId || (!activeAnalysis && !documentMetadata)) {
+  if ((!isDemoMode && !workspaceId) || (!activeAnalysis && !documentMetadata)) {
     return (
       <main className="fg-dashboard-page">
         <DashboardEmptyState
@@ -179,6 +180,12 @@ export function DashboardPage({
               : "Financial Statement Dashboard"}
           </h1>
           <div className="fg-dashboard-page-meta">
+            {isDemoMode && (
+              <>
+                <strong>Demo · Sample data</strong>
+                <span>•</span>
+              </>
+            )}
             {filename && (
               <>
                 <span>
@@ -228,7 +235,9 @@ export function DashboardPage({
       )}
 
       {/* Reliability & Verification Warnings Banner */}
-      <ReliabilityBanner reliability={reliability} warnings={warnings} />
+      {!isDemoMode && (
+        <ReliabilityBanner reliability={reliability} warnings={warnings} />
+      )}
 
       {/* Variant View: Bank vs Balance Sheet */}
       {isBalanceSheet ? (

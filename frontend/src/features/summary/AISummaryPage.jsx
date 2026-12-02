@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { formatCurrency, formatDate } from "../../utils/formatters.js";
-import { DEMO_ANALYSIS, DEMO_SUMMARY } from "./summaryMock.js";
 import "./AISummaryPage.css";
 
 const BANK_METRICS = {
@@ -523,64 +522,27 @@ export function FinancialSummary({
   );
 }
 
-function DemoReport(props) {
-  const [state, setState] = useState({ status: "idle" });
-  const [scenario, setScenario] = useState("success");
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  function generate() {
-    clearTimeout(timer.current);
-    setState({ status: "loading" });
-    timer.current = setTimeout(() => {
-      if (scenario === "error") {
-        setState({
-          status: "error",
-          error: {
-            message:
-              "The simulated summary request failed. Try again to generate the sample report.",
-            retryable: true,
-          },
-        });
-        setScenario("success");
-      } else {
-        setState({
-          status: "success",
-          report: DEMO_SUMMARY,
-          generatedAt: Date.now(),
-        });
-      }
-    }, 700);
-  }
-
+export default function AISummaryPage(props) {
+  const { isDemoMode, summary } = props;
   return (
     <>
-      <FinancialSummary
-        {...props}
-        summary={{ ...state, generate, analysis: { data: DEMO_ANALYSIS } }}
-      />
-      <details className="fg-report-demo-controls">
-        <summary>Demo controls</summary>
-        <label>
-          Next generation
-          <select
-            value={scenario}
-            disabled={state.status === "loading"}
-            onChange={(event) => setScenario(event.target.value)}
-          >
-            <option value="success">Success</option>
-            <option value="error">Simulated error</option>
-          </select>
-        </label>
-      </details>
+      <FinancialSummary {...props} />
+      {isDemoMode && (
+        <details className="fg-report-demo-controls">
+          <summary>Demo controls</summary>
+          <label>
+            Next generation
+            <select
+              value={summary.scenario}
+              disabled={summary.status === "loading"}
+              onChange={(event) => summary.setScenario(event.target.value)}
+            >
+              <option value="success">Success</option>
+              <option value="error">Simulated error</option>
+            </select>
+          </label>
+        </details>
+      )}
     </>
-  );
-}
-
-export default function AISummaryPage(props) {
-  return props.isDemoMode ? (
-    <DemoReport {...props} />
-  ) : (
-    <FinancialSummary {...props} />
   );
 }

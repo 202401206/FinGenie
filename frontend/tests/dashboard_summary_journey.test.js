@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DashboardPage } from "../src/features/dashboard/DashboardPage.jsx";
-import { FinancialSummary } from "../src/features/summary/AISummaryPage.jsx";
+import AISummaryPage, { FinancialSummary } from "../src/features/summary/AISummaryPage.jsx";
+import { DEMO_ANALYSIS, DEMO_SUMMARY } from "../src/features/summary/summaryMock.js";
+import demoDashboardAnalysis from "../src/mocks/dashboard/bankAnalysisValid.json" with { type: "json" };
 import {
   createSummarySession,
   getReportAnalysis,
@@ -33,6 +35,34 @@ const report = {
   ],
   disclaimer: "This is not financial advice.",
 };
+
+test("the demo dashboard renders fixture KPIs and the shared sample report without a workspace ID", () => {
+  const summaryProps = {
+    isDemoMode: true,
+    summary: {
+      status: "success",
+      report: DEMO_SUMMARY,
+      analysis: { data: DEMO_ANALYSIS },
+    },
+  };
+  const dashboard = renderToStaticMarkup(
+    React.createElement(DashboardPage, {
+      isDemoMode: true,
+      analysis: demoDashboardAnalysis,
+      SummaryComponent: FinancialSummary,
+      summaryProps,
+    }),
+  );
+  const summary = renderToStaticMarkup(
+    React.createElement(AISummaryPage, summaryProps),
+  );
+  assert.match(dashboard, /Bank Statement Financial Metrics/);
+  assert.doesNotMatch(dashboard, /Verified Analysis|No Document Loaded/);
+  for (const surface of [dashboard, summary]) {
+    assert.match(surface, /Demo · Sample data/);
+    assert.ok(surface.includes(DEMO_SUMMARY.text));
+  }
+});
 
 function deferred() {
   let resolve;
