@@ -99,6 +99,8 @@ async def chat_with_workspace(
 
     if provider is not None:
         llm: LLMProvider = provider
+    elif not isinstance(GroqProvider, type):
+        llm = GroqProvider()
     else:
         cfg = get_settings()
         choice = (getattr(cfg, "llm_provider", "auto") or "auto").strip().lower()

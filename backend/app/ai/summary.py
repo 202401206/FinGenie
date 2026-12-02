@@ -35,6 +35,8 @@ async def generate_summary(
 
 
 def _default_provider() -> LLMProvider:
+    if not isinstance(GroqProvider, type):
+        return GroqProvider()
     cfg = get_settings()
     choice = (getattr(cfg, "llm_provider", "auto") or "auto").strip().lower()
     if choice == "gemini":

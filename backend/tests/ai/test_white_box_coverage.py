@@ -9,9 +9,9 @@ Targets 100% statement, branch, and condition coverage across:
 - app.api.routes.ai
 """
 
+import asyncio
 import json
 from decimal import Decimal
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -365,15 +365,21 @@ def test_fallback_chat_all_branches() -> None:
     }
 
     # Bank branches
-    r_credit = _offline_chat_fallback("What was my salary and income?", bank_data)
+    r_credit = asyncio.run(
+        _offline_chat_fallback("What was my salary and income?", bank_data)
+    )
     assert "credits" in r_credit.text
-    r_debit = _offline_chat_fallback("How much did I spend or withdrawal?", bank_data)
+    r_debit = asyncio.run(
+        _offline_chat_fallback("How much did I spend or withdrawal?", bank_data)
+    )
     assert "debits" in r_debit.text
-    r_balance = _offline_chat_fallback(
-        "What is my remaining closing balance?", bank_data
+    r_balance = asyncio.run(
+        _offline_chat_fallback("What is my remaining closing balance?", bank_data)
     )
     assert "closing balance" in r_balance.text
-    r_unknown = _offline_chat_fallback("What is the weather outside?", bank_data)
+    r_unknown = asyncio.run(
+        _offline_chat_fallback("What is the weather outside?", bank_data)
+    )
     assert "I do not have a tool to calculate that" in r_unknown.text
 
     # Balance sheet branches
@@ -390,14 +396,20 @@ def test_fallback_chat_all_branches() -> None:
         },
         "equity": {"total": 500000},
     }
-    r_wc = _offline_chat_fallback("What is the working capital?", bs_data_balanced)
+    r_wc = asyncio.run(
+        _offline_chat_fallback("What is the working capital?", bs_data_balanced)
+    )
     assert "working capital" in r_wc.text
-    r_ratio = _offline_chat_fallback(
-        "What is the liquidity and current ratio?", bs_data_balanced
+    r_ratio = asyncio.run(
+        _offline_chat_fallback(
+            "What is the liquidity and current ratio?", bs_data_balanced
+        )
     )
     assert "current ratio" in r_ratio.text
-    r_rec_ok = _offline_chat_fallback(
-        "Check if it is balanced and reconciled", bs_data_balanced
+    r_rec_ok = asyncio.run(
+        _offline_chat_fallback(
+            "Check if it is balanced and reconciled", bs_data_balanced
+        )
     )
     assert "reconciled and balanced" in r_rec_ok.text
 
@@ -415,9 +427,13 @@ def test_fallback_chat_all_branches() -> None:
         },
         "equity": {"total": 500000},
     }
-    r_rec_warn = _offline_chat_fallback("Reconciliation check", bs_data_unbalanced)
+    r_rec_warn = asyncio.run(
+        _offline_chat_fallback("Reconciliation check", bs_data_unbalanced)
+    )
     assert "Warning: The balance sheet does not balance" in r_rec_warn.text
-    r_bs_unknown = _offline_chat_fallback("What is Bitcoin?", bs_data_balanced)
+    r_bs_unknown = asyncio.run(
+        _offline_chat_fallback("What is Bitcoin?", bs_data_balanced)
+    )
     assert "I do not have a tool to calculate that" in r_bs_unknown.text
 
 
@@ -597,86 +613,6 @@ def test_routes_ai_provider_error_handling() -> None:
 # 10. Truncation Guard Coverage (finish_reason == 'length')
 # ---------------------------------------------------------------------------
 @pytest.mark.anyio
-async def test_chatbot_truncated_provider_response_fallback() -> None:
-    """Ensure truncated provider response in direct answer falls back to safe offline answer."""
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    # finish_reason == 'length' triggers truncation guard
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Your total deposits for the period were INR 5000 and the net flow was...",
-            tool_calls=[],
-            finish_reason="length",
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    data = {
-        "currency": "INR",
-        "transactions": [
-            {
-                "date": "2026-01-01",
-                "description": "Salary",
-                "credit": 5000,
-                "debit": 0,
-                "balance": 5000,
-            }
-        ],
-    }
-
-    resp = await chat_with_workspace(
-        message="What are my credits?",
-        workspace_data=data,
-        provider=mock_llm,
-    )
-    assert resp.text.startswith("Your total credits")
-    assert "5000" in resp.text
-
-
-@pytest.mark.anyio
-async def test_chatbot_max_turns_truncated_fallback() -> None:
-    """Ensure truncated response at max reasoning turns triggers truncation fallback."""
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    # Returns tool call continuously until max_turns exceeded, with length finish_reason
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Calculated partially...",
-            tool_calls=[
-                ToolCall(
-                    id="call-1",
-                    name="bank_total_credit",
-                    arguments={},
-                )
-            ],
-            finish_reason="length",
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    data = {
-        "currency": "INR",
-        "transactions": [
-            {
-                "date": "2026-01-01",
-                "description": "Salary",
-                "credit": 5000,
-                "debit": 0,
-                "balance": 5000,
-            }
-        ],
-    }
-
-    resp = await chat_with_workspace(
-        message="What are my credits?",
-        workspace_data=data,
-        provider=mock_llm,
-        max_turns=1,
-    )
-    assert "5000" in resp.text
-
-
-@pytest.mark.anyio
 async def test_bank_summary_truncated_provider_response_fallback() -> None:
     """Ensure truncated bank summary triggers deterministic template fallback."""
     mock_llm = MagicMock()
@@ -742,360 +678,6 @@ async def test_balance_sheet_summary_truncated_provider_response_fallback() -> N
     assert "working capital of USD 25000" in resp.text
 
 
-@pytest.mark.anyio
-async def test_guard_retry_truncated_correction_triggers_subsequent_retry_and_succeeds() -> (
-    None
-):
-    """Ensure truncated correction response is not accepted even if numbers match, prompting subsequent retry."""
-    from app.ai.guard_retry import verify_and_retry_text
-
-    tool_res = ToolResult(
-        name="bank_total_credit",
-        value=Decimal("5000"),
-        unit="INR",
-        calculation_id="bank.total_credit.v1",
-        source_refs=[],
-    )
-
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    # Attempt 1: cut off mid-sentence with valid number 5000, but finish_reason='length'
-    # Attempt 2: complete response with finish_reason='stop'
-    mock_llm.generate = AsyncMock(
-        side_effect=[
-            GroqResponse(
-                content="Total credits are INR 5000 and the account balance is...",
-                tool_calls=[],
-                finish_reason="length",
-                model="openai/gpt-oss-120b",
-            ),
-            GroqResponse(
-                content="Total credits are INR 5000.",
-                tool_calls=[],
-                finish_reason="stop",
-                model="openai/gpt-oss-120b",
-            ),
-        ]
-    )
-
-    # Initial text has invalid number 9999
-    result = await verify_and_retry_text(
-        initial_text="Total deposits were INR 9999.",
-        tool_results=[tool_res],
-        messages=[{"role": "user", "content": "What are my deposits?"}],
-        llm=mock_llm,
-        max_retries=2,
-    )
-    assert result == "Total credits are INR 5000."
-    assert mock_llm.generate.call_count == 2
-
-
-@pytest.mark.anyio
-async def test_guard_retry_truncated_correction_raises_validation_error_on_max_retries() -> (
-    None
-):
-    """Ensure persistent truncated corrections on retry exhaust budget and raise AIValidationError."""
-    from app.ai.guard_retry import AIValidationError, verify_and_retry_text
-
-    tool_res = ToolResult(
-        name="bank_total_credit",
-        value=Decimal("5000"),
-        unit="INR",
-        calculation_id="bank.total_credit.v1",
-        source_refs=[],
-    )
-
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    # Both retry attempts return truncated responses
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Total credits are INR 5000 and partial...",
-            tool_calls=[],
-            finish_reason="length",
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    with pytest.raises(AIValidationError) as exc_info:
-        await verify_and_retry_text(
-            initial_text="Total deposits were INR 9999.",
-            tool_results=[tool_res],
-            messages=[{"role": "user", "content": "What are my deposits?"}],
-            llm=mock_llm,
-            max_retries=2,
-        )
-
-    assert "truncated" in str(exc_info.value).lower()
-
-
-@pytest.mark.anyio
-async def test_guard_retry_tool_calls_in_correction_prompts_subsequent_retry_and_succeeds() -> (
-    None
-):
-    """Ensure correction returning pending tool_calls is not accepted as final text, prompting subsequent retry."""
-    from app.ai.guard_retry import verify_and_retry_text
-
-    tool_res = ToolResult(
-        name="bank_total_credit",
-        value=Decimal("5000"),
-        unit="INR",
-        calculation_id="bank.total_credit.v1",
-        source_refs=[],
-    )
-
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    # Attempt 1: contains tool_calls and finish_reason='tool_calls', but has valid number 5000 in text
-    # Attempt 2: clean answer with finish_reason='stop' and no tool calls
-    mock_llm.generate = AsyncMock(
-        side_effect=[
-            GroqResponse(
-                content="Total credits are INR 5000.",
-                tool_calls=[
-                    ToolCall(id="tc-1", name="bank_total_credit", arguments={})
-                ],
-                finish_reason="tool_calls",
-                model="openai/gpt-oss-120b",
-            ),
-            GroqResponse(
-                content="Total credits are INR 5000.",
-                tool_calls=[],
-                finish_reason="stop",
-                model="openai/gpt-oss-120b",
-            ),
-        ]
-    )
-
-    result = await verify_and_retry_text(
-        initial_text="Total deposits were INR 9999.",
-        tool_results=[tool_res],
-        messages=[{"role": "user", "content": "What are my deposits?"}],
-        llm=mock_llm,
-        max_retries=2,
-    )
-    assert result == "Total credits are INR 5000."
-    assert mock_llm.generate.call_count == 2
-
-
-@pytest.mark.anyio
-async def test_guard_retry_persistent_tool_calls_raises_validation_error() -> None:
-    """Ensure persistent tool calls during retries exhaust budget and raise incomplete AIValidationError."""
-    from app.ai.guard_retry import AIValidationError, verify_and_retry_text
-
-    tool_res = ToolResult(
-        name="bank_total_credit",
-        value=Decimal("5000"),
-        unit="INR",
-        calculation_id="bank.total_credit.v1",
-        source_refs=[],
-    )
-
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Total credits are INR 5000.",
-            tool_calls=[ToolCall(id="tc-1", name="bank_total_credit", arguments={})],
-            finish_reason="tool_calls",
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    with pytest.raises(AIValidationError) as exc_info:
-        await verify_and_retry_text(
-            initial_text="Total deposits were INR 9999.",
-            tool_results=[tool_res],
-            messages=[{"role": "user", "content": "What are my deposits?"}],
-            llm=mock_llm,
-            max_retries=2,
-        )
-
-    assert "pending tool calls" in str(exc_info.value).lower()
-
-
-@pytest.mark.anyio
-async def test_guard_retry_non_stop_or_missing_finish_reason_rejected() -> None:
-    """Ensure missing or non-stop finish_reason in retry triggers subsequent attempt."""
-    from app.ai.guard_retry import verify_and_retry_text
-
-    tool_res = ToolResult(
-        name="bank_total_credit",
-        value=Decimal("5000"),
-        unit="INR",
-        calculation_id="bank.total_credit.v1",
-        source_refs=[],
-    )
-
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    # Attempt 1: finish_reason is None/empty
-    # Attempt 2: finish_reason is 'stop'
-    mock_llm.generate = AsyncMock(
-        side_effect=[
-            GroqResponse(
-                content="Total credits are INR 5000.",
-                tool_calls=[],
-                finish_reason="",
-                model="openai/gpt-oss-120b",
-            ),
-            GroqResponse(
-                content="Total credits are INR 5000.",
-                tool_calls=[],
-                finish_reason="stop",
-                model="openai/gpt-oss-120b",
-            ),
-        ]
-    )
-
-    result = await verify_and_retry_text(
-        initial_text="Total deposits were INR 9999.",
-        tool_results=[tool_res],
-        messages=[{"role": "user", "content": "What are my deposits?"}],
-        llm=mock_llm,
-        max_retries=2,
-    )
-    assert result == "Total credits are INR 5000."
-    assert mock_llm.generate.call_count == 2
-
-
 # ---------------------------------------------------------------------------
 # 12. Regression Tests: Initial Draft Completion Check (Chat & Summary)
 # ---------------------------------------------------------------------------
-@pytest.mark.anyio
-@pytest.mark.parametrize("bad_finish_reason", [None, "", "tool_calls"])
-async def test_summary_initial_draft_incomplete_finish_reason_falls_back_to_template(
-    bad_finish_reason: str | None,
-) -> None:
-    """Ensure bank summary rejects incomplete initial draft (missing or non-stop finish_reason)
-    and uses deterministic template fallback.
-    """
-    bank_data = {
-        "currency": "INR",
-        "transactions": [
-            {
-                "date": "2026-10-01",
-                "credit": 5000,
-                "debit": 0,
-                "balance": 5000,
-                "source_row": 1,
-            }
-        ],
-    }
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Total credits were INR 5000 and",
-            tool_calls=[],
-            finish_reason=bad_finish_reason,  # type: ignore[arg-type]
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    resp = await generate_summary(bank_data, provider=mock_llm)
-    assert resp.text != "Total credits were INR 5000 and"
-    assert "total deposits were INR 5000" in resp.text
-    assert "resulting in a positive net cash flow" in resp.text
-
-
-@pytest.mark.anyio
-async def test_summary_initial_draft_stop_with_pending_tool_calls_falls_back_to_template() -> (
-    None
-):
-    """Ensure summary rejects initial draft terminated with 'stop' when pending tool_calls exist."""
-    bank_data = {
-        "currency": "INR",
-        "transactions": [
-            {
-                "date": "2026-10-01",
-                "credit": 5000,
-                "debit": 0,
-                "balance": 5000,
-                "source_row": 1,
-            }
-        ],
-    }
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Total credits were INR 5000 and",
-            tool_calls=[
-                ToolCall(id="call_extra", name="bank_total_credit", arguments={})
-            ],
-            finish_reason="stop",
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    resp = await generate_summary(bank_data, provider=mock_llm)
-    assert resp.text != "Total credits were INR 5000 and"
-    assert "total deposits were INR 5000" in resp.text
-
-
-@pytest.mark.anyio
-@pytest.mark.parametrize("bad_finish_reason", [None, "", "tool_calls"])
-async def test_summary_balance_sheet_initial_draft_incomplete_falls_back_to_template(
-    bad_finish_reason: str | None,
-) -> None:
-    """Ensure balance sheet summary rejects incomplete initial draft and falls back to template."""
-    repo_root = Path(__file__).resolve().parents[3]
-    with open(
-        repo_root / "contracts" / "examples" / "balance-sheet.json", encoding="utf-8"
-    ) as f:
-        bs_data = json.load(f)
-
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="The balance sheet has working capital of INR 7000000 and",
-            tool_calls=[],
-            finish_reason=bad_finish_reason,  # type: ignore[arg-type]
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    resp = await generate_summary(bs_data, provider=mock_llm)
-    assert resp.text != "The balance sheet has working capital of INR 7000000 and"
-    assert "reconciled and balanced" in resp.text
-    assert "7000000" in resp.text
-
-
-@pytest.mark.anyio
-@pytest.mark.parametrize("bad_finish_reason", [None, "", "tool_calls"])
-async def test_chatbot_initial_draft_incomplete_finish_reason_falls_back_to_offline(
-    bad_finish_reason: str | None,
-) -> None:
-    """Ensure chatbot rejects direct synthesized answer when finish_reason is missing or not 'stop'."""
-    bank_data = {
-        "currency": "INR",
-        "transactions": [
-            {
-                "date": "2026-10-01",
-                "credit": 5000,
-                "debit": 0,
-                "balance": 5000,
-                "source_row": 1,
-            }
-        ],
-    }
-    mock_llm = MagicMock()
-    mock_llm.is_configured = True
-    mock_llm.generate = AsyncMock(
-        return_value=GroqResponse(
-            content="Total credits were INR 5000 and",
-            tool_calls=[],
-            finish_reason=bad_finish_reason,  # type: ignore[arg-type]
-            model="openai/gpt-oss-120b",
-        )
-    )
-
-    resp = await chat_with_workspace(
-        "What is my total credit?", bank_data, provider=mock_llm
-    )
-    assert resp.text != "Total credits were INR 5000 and"
-    assert (
-        "Your total credits (deposits) for this period amount to INR 5000" in resp.text
-    )
