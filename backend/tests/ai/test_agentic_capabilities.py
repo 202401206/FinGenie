@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from decimal import Decimal
 from typing import Any
 
@@ -570,3 +571,134 @@ def test_chat_rejects_truncated_drafts_and_corrections(
                 )
             )
     assert len(provider.messages_by_call) == 4
+
+
+@pytest.mark.parametrize(
+    "question,expected_months,expected_rows",
+    [
+        ("Show monthly cash flow for Oct.", ("2026-10",), [6, 7, 8]),
+        ("Show monthly cash flow for Oct. 2026.", ("2026-10",), [6, 7, 8]),
+        (
+            "Show monthly cash flow from September through November.",
+            ("2026-09", "2026-10", "2026-11"),
+            list(range(2, 13)),
+        ),
+        (
+            "Show monthly cash flow between Sept. and Nov.",
+            ("2026-09", "2026-10", "2026-11"),
+            list(range(2, 13)),
+        ),
+        (
+            "Show monthly cash flow for 2026-09–2026-11.",
+            ("2026-09", "2026-10", "2026-11"),
+            list(range(2, 13)),
+        ),
+        (
+            "Show monthly cash flow for Sep and Nov.",
+            ("2026-09", "2026-11"),
+            [2, 3, 4, 5, 9, 10, 11, 12],
+        ),
+    ],
+)
+def test_chat_interprets_month_abbreviations_and_inclusive_ranges(
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    expected_months: tuple[str, ...],
+    expected_rows: list[int],
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[ToolCall("monthly", "bank_monthly_cash_flow", {})],
+            finish_reason="tool_calls",
+        ),
+        GroqResponse(content="Here is your report."),
+    )
+    reply = asyncio.run(chat_with_workspace(question, _agent_statement(), provider))
+    lines = [
+        line.split(" for ", 1)[1].split(":", 1)[0]
+        for line in reply.text.splitlines()
+        if line.startswith("- Total debits for ")
+    ]
+    assert tuple(lines) == expected_months
+    (source,) = reply.source_refs
+    assert source.source_rows == expected_rows
+
+
+@pytest.mark.parametrize(
+    "question,expected_pair,expected_delta",
+    [
+        (
+            "Compare September and October cash flow.",
+            ("2026-09", "2026-10"),
+            "450.00",
+        ),
+        (
+            "Compare October with September cash flow.",
+            ("2026-10", "2026-09"),
+            "-450.00",
+        ),
+        (
+            "Compare cash flow between Sep. and Nov.",
+            ("2026-09", "2026-11"),
+            "-94550.00",
+        ),
+    ],
+)
+def test_compare_months_uses_the_users_periods_and_order(
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    expected_pair: tuple[str, str],
+    expected_delta: str,
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[
+                ToolCall(
+                    "compare",
+                    "bank_compare_months",
+                    {"month_a": "2026-10", "month_b": "2026-11"},
+                )
+            ],
+            finish_reason="tool_calls",
+        ),
+        GroqResponse(content="Here is your comparison."),
+    )
+    reply = asyncio.run(chat_with_workspace(question, _agent_statement(), provider))
+
+    assert [line for line in reply.text.splitlines() if line.startswith("**")] == [
+        f"**{month}**" for month in expected_pair
+    ]
+    assert f"Change in net cash flow: INR {expected_delta}." in reply.text
+    assert reply.calculation_ids == ["bank.compare_months.v1"]
+    assistant_turn = provider.messages_by_call[1][-2]
+    assert json.loads(assistant_turn["tool_calls"][0]["function"]["arguments"]) == {
+        "month_a": expected_pair[0],
+        "month_b": expected_pair[1],
+    }
+
+
+def test_compare_months_does_not_guess_a_missing_period(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[
+                ToolCall(
+                    "compare",
+                    "bank_compare_months",
+                    {"month_a": "2026-10", "month_b": "2026-11"},
+                )
+            ],
+            finish_reason="tool_calls",
+        ),
+    )
+    reply = asyncio.run(
+        chat_with_workspace("Compare Oct. cash flow.", _agent_statement(), provider)
+    )
+
+    assert "Which two months and years" in reply.text
+    assert reply.calculation_ids == []
+    assert reply.source_refs == []

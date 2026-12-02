@@ -188,8 +188,24 @@ async def chat_with_workspace(
                 )
             break
 
+        tool_calls = response.tool_calls
+        if "transactions" in workspace_data and any(
+            call.name == "bank_compare_months" for call in tool_calls
+        ):
+            periods, clarification = _comparison_periods(cleaned_msg, workspace_data)
+            if clarification:
+                return ChatResponse(text=clarification)
+            if periods:
+                arguments = {"month_a": periods[0], "month_b": periods[1]}
+                tool_calls = [
+                    replace(call, arguments=arguments)
+                    if call.name == "bank_compare_months"
+                    else call
+                    for call in tool_calls
+                ]
+
         if verbose:
-            tool_names = [tc.name for tc in response.tool_calls]
+            tool_names = [tc.name for tc in tool_calls]
             print(f"  [Turn {turn}] Model requested tool(s): {tool_names}")
 
         # Record the assistant's request for tools
@@ -205,13 +221,13 @@ async def chat_with_workspace(
                         "arguments": json.dumps(tc.arguments),
                     },
                 }
-                for tc in response.tool_calls
+                for tc in tool_calls
             ],
         }
         messages.append(assistant_turn)
 
         # Execute each tool requested by the LLM
-        for tc in response.tool_calls:
+        for tc in tool_calls:
             try:
                 res = execute_tool(tc.name, tc.arguments, workspace_data)
                 executed_tools.append(res)
@@ -656,51 +672,119 @@ async def _render_calculated_reply(
 
 
 _MONTH_NAMES = {
-    name.casefold(): f"{month:02}"
-    for month, name in enumerate(calendar.month_name)
-    if month
+    name.casefold(): month
+    for month in range(1, 13)
+    for name in (calendar.month_name[month], calendar.month_abbr[month])
 }
-_NAMED_MONTH = re.compile(
-    r"\b(" + "|".join(_MONTH_NAMES) + r")(?:\s+(\d{4}))?\b", re.IGNORECASE
+_MONTH_NAMES["sept"] = 9
+_MONTH_REFERENCE = re.compile(
+    r"\b(?:(?P<iso>\d{4}-(?:0[1-9]|1[0-2]))|(?P<name>"
+    + "|".join(map(re.escape, _MONTH_NAMES))
+    + r")(?:\.?\s+(?P<year>\d{4}))?)\b",
+    re.IGNORECASE,
+)
+_MONTH_RANGE_SEPARATOR = re.compile(
+    r"\s*\.?(?:\s*(?:through|thru|to|until|[-–—]))\s*", re.IGNORECASE
 )
 _RELATIVE_MONTH = re.compile(
     r"\b(?:last|this|next|previous|current) month\b", re.IGNORECASE
 )
 
 
+def _requested_months(
+    message: str, available: set[str], *, expand_ranges: bool = True
+) -> tuple[tuple[str, ...], str | None]:
+    """Resolve user-supplied month references in question order."""
+    requested: list[str] = []
+    previous_reference: re.Match[str] | None = None
+    for reference in _MONTH_REFERENCE.finditer(message):
+        period = reference["iso"]
+        if period is None:
+            name = reference["name"].casefold()
+            year = reference["year"]
+            if (
+                name == "may"
+                and year is None
+                and re.match(
+                    r"\s+(?:i|we|you)\b", message[reference.end() :], re.IGNORECASE
+                )
+            ):
+                continue
+            month = _MONTH_NAMES[name]
+            if year is not None:
+                period = f"{year}-{month:02}"
+            else:
+                options = {
+                    candidate
+                    for candidate in available
+                    if candidate.endswith(f"-{month:02}")
+                }
+                if len(options) != 1:
+                    label = calendar.month_name[month]
+                    return (), (
+                        f"Which year did you mean for {label}?"
+                        if options
+                        else f"No monthly cash flow is available for {label}."
+                    )
+                (period,) = options
+
+        if period not in available:
+            return (), f"Monthly cash flow is unavailable for {period}."
+
+        if expand_ranges and previous_reference is not None:
+            separator = message[previous_reference.end() : reference.start()]
+            is_between = re.search(
+                r"\bbetween\s*$", message[: previous_reference.start()], re.IGNORECASE
+            ) and re.fullmatch(r"\s*\.?\s*and\s+", separator, re.IGNORECASE)
+            if is_between or _MONTH_RANGE_SEPARATOR.fullmatch(separator):
+                lower, upper = sorted((requested[-1], period))
+                intermediate = sorted(
+                    month for month in available if lower < month < upper
+                )
+                first_year, first_month = map(int, lower.split("-"))
+                last_year, last_month = map(int, upper.split("-"))
+                distance = (last_year - first_year) * 12 + last_month - first_month
+                if len(intermediate) < distance - 1:
+                    return (
+                        (),
+                        "Monthly cash flow is unavailable for part of that range.",
+                    )
+                if period < requested[-1]:
+                    intermediate.reverse()
+                requested.extend(intermediate)
+        requested.append(period)
+        previous_reference = reference
+
+    if _RELATIVE_MONTH.search(message):
+        return (), "Which month and year would you like me to check?"
+    return tuple(dict.fromkeys(requested)), None
+
+
+def _comparison_periods(
+    message: str, data: dict[str, Any]
+) -> tuple[tuple[str, ...], str | None]:
+    if not (_MONTH_REFERENCE.search(message) or _RELATIVE_MONTH.search(message)):
+        return (), None
+    monthly = execute_tool("bank_monthly_cash_flow", {}, data)
+    periods = {row["month"] for row in (monthly.report or {}).get("months", [])}
+    requested, clarification = _requested_months(message, periods, expand_ranges=False)
+    if clarification:
+        return (), clarification
+    if len(requested) != 2:
+        return (), "Which two months and years would you like me to compare?"
+    return requested, None
+
+
 def _monthly_facts(
     facts: tuple[AnalysisFact, ...], message: str
 ) -> tuple[tuple[AnalysisFact, ...], str | None]:
     """Limit a month-qualified question to the matching observed month(s)."""
-    periods = {fact.key.split("/", 1)[0] for fact in facts if "/" in fact.key}
-    requested = set(re.findall(r"\b\d{4}-(?:0[1-9]|1[0-2])\b", message))
-    for match in _NAMED_MONTH.finditer(message):
-        name, year = match.groups()
-        name = name.casefold()
-        if (
-            name == "may"
-            and year is None
-            and re.match(r"\s+(?:i|we|you)\b", message[match.end() :], re.IGNORECASE)
-        ):
-            continue
-        month = _MONTH_NAMES[name]
-        if year:
-            requested.add(f"{year}-{month}")
-            continue
-        matches = {period for period in periods if period.endswith(f"-{month}")}
-        if len(matches) != 1:
-            return (), (
-                f"Which year did you mean for {name.title()}?"
-                if matches
-                else f"No monthly cash flow is available for {name.title()}."
-            )
-        requested.update(matches)
+    periods = {fact.key.split("/", 1)[0] for fact in facts if fact.key.count("/") == 1}
+    requested, clarification = _requested_months(message, periods)
+    if clarification:
+        return (), clarification
     if not requested:
-        if _RELATIVE_MONTH.search(message):
-            return (), "Which month and year would you like me to check?"
         return facts, None
-    if not requested <= periods:
-        return (), "Monthly cash flow is unavailable for at least one requested month."
     return tuple(
         fact
         for fact in facts
