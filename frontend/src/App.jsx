@@ -6,7 +6,10 @@ import { TransactionHistoryPage } from "./features/transactions/TransactionHisto
 import { TransactionDetailDrawer } from "./features/transactions/TransactionDetailDrawer.jsx";
 import UploadPage from "./features/upload/UploadPage.jsx";
 import SettingsPage from "./features/settings/SettingsPage.jsx";
-import AISummaryPage from "./features/summary/AISummaryPage.jsx";
+import AISummaryPage, {
+  FinancialSummary,
+} from "./features/summary/AISummaryPage.jsx";
+import { useFinancialSummary } from "./features/summary/useFinancialSummary.js";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
 import {
@@ -109,6 +112,14 @@ const EMPTY_LEDGER = {
   error: null,
 };
 
+const EMPTY_DOCUMENT = {
+  userId: null,
+  workspaceId: null,
+  metadata: null,
+  loading: false,
+  error: null,
+};
+
 export function App() {
   const { session, user, loading, signOut } = useAuth();
   const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
@@ -122,6 +133,8 @@ export function App() {
 
   // Single atomic ledger state — never partially updated across workspaces
   const [ledger, setLedger] = useState(EMPTY_LEDGER);
+  const [selectedDocument, setSelectedDocument] = useState(EMPTY_DOCUMENT);
+  const [deletionByUser, setDeletionByUser] = useState({});
 
   // Request-generation counter: incremented on every new workspace selection,
   // account change, or unmount. Any response carrying an older generation is dropped.
@@ -132,26 +145,86 @@ export function App() {
   // When the authenticated user ID changes (login, logout, account switch),
   // invalidate all in-flight requests and clear all workspace/ledger state.
   const currentUserId = user?.id ?? null;
-  useEffect(() => {
+  const clearWorkspace = useCallback(() => {
     requestGenRef.current += 1;
     setLedger(EMPTY_LEDGER);
+    setSelectedDocument(EMPTY_DOCUMENT);
     setSelectedTx(null);
     setLedgerCtxId(null);
+  }, []);
+
+  useEffect(() => {
+    clearWorkspace();
     setIsDemoMode(false);
-  }, [currentUserId]);
+  }, [currentUserId, clearWorkspace]);
+
+  const handleDeletionState = useCallback((userId, state) => {
+    setDeletionByUser(previous => ({ ...previous, [userId]: state }));
+  }, []);
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    const storageKey = `fingenie:delete-financial-data:${currentUserId}`;
+    try {
+      if (window.localStorage.getItem(storageKey)) {
+        handleDeletionState(currentUserId, "pending");
+      }
+    } catch {
+      // Settings reports storage failures when a deletion is attempted.
+    }
+    function handleStorage(event) {
+      if (event.key !== storageKey) return;
+      if (!event.newValue) clearWorkspace();
+      handleDeletionState(currentUserId, event.newValue ? "pending" : null);
+    }
+    function handleDeleted(event) {
+      if (event.detail?.userId !== currentUserId) return;
+      clearWorkspace();
+      handleDeletionState(currentUserId, null);
+    }
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("fingenie:financial-data-deleted", handleDeleted);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("fingenie:financial-data-deleted", handleDeleted);
+    };
+  }, [currentUserId, clearWorkspace, handleDeletionState]);
+
+  const deletionState = currentUserId ? deletionByUser[currentUserId] : null;
+  const docContext =
+    selectedDocument.userId === currentUserId ? selectedDocument : EMPTY_DOCUMENT;
+  const summary = useFinancialSummary({
+    userId: currentUserId,
+    workspaceId: docContext.workspaceId,
+    documentId: docContext.metadata?.id,
+    ready: !isDemoMode && !deletionState && docContext.metadata?.status === "parsed",
+    visible: activePage === "summary" || activePage === "dashboard",
+  });
 
   // ── Core ledger loader ───────────────────────────────────────────────────────
   const loadWorkspaceLedger = useCallback(
-    async (workspaceId, offset = 0) => {
+    async (workspaceId, offset = 0, selecting = false) => {
       if (!workspaceId) return;
 
       // Stamp this request so stale responses can be discarded
       const gen = ++requestGenRef.current;
+      const context = { ...EMPTY_DOCUMENT, userId: currentUserId, workspaceId };
+      const failedDetails = (error) => setSelectedDocument({ ...context, error });
+      let detailsLoaded = false;
+      setSelectedDocument((previous) =>
+        !selecting &&
+        previous.userId === currentUserId &&
+        previous.workspaceId === workspaceId &&
+        previous.metadata?.status === "parsed"
+          ? previous
+          : { ...context, loading: true },
+      );
 
       // Clear stale data immediately so the UI never shows old rows under a new workspace
       setLedger({
         ...EMPTY_LEDGER,
         workspaceId,
+        offset,
         loading: true,
       });
       setSelectedTx(null); // close any open drawer from the previous context
@@ -165,6 +238,7 @@ export function App() {
 
         // Validate that the response has the expected shape
         if (!details || typeof details !== "object") {
+          failedDetails("Received an unexpected response from the server.");
           setLedger({
             ...EMPTY_LEDGER,
             workspaceId,
@@ -177,6 +251,7 @@ export function App() {
 
         // Validate documents array — a missing or non-array field is a shape error, not "empty"
         if (!Array.isArray(details.documents)) {
+          failedDetails("Server response is missing document information.");
           setLedger({
             ...EMPTY_LEDGER,
             workspaceId,
@@ -228,8 +303,17 @@ export function App() {
           };
         }
 
-        // If there's a doc readiness error, surface it and stop — do not attempt to load transactions
-        if (preError) {
+        if (documentMetadata) documentMetadata.document_type = ws?.document_type;
+        detailsLoaded = true;
+        setSelectedDocument({ ...context, metadata: documentMetadata, error: preError });
+
+        const isBalanceSheet = ws?.document_type === "balance_sheet";
+        if (isBalanceSheet && selecting) {
+          setActivePage((page) => (page === "transactions" ? "dashboard" : page));
+        }
+
+        // Only bank statements have transaction pages.
+        if (preError || isBalanceSheet) {
           setLedger({
             ...EMPTY_LEDGER,
             workspaceId,
@@ -295,17 +379,20 @@ export function App() {
 
         // On error: clear rows — never show stale rows from a different workspace.
         // Preserve workspaceId and offset so a Retry can re-request the same page.
+        if (!detailsLoaded) failedDetails(errorMsg);
         setLedger({ ...EMPTY_LEDGER, workspaceId, offset, error: errorMsg });
       }
     },
-    [transactionsLimit],
+    [currentUserId, transactionsLimit],
   );
 
   // ── Workspace selection ─────────────────────────────────────────────────────
   const handleSelectWorkspace = useCallback(
-    (workspaceId) => {
-      setActivePage("transactions");
-      loadWorkspaceLedger(workspaceId, 0);
+    (workspaceId, workspace) => {
+      setActivePage(
+        workspace?.document_type === "balance_sheet" ? "dashboard" : "transactions",
+      );
+      loadWorkspaceLedger(workspaceId, 0, true);
     },
     [loadWorkspaceLedger],
   );
@@ -344,11 +431,8 @@ export function App() {
 
   // ── Logout ──────────────────────────────────────────────────────────────────
   const handleLogout = async () => {
-    requestGenRef.current += 1;
+    clearWorkspace();
     setIsDemoMode(false);
-    setLedger(EMPTY_LEDGER);
-    setSelectedTx(null);
-    setLedgerCtxId(null);
     await signOut();
   };
 
@@ -395,8 +479,19 @@ export function App() {
     original_filename: "HDFC_Statement_Oct2026.csv",
     currency: "INR",
     status: "parsed",
+    document_type: "bank_statement",
   };
   const demoList = adaptTransactionList(DEMO_TRANSACTIONS, demoDocMeta);
+  const summaryProps = {
+    workspaceId: docContext.workspaceId,
+    documentMetadata: docContext.metadata,
+    workspaceLoading: docContext.loading,
+    workspaceError: docContext.error,
+    deletionPending: Boolean(deletionState),
+    onNavigate: handleNavigate,
+    onRetryWorkspace: handleRetry,
+    summary,
+  };
 
   // ── Page renderer ───────────────────────────────────────────────────────────
   function renderPageContent() {
@@ -406,6 +501,13 @@ export function App() {
         return <UploadPage onSelectWorkspace={handleSelectWorkspace} />;
 
       case "transactions":
+        if (deletionState) {
+          return (
+            <p role="status">
+              Transactions are hidden while financial data deletion is pending. Open Settings to check progress.
+            </p>
+          );
+        }
         if (isDemoMode) {
           return (
             <TransactionHistoryPage
@@ -425,6 +527,16 @@ export function App() {
               }}
               onNavigateUpload={() => handleNavigate("home")}
             />
+          );
+        }
+
+        if (docContext.metadata?.document_type === "balance_sheet") {
+          return (
+            <section className="fg-placeholder-page">
+              <h2>Balance sheet selected</h2>
+              <p>Transaction history is available for bank statements. View the balance sheet in the dashboard.</p>
+              <button type="button" onClick={() => handleNavigate("dashboard")}>Open dashboard</button>
+            </section>
           );
         }
 
@@ -504,22 +616,32 @@ export function App() {
         );
 
       case "settings":
-        return <SettingsPage />;
+        return (
+          <SettingsPage
+            onDeletionState={handleDeletionState}
+            resumeDeletionWithoutKey={deletionState === "resume"}
+          />
+        );
 
       case "dashboard":
         return (
           <DashboardPage
-            workspaceId={isDemoMode ? "demo-workspace" : ledger.workspaceId}
+            workspaceId={isDemoMode ? "demo-workspace" : docContext.workspaceId}
             documentMetadata={
-              isDemoMode ? demoDocMeta : ledger.documentMetadata
+              isDemoMode ? demoDocMeta : docContext.metadata
             }
             transactions={isDemoMode ? demoList : ledger.transactions}
             total={isDemoMode ? demoList.length : ledger.total}
             offset={isDemoMode ? 0 : ledger.offset}
             limit={transactionsLimit}
             userId={user?.id ?? null}
-            loading={isDemoMode ? false : ledger.loading}
-            error={isDemoMode ? null : ledger.error}
+            loading={!isDemoMode && docContext.loading}
+            error={isDemoMode ? null : docContext.error}
+            transactionError={isDemoMode ? null : ledger.error}
+            transactionLoading={!isDemoMode && ledger.loading}
+            deletionPending={Boolean(deletionState)}
+            SummaryComponent={isDemoMode ? null : FinancialSummary}
+            summaryProps={isDemoMode ? null : summaryProps}
             onPageChange={handlePageChange}
             onRetry={handleRetry}
             onNavigate={handleNavigate}
@@ -529,13 +651,10 @@ export function App() {
       case "summary":
         return (
           <AISummaryPage
-            key={isDemoMode ? "demo" : `${currentUserId ?? "anonymous"}:${ledger.workspaceId ?? "none"}:${ledger.documentMetadata?.id ?? "none"}`}
+            key={isDemoMode ? "demo" : `${currentUserId ?? "anonymous"}:${docContext.workspaceId ?? "none"}:${docContext.metadata?.id ?? "none"}`}
+            {...summaryProps}
             isDemoMode={isDemoMode}
-            workspaceId={isDemoMode ? "demo" : ledger.workspaceId}
-            documentMetadata={isDemoMode ? demoDocMeta : ledger.documentMetadata}
-            workspaceLoading={!isDemoMode && ledger.loading}
-            workspaceError={isDemoMode ? null : ledger.error}
-            onNavigate={handleNavigate}
+            documentMetadata={isDemoMode ? demoDocMeta : docContext.metadata}
           />
         );
 
@@ -567,6 +686,7 @@ export function App() {
   // Demo mode uses its own context ('demo') distinct from any real workspace ID.
   const drawerOpen =
     Boolean(selectedTx) &&
+    !deletionState &&
     activePage === "transactions" &&
     (isDemoMode
       ? ledgerCtxId === "demo"

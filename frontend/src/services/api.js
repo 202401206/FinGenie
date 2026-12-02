@@ -12,12 +12,13 @@ const getBaseUrl = () => {
 };
 
 export class ApiError extends Error {
-  constructor(status, code, message, rawDetail) {
+  constructor(status, code, message, rawDetail, retryAfter = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.rawDetail = rawDetail;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -32,7 +33,7 @@ export function isRecoveryPending(error) {
  * Normalizes FastAPI string, object, and array error shapes
  * Preserves backend detail message and code where provided.
  */
-export function normalizeError(status, data) {
+export function normalizeError(status, data, retryAfter = null) {
   let code = `http_${status}`;
   let message = '';
 
@@ -61,7 +62,7 @@ export function normalizeError(status, data) {
     else message = 'An unexpected error occurred. Please try again.';
   }
 
-  return new ApiError(status, code, message, data?.detail);
+  return new ApiError(status, code, message, data?.detail, retryAfter);
 }
 
 /**
@@ -87,7 +88,7 @@ export async function apiRequest(endpoint, options = {}, explicitToken = null) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw normalizeError(response.status, errorData);
+    throw normalizeError(response.status, errorData, response.headers?.get('Retry-After'));
   }
 
   // 204 No Content

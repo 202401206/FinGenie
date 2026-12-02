@@ -1,168 +1,586 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { CALCULATION_LABELS, DEMO_SUMMARY } from './summaryMock.js';
-import './AISummaryPage.css';
+import React, { useEffect, useRef, useState } from "react";
+import { formatCurrency, formatDate } from "../../utils/formatters.js";
+import { DEMO_ANALYSIS, DEMO_SUMMARY } from "./summaryMock.js";
+import "./AISummaryPage.css";
 
-function Icon({ name, size = 18 }) {
-  const paths = {
-    document: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></>,
-    arrow: <><path d="M5 12h14m-6-6 6 6-6 6"/></>,
-    refresh: <><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></>,
-    copy: <><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></>,
-    check: <path d="m5 12 4 4L19 6"/>,
-    shield: <><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m9 12 2 2 4-4"/></>,
-    layers: <><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></>,
-    calculator: <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 3h2m4 0h2"/></>,
-    chevron: <path d="m9 6 6 6-6 6"/>,
-    info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></>,
-    alert: <><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01"/></>,
-    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
-  };
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+const BANK_METRICS = {
+  net_cash_flow: ["Net cash flow", "Deposits minus withdrawals"],
+  total_credit: ["Total deposits", "Credits recorded in the statement"],
+  total_debit: ["Total withdrawals", "Debits recorded in the statement"],
+  closing_balance: ["Closing balance", "Balance at the end of the statement"],
+};
+const BALANCE_METRICS = {
+  working_capital: [
+    "Working capital",
+    "Current assets minus current liabilities",
+  ],
+  current_ratio: [
+    "Current ratio",
+    "Current assets divided by current liabilities",
+  ],
+  balance_difference: [
+    "Balance difference",
+    "Assets minus liabilities and equity",
+  ],
+};
+
+const CALCULATION_LABELS = {
+  "bank.net_cash_flow.v1": BANK_METRICS.net_cash_flow[0],
+  "bank.total_credit.v1": BANK_METRICS.total_credit[0],
+  "bank.total_debit.v1": BANK_METRICS.total_debit[0],
+  "bank.closing_balance.v1": BANK_METRICS.closing_balance[0],
+  "balance_sheet.working_capital.v1": BALANCE_METRICS.working_capital[0],
+  "balance_sheet.current_ratio.v1": BALANCE_METRICS.current_ratio[0],
+  "balance_sheet.balance_difference.v1": BALANCE_METRICS.balance_difference[0],
+};
+
+function timestamp(time) {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(time);
 }
 
-function Evidence({ result, onNavigate }) {
-  const refs = result?.source_refs ?? [];
-  const calculations = result?.calculation_ids ?? [];
-  const rowCount = refs.reduce((sum, ref) => sum + new Set(ref.source_rows).size, 0);
+function isAvailable(metric) {
+  return metric?.status === "available" && Number.isFinite(metric.value);
+}
+
+function metricDisplay(metric, currency) {
+  if (!isAvailable(metric)) return "—";
+  return metric.unit === "ratio"
+    ? `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(metric.value)}×`
+    : formatCurrency(
+        metric.value,
+        metric.unit === "unknown" ? currency : metric.unit || currency,
+      );
+}
+
+function describeLead(metric, isBalanceSheet) {
+  if (!isAvailable(metric)) return null;
+  if (isBalanceSheet) {
+    if (metric.value > 0) return "Current assets exceed current liabilities.";
+    if (metric.value < 0) return "Current liabilities exceed current assets.";
+    return "Current assets equal current liabilities.";
+  }
+  if (metric.value > 0)
+    return "Deposits exceeded withdrawals over the statement period.";
+  if (metric.value < 0)
+    return "Withdrawals exceeded deposits over the statement period.";
+  return "Deposits and withdrawals were equal over the statement period.";
+}
+
+function MetricStrip({ analysis, isBalanceSheet, demo }) {
+  const definitions = isBalanceSheet ? BALANCE_METRICS : BANK_METRICS;
+  const metrics = new Map(
+    analysis.metrics.map((metric) => [metric.key, metric]),
+  );
+  const entries = Object.entries(definitions);
+  const [[leadKey, [leadLabel, leadMethod]], ...remaining] = entries;
+  const lead = metrics.get(leadKey);
+  const reliable = analysis.reliability === "valid";
+  const observation = reliable ? describeLead(lead, isBalanceSheet) : null;
+
   return (
-    <aside className="fg-summary-evidence" aria-label="Summary evidence">
-      <div className="fg-summary-evidence-heading">
-        <span className="fg-summary-eyebrow">THE AUDIT TRAIL</span>
-        <h2>Behind the numbers</h2>
-        <p>See the records and calculation methods that support your report.</p>
+    <section className="fg-report-metrics" aria-label="Statement analysis">
+      <div className="fg-report-section-line">
+        <h3>
+          {isBalanceSheet
+            ? "Balance sheet at a glance"
+            : "Cash flow at a glance"}
+        </h3>
+        <span>
+          {demo
+            ? "Sample figures"
+            : reliable
+              ? "Verified calculations"
+              : "Analysis needs review"}
+        </span>
       </div>
-      <details className="fg-summary-disclosure">
-        <summary><span className="fg-summary-evidence-icon"><Icon name="layers" /></span><span className="fg-summary-disclosure-title">Source records<small>{result ? `${rowCount} referenced rows` : 'Original statement rows'}</small></span><Icon name="chevron" size={16}/></summary>
-        <div className="fg-summary-detail-body">
-          {!result ? <p>Source references will appear when a summary is generated.</p> : refs.length === 0 ? <p>No source references were returned.</p> : refs.map((ref, i) => (
-            <div className="fg-summary-reference" key={`${ref.document_id}-${ref.sheet_name}-${i}`}>
-              <span className="fg-summary-small-label">Document {i + 1}</span>
+      <dl
+        className={
+          isBalanceSheet
+            ? "fg-report-metric-grid fg-report-balance-grid"
+            : "fg-report-metric-grid"
+        }
+      >
+        <div className="fg-report-lead-metric">
+          <dt>{leadLabel}</dt>
+          <dd
+            className={
+              isAvailable(lead) && lead.value < 0
+                ? "fg-report-negative"
+                : undefined
+            }
+          >
+            {metricDisplay(lead, analysis.currency)}
+          </dd>
+          <dd className="fg-report-observation">
+            {observation || (!isAvailable(lead) && lead?.reason) || leadMethod}
+          </dd>
+        </div>
+        {remaining.map(([key, [label, method]]) => {
+          const metric = metrics.get(key);
+          return (
+            <div className="fg-report-supporting-metric" key={key}>
+              <dt>{label}</dt>
+              <dd>{metricDisplay(metric, analysis.currency)}</dd>
+              <dd className="fg-report-observation">
+                {(!isAvailable(metric) && metric?.reason) || method}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      {analysis.warnings?.length > 0 && (
+        <details className="fg-report-analysis-notes" open={!reliable}>
+          <summary>Analysis notes ({analysis.warnings.length})</summary>
+          <ul>
+            {analysis.warnings.map((warning, index) => (
+              <li key={index}>{warning}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}
+
+function mergeEvidence(metrics) {
+  const groups = new Map();
+  for (const metric of metrics) {
+    for (const ref of metric.source_refs ?? []) {
+      const key = JSON.stringify([ref.document_id, ref.sheet_name]);
+      if (!groups.has(key))
+        groups.set(key, {
+          ...ref,
+          source_rows: new Set(),
+          field_paths: new Set(),
+        });
+      const group = groups.get(key);
+      ref.source_rows.forEach((row) => group.source_rows.add(row));
+      ref.field_paths.forEach((path) => group.field_paths.add(path));
+    }
+  }
+  return [...groups.values()].map((ref) => ({
+    ...ref,
+    source_rows: [...ref.source_rows].sort((a, b) => a - b),
+    field_paths: [...ref.field_paths],
+  }));
+}
+
+function Evidence({ result, analysis, isBalanceSheet, onNavigate }) {
+  const selectedMetrics =
+    analysis?.metrics.filter(
+      (metric) =>
+        isAvailable(metric) &&
+        Object.hasOwn(
+          isBalanceSheet ? BALANCE_METRICS : BANK_METRICS,
+          metric.key,
+        ),
+    ) ?? [];
+  const refs = result?.source_refs ?? mergeEvidence(selectedMetrics);
+  const ids = [
+    ...new Set(
+      result?.calculation_ids ??
+        selectedMetrics.map((metric) => metric.calculation_id).filter(Boolean),
+    ),
+  ];
+  const rows = new Set(
+    refs.flatMap((ref) =>
+      ref.source_rows.map((row) =>
+        JSON.stringify([ref.document_id, ref.sheet_name, row]),
+      ),
+    ),
+  ).size;
+
+  return (
+    <aside className="fg-report-evidence" aria-label="Report evidence">
+      <h3>Evidence</h3>
+      <p>
+        {result
+          ? "Source records and formulas for the narrative as a whole."
+          : "Source records and formulas for the figures shown above."}
+      </p>
+      <details className="fg-report-disclosure">
+        <summary>
+          <span>Source records</span>
+          <small>
+            {rows} {rows === 1 ? "row" : "rows"}
+          </small>
+        </summary>
+        <div className="fg-report-disclosure-body">
+          {refs.length === 0 && <p>No source references are available.</p>}
+          {refs.map((ref, index) => (
+            <div
+              className="fg-report-reference"
+              key={`${ref.document_id}-${ref.sheet_name}-${index}`}
+            >
+              {ref.sheet_name && <strong>{ref.sheet_name}</strong>}
               <code>{ref.document_id}</code>
-              {ref.sheet_name && <p>Sheet: {ref.sheet_name}</p>}
-              <div className="fg-summary-row-tags">{ref.source_rows.length ? ref.source_rows.map((row, j) => <span key={`${row}-${j}`}>Row {row}</span>) : <span>No row numbers supplied</span>}</div>
-              {ref.field_paths.length > 0 && <div className="fg-summary-field-paths">{ref.field_paths.map((field, j) => <code key={`${field}-${j}`}>{field}</code>)}</div>}
+              {ref.source_rows.length > 0 && (
+                <p>Rows {ref.source_rows.join(", ")}</p>
+              )}
+              {ref.field_paths.length > 0 && (
+                <ul aria-label="Source fields">
+                  {ref.field_paths.map((field, i) => (
+                    <li key={i}>
+                      <code>{field}</code>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           ))}
-          {result && refs.length > 0 && <button className="fg-summary-text-button" type="button" onClick={() => onNavigate('transactions')}>Open transaction ledger <Icon name="arrow" size={15}/></button>}
+          {!isBalanceSheet && rows > 0 && onNavigate && (
+            <button
+              className="fg-report-link"
+              type="button"
+              onClick={() => onNavigate("transactions")}
+            >
+              Open transaction ledger <span aria-hidden="true">↗</span>
+            </button>
+          )}
         </div>
       </details>
-      <details className="fg-summary-disclosure">
-        <summary><span className="fg-summary-evidence-icon"><Icon name="calculator"/></span><span className="fg-summary-disclosure-title">Calculation methods<small>{result ? `${calculations.length} formula IDs` : 'Versioned formulas'}</small></span><Icon name="chevron" size={16}/></summary>
-        <div className="fg-summary-detail-body">
-          {!result ? <p>Calculation IDs will appear after generation.</p> : calculations.length === 0 ? <p>No calculation IDs were returned.</p> : calculations.map((id, i) => <div className="fg-summary-formula" key={`${id}-${i}`}><strong>{CALCULATION_LABELS[id] || 'Calculation'}</strong><code>{id}</code></div>)}
+      <details className="fg-report-disclosure">
+        <summary>
+          <span>Calculation methods</span>
+          <small>
+            {ids.length} {ids.length === 1 ? "formula" : "formulas"}
+          </small>
+        </summary>
+        <div className="fg-report-disclosure-body">
+          {ids.length === 0 && <p>No calculation IDs are available.</p>}
+          {ids.map((id) => (
+            <div key={id} className="fg-report-reference">
+              {Object.hasOwn(CALCULATION_LABELS, id) && (
+                <strong>{CALCULATION_LABELS[id]}</strong>
+              )}
+              <code>{id}</code>
+            </div>
+          ))}
         </div>
       </details>
-      <div className="fg-summary-method"><Icon name="shield" size={20}/><div><strong>Evidence first</strong><p>FinGenie uses deterministic calculations to ground its summaries in statement data. The audit trail is provided at report level, not for each individual sentence.</p></div></div>
     </aside>
   );
 }
 
-export default function AISummaryPage({ isDemoMode, workspaceId, documentMetadata, workspaceLoading, workspaceError, onNavigate }) {
-  const [status, setStatus] = useState('ready');
-  const [result, setResult] = useState(null);
-  const [generatedAt, setGeneratedAt] = useState(null);
-  const [copyStatus, setCopyStatus] = useState('');
-  const [scenario, setScenario] = useState('success');
-  const timer = useRef(null);
-  const request = useRef(0);
-  useEffect(() => () => { clearTimeout(timer.current); request.current += 1; }, []);
+function CopyReport({ result }) {
+  const [feedback, setFeedback] = useState("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(
+        `${result.text}\n\n${result.disclaimer}`,
+      );
+      setFeedback("Report copied.");
+    } catch {
+      setFeedback(
+        "Copy unavailable. Select the narrative to copy it manually.",
+      );
+    }
+  }
+  return (
+    <div className="fg-report-copy">
+      <button className="fg-report-link" type="button" onClick={copy}>
+        Copy summary
+      </button>
+      <span className="fg-report-copy-feedback" role="status">
+        {feedback}
+      </span>
+    </div>
+  );
+}
 
-  const hasWorkspace = isDemoMode || Boolean(workspaceId);
-  const doc = documentMetadata;
-  const canGenerate = isDemoMode && status !== 'loading';
-  const docStatus = workspaceLoading ? 'Loading' : doc?.status === 'parsed' ? 'Parsed' : doc?.status || 'Not available';
-  const period = doc?.period_start && doc?.period_end ? `${doc.period_start} — ${doc.period_end}` : null;
+function documentPeriod(doc, metadata) {
+  if (metadata?.reporting_date)
+    return `As of ${formatDate(metadata.reporting_date)}`;
+  if (doc.period_start && doc.period_end)
+    return `${formatDate(doc.period_start)} – ${formatDate(doc.period_end)}`;
+  return doc.period_end ? `Through ${formatDate(doc.period_end)}` : null;
+}
+
+function ReportNotice({ title, children, action, onClick, busy = false }) {
+  return (
+    <div className="fg-report-notice" role="status" aria-busy={busy}>
+      <h3>{title}</h3>
+      {children && <p>{children}</p>}
+      {action && (
+        <button className="fg-report-button" type="button" onClick={onClick}>
+          {action}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ExecutiveReport({ summary, isDemoMode, isBalanceSheet, onNavigate }) {
+  const result = summary.report;
+  const loading = summary.status === "loading";
+  const analysis = summary.analysis.data?.analysis;
+  const disabled =
+    loading ||
+    !analysis ||
+    Boolean(summary.retryAt) ||
+    Boolean(summary.blockedReason) ||
+    summary.error?.retryable === false;
+  const action = loading
+    ? "Generating…"
+    : result
+      ? "Regenerate"
+      : summary.error?.retryable
+        ? "Try again"
+        : "Generate summary";
+  return (
+    <div className="fg-report-body">
+      <article className="fg-report-narrative" aria-label="Executive summary">
+        <div className="fg-report-section-line fg-report-narrative-header">
+          <div>
+            <h3>Executive summary</h3>
+            <p role="status">
+              {result
+                ? isDemoMode
+                  ? "Demo report"
+                  : `Generated at ${timestamp(summary.generatedAt)}`
+                : null}
+            </p>
+          </div>
+          {(!summary.error || summary.error.retryable) &&
+            !summary.blockedReason && (
+              <button
+                type="button"
+                className={result ? "fg-report-link" : "fg-report-button"}
+                disabled={disabled}
+                onClick={summary.generate}
+              >
+                {action}
+              </button>
+            )}
+        </div>
+        <div className="fg-report-narrative-copy">
+          {result ? (
+            <>
+              <p className="fg-report-prose">{result.text}</p>
+              <CopyReport key={summary.generatedAt} result={result} />
+            </>
+          ) : (
+            <div role="status">
+              {loading ? (
+                <p>Preparing a narrative from the verified calculations.</p>
+              ) : summary.error ? (
+                <p>{summary.error.message}</p>
+              ) : summary.blockedReason ? (
+                <p>{summary.blockedReason}</p>
+              ) : (
+                <p>
+                  Generate a short narrative covering{" "}
+                  {isBalanceSheet
+                    ? "liquidity, working capital, and reconciliation"
+                    : "cash inflows, outflows, and closing balance"}
+                  .
+                </p>
+              )}
+            </div>
+          )}
+          {summary.retryAt > 0 && (
+            <p role="status">
+              Retry available after{" "}
+              {new Date(summary.retryAt).toLocaleTimeString()}.
+            </p>
+          )}
+        </div>
+      </article>
+      <Evidence
+        result={result}
+        analysis={analysis}
+        isBalanceSheet={isBalanceSheet}
+        onNavigate={onNavigate}
+      />
+      {result && (
+        <footer className="fg-report-disclaimer">{result.disclaimer}</footer>
+      )}
+    </div>
+  );
+}
+
+export function FinancialSummary({
+  workspaceId,
+  documentMetadata,
+  workspaceLoading,
+  workspaceError,
+  deletionPending,
+  onNavigate,
+  onRetryWorkspace,
+  summary,
+  isDemoMode = false,
+  embedded = false,
+}) {
+  const selected = isDemoMode || Boolean(workspaceId);
+  const data = summary?.analysis.data;
+  const isBalanceSheet =
+    (data?.document_type || documentMetadata?.document_type) ===
+    "balance_sheet";
+  const title = isBalanceSheet
+    ? "Balance sheet review"
+    : "Financial statement review";
+  const period = documentMetadata
+    ? documentPeriod(documentMetadata, data?.metadata)
+    : null;
+
+  return (
+    <section
+      className={`fg-report${embedded ? " fg-report-embedded" : ""}`}
+      aria-label="AI financial summary"
+    >
+      <header className="fg-report-header">
+        <div>
+          {isDemoMode && <p className="fg-report-demo">Demo · Sample data</p>}
+          <h2>{title}</h2>
+        </div>
+        {!isDemoMode && !deletionPending && (
+          <button
+            type="button"
+            className="fg-report-link"
+            onClick={() => onNavigate("home")}
+          >
+            {selected ? "Change document" : "Choose a document"}{" "}
+            <span aria-hidden="true">↗</span>
+          </button>
+        )}
+      </header>
+      {selected && documentMetadata && !deletionPending && (
+        <dl className="fg-report-context" aria-label="Statement details">
+          <div>
+            <dt>Source document</dt>
+            <dd>
+              {documentMetadata.original_filename || "Filename unavailable"}
+            </dd>
+          </div>
+          {period && (
+            <div>
+              <dt>{isBalanceSheet ? "Reporting date" : "Statement period"}</dt>
+              <dd>{period}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Currency</dt>
+            <dd>
+              {data?.analysis.currency ||
+                documentMetadata.currency ||
+                "Unconfirmed"}
+            </dd>
+          </div>
+        </dl>
+      )}
+      {deletionPending ? (
+        <ReportNotice
+          title="Deletion in progress"
+          action="Open Settings"
+          onClick={() => onNavigate("settings")}
+        >
+          Financial reports are hidden while your deletion request is pending.
+        </ReportNotice>
+      ) : !selected ? (
+        <ReportNotice title="Start with a financial document">
+          Choose a saved bank statement or balance sheet from Recent Documents.
+        </ReportNotice>
+      ) : workspaceLoading ? (
+        <ReportNotice title="Loading statement details" busy />
+      ) : workspaceError ||
+        (!isDemoMode && documentMetadata?.status !== "parsed") ? (
+        <ReportNotice
+          title="Document unavailable"
+          action="Reload document"
+          onClick={onRetryWorkspace}
+        >
+          {workspaceError || "The selected document is still being processed."}
+        </ReportNotice>
+      ) : summary.analysis.error ? (
+        <ReportNotice
+          title="Analysis unavailable"
+          action={summary.analysis.error.retryable ? "Retry analysis" : null}
+          onClick={summary.retryAnalysis}
+        >
+          {summary.analysis.error.message}
+        </ReportNotice>
+      ) : !data ? (
+        <ReportNotice title="Loading verified calculations" busy />
+      ) : (
+        <>
+          <MetricStrip
+            analysis={data.analysis}
+            isBalanceSheet={isBalanceSheet}
+            demo={isDemoMode}
+          />
+          <ExecutiveReport
+            summary={summary}
+            isBalanceSheet={isBalanceSheet}
+            isDemoMode={isDemoMode}
+            onNavigate={onNavigate}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+function DemoReport(props) {
+  const [state, setState] = useState({ status: "idle" });
+  const [scenario, setScenario] = useState("success");
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   function generate() {
-    if (!canGenerate) return;
     clearTimeout(timer.current);
-    request.current += 1;
-    const generation = request.current;
-    setStatus('loading');
-    setResult(null);
-    setGeneratedAt(null);
-    setCopyStatus('');
+    setState({ status: "loading" });
     timer.current = setTimeout(() => {
-      if (request.current !== generation) return;
-      if (scenario === 'error') {
-        setStatus('error');
-        setScenario('success');
+      if (scenario === "error") {
+        setState({
+          status: "error",
+          error: {
+            message:
+              "The simulated summary request failed. Try again to generate the sample report.",
+            retryable: true,
+          },
+        });
+        setScenario("success");
       } else {
-        setResult(DEMO_SUMMARY);
-        setGeneratedAt(new Date());
-        setStatus('success');
+        setState({
+          status: "success",
+          report: DEMO_SUMMARY,
+          generatedAt: Date.now(),
+        });
       }
-    }, 1100);
-  }
-
-  async function copySummary() {
-    if (!result) return;
-    const generation = request.current;
-    try {
-      await navigator.clipboard.writeText(`${result.text}\n\n${result.disclaimer}`);
-      if (generation === request.current) setCopyStatus('Copied');
-    } catch {
-      if (generation === request.current) setCopyStatus('Copy failed — select the report text to copy manually.');
-    }
+    }, 700);
   }
 
   return (
-    <section className="fg-summary-page" aria-label="AI financial summary">
-      <div className="fg-summary-masthead">
-        <div className="fg-summary-masthead-content">
-          <div className="fg-summary-kicker"><span className="fg-summary-live-dot"/> STATEMENT INTELLIGENCE</div>
-          <h2>Clarity from<br className="fg-summary-desktop-break"/> every transaction.</h2>
-          <p>Turn a bank statement into a concise financial narrative, with the evidence behind the numbers.</p>
-          <div className="fg-summary-masthead-action">
-            {isDemoMode ? <button className="fg-summary-button fg-summary-primary" disabled={!canGenerate} onClick={generate} type="button">{status === 'loading' ? 'Generating…' : status === 'success' ? 'Regenerate summary' : 'Generate summary'}<Icon name={status === 'success' ? 'refresh' : 'arrow'}/></button> : <button className="fg-summary-button fg-summary-primary" onClick={() => onNavigate('home')} type="button">{hasWorkspace ? 'Change statement' : 'Select a statement'}<Icon name="arrow"/></button>}
-            {isDemoMode && <span className="fg-summary-demo-label">Demo preview · synthetic data</span>}
-          </div>
-        </div>
-        <div className="fg-summary-illustration" aria-hidden="true">
-          <svg viewBox="0 0 320 220" fill="none">
-            <path d="M12 170 164 20l145 150M12 192 164 42l145 150M45 220 164 102l120 118M85 220l79-78 79 78" stroke="#a0d3b7" strokeOpacity=".11"/>
-            <rect x="104" y="30" width="142" height="163" rx="11" fill="#14392c" stroke="#5f967b" transform="rotate(10 104 30)"/>
-            <rect x="64" y="20" width="142" height="168" rx="11" fill="#204638" stroke="#80b69c"/>
-            <rect x="82" y="39" width="37" height="5" rx="2.5" fill="#a8d3b8"/>
-            <rect x="82" y="57" width="94" height="10" rx="3" fill="#e0f0e6"/>
-            <path d="M82 81h106M82 91h83M82 101h99" stroke="#83b39a" strokeWidth="3" strokeLinecap="round"/>
-            <path d="M82 152v-13m15 13v-22m15 22v-17m15 17v-28m15 28v-39m15 39v-31m15 31v-44" stroke="#a2d8b7" strokeWidth="6" strokeLinecap="round"/>
-            <circle cx="201" cy="169" r="27" fill="#d3ebda" stroke="#14392c" strokeWidth="3"/>
-            <path d="m189 169 8 8 15-16" stroke="#1d6649" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </div>
-      </div>
+    <>
+      <FinancialSummary
+        {...props}
+        summary={{ ...state, generate, analysis: { data: DEMO_ANALYSIS } }}
+      />
+      <details className="fg-report-demo-controls">
+        <summary>Demo controls</summary>
+        <label>
+          Next generation
+          <select
+            value={scenario}
+            disabled={state.status === "loading"}
+            onChange={(event) => setScenario(event.target.value)}
+          >
+            <option value="success">Success</option>
+            <option value="error">Simulated error</option>
+          </select>
+        </label>
+      </details>
+    </>
+  );
+}
 
-      <div className="fg-summary-context">
-        <span className="fg-summary-doc-icon"><Icon name="document" size={22}/></span>
-        <div className="fg-summary-doc-meta"><span className="fg-summary-small-label">ACTIVE STATEMENT</span><strong>{doc?.original_filename || (hasWorkspace ? 'Statement details unavailable' : 'No statement selected')}</strong></div>
-        <div className="fg-summary-context-stat"><span className="fg-summary-small-label">CURRENCY</span><strong>{doc?.currency || '—'}</strong></div>
-        <div className="fg-summary-context-stat"><span className="fg-summary-small-label">STATUS</span><strong className={docStatus === 'Parsed' ? 'fg-summary-positive' : ''}>{docStatus === 'Parsed' && <Icon name="check" size={15}/>} {docStatus}</strong></div>
-        {period && <div className="fg-summary-context-stat"><span className="fg-summary-small-label">PERIOD</span><strong>{period}</strong></div>}
-        {!isDemoMode && hasWorkspace && <button className="fg-summary-text-button" onClick={() => onNavigate('home')} type="button">Change <Icon name="arrow" size={14}/></button>}
-      </div>
-
-      <div className="fg-summary-report-grid">
-        <article className="fg-summary-report" aria-busy={status === 'loading'}>
-          <header className="fg-summary-report-header"><div><span className="fg-summary-eyebrow">01 / FINANCIAL REPORT</span><h2>Executive summary</h2></div>{status === 'success' && <button className="fg-summary-button fg-summary-secondary" onClick={copySummary} type="button"><Icon name={copyStatus === 'Copied' ? 'check' : 'copy'} size={16}/>{copyStatus === 'Copied' ? 'Copied' : 'Copy'}</button>}</header>
-          <div className="fg-summary-report-body" aria-live="polite">
-            {!isDemoMode ? (
-              <div className="fg-summary-empty"><span className="fg-summary-empty-icon"><Icon name={workspaceError ? 'alert' : 'document'} size={28}/></span><h3>{!hasWorkspace ? 'Start with a statement' : workspaceLoading ? 'Loading statement details' : workspaceError ? 'Statement not ready' : 'Live summaries are coming next'}</h3><p>{!hasWorkspace ? 'Upload a bank statement or choose a recent document to begin.' : workspaceLoading ? 'Your selected workspace is being loaded.' : workspaceError || 'This version is a UI preview. Real workspace summaries will be enabled when the API is connected. No sample figures are shown for your real data.'}</p><button className="fg-summary-button fg-summary-secondary" type="button" onClick={() => onNavigate('home')}>Go to statements <Icon name="arrow" size={16}/></button></div>
-            ) : status === 'ready' ? (
-              <div className="fg-summary-empty"><span className="fg-summary-empty-icon"><Icon name="document" size={30}/></span><h3>Your report is ready to begin.</h3><p>Generate a concise overview of deposits, withdrawals, net cash flow and closing balance.</p><button className="fg-summary-button fg-summary-secondary" type="button" onClick={generate}>Generate summary <Icon name="arrow" size={16}/></button></div>
-            ) : status === 'loading' ? (
-              <div className="fg-summary-loading"><div className="fg-summary-loading-title"><span className="fg-summary-spinner"/> Preparing your report</div><p>Calculating and assembling the statement summary.</p><div className="fg-summary-skeleton" aria-hidden="true"><i/><i/><i/><i/></div></div>
-            ) : status === 'error' ? (
-              <div className="fg-summary-empty fg-summary-error"><span className="fg-summary-empty-icon"><Icon name="alert" size={28}/></span><h3>We couldn't generate your summary.</h3><p>This is a simulated service error. Try again to preview a successful response.</p><button className="fg-summary-button fg-summary-secondary" type="button" onClick={generate}><Icon name="refresh" size={16}/> Try again</button></div>
-            ) : (
-              <div className="fg-summary-result"><div className="fg-summary-result-meta"><span className="fg-summary-status"><Icon name="check" size={15}/> Demo report</span><span><Icon name="clock" size={14}/> {generatedAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span></div><p className="fg-summary-narrative">{result.text}</p><div className="fg-summary-report-note"><Icon name="info" size={16}/><span>Explore the audit trail to see the source rows and formula IDs associated with this summary.</span></div>{copyStatus && copyStatus !== 'Copied' && <p role="status" className="fg-summary-copy-error">{copyStatus}</p>}</div>
-            )}
-          </div>
-          <footer className="fg-summary-report-footer"><Icon name="info" size={15}/><span>{result?.disclaimer || 'This is not financial advice.'}</span></footer>
-        </article>
-        <Evidence result={result} onNavigate={onNavigate}/>
-      </div>
-      {isDemoMode && <div className="fg-summary-preview-tools"><div><strong>Developer preview</strong><span>Test UI states without calling the backend.</span></div><label htmlFor="fg-summary-scenario">Next generation</label><select id="fg-summary-scenario" value={scenario} disabled={status === 'loading'} onChange={event => setScenario(event.target.value)}><option value="success">Success</option><option value="error">Simulated error</option></select></div>}
-    </section>
+export default function AISummaryPage(props) {
+  return props.isDemoMode ? (
+    <DemoReport {...props} />
+  ) : (
+    <FinancialSummary {...props} />
   );
 }

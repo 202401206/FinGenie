@@ -33,8 +33,11 @@ export function DashboardPage({
   userId = null,
   financialEpoch = 0,
   SummaryComponent = null,
+  summaryProps = null,
   loading = false,
   error = null,
+  transactionLoading = false,
+  transactionError = null,
   onNavigate = null,
   onRetry = null,
   onPageChange = null,
@@ -45,7 +48,7 @@ export function DashboardPage({
   const hookResult = useDashboardAnalysis(workspaceId, {
     userId,
     financialEpoch,
-    skip: Boolean(analysis) || !workspaceId,
+    skip: Boolean(analysis) || !workspaceId || deletionPending,
   });
 
   // Evidence query handling: read ?documentId=...&sourceRow=...
@@ -94,6 +97,14 @@ export function DashboardPage({
   const activeError = error || (!analysis && hookResult.error);
   const handleRetryAction = onRetry || hookResult.reload;
 
+  if (deletionPending) {
+    return (
+      <main className="fg-dashboard-page">
+        <DashboardDeletionPendingState />
+      </main>
+    );
+  }
+
   // 1. Loading State
   if (activeLoading) {
     return (
@@ -112,15 +123,6 @@ export function DashboardPage({
           onRetry={handleRetryAction}
           onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
-      </main>
-    );
-  }
-
-  // 3. Deletion Pending State (from Person 1 useFinancialData)
-  if (deletionPending) {
-    return (
-      <main className="fg-dashboard-page">
-        <DashboardDeletionPendingState />
       </main>
     );
   }
@@ -248,6 +250,9 @@ export function DashboardPage({
           highlightSourceRow={activeSourceRow}
           highlightDocumentId={activeDocId}
           onPageChange={onPageChange}
+          loading={transactionLoading}
+          error={transactionError}
+          onRetry={onRetry}
           onInspectEvidence={onInspectEvidence}
         >
           {children}
@@ -258,7 +263,8 @@ export function DashboardPage({
       <FinancialSummaryMount
         workspaceId={workspaceId}
         SummaryComponent={SummaryComponent}
-        onNavigateChat={onNavigate ? () => onNavigate("chat") : null}
+        summaryProps={summaryProps}
+        onNavigateChat={!summaryProps && onNavigate ? () => onNavigate("chat") : null}
       />
     </main>
   );
