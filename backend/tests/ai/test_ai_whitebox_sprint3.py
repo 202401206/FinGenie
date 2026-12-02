@@ -321,3 +321,166 @@ def test_guard_retry_conversation_fallback_and_gemini_errors() -> None:
         asyncio.run(generate_summary({"currency": "INR"}))
     with pytest.raises(ValueError, match="currency"):
         asyncio.run(generate_summary({"transactions": []}))
+
+
+def test_condition_coverage_history_and_provider_config() -> None:
+    """Predicate / condition coverage: evaluate each sub-condition to True and False."""
+    bank = _bank_data()
+    provider = _StubProvider(
+        [
+            GroqResponse(
+                content="I can help with your statement.",
+                tool_calls=[],
+                finish_reason="stop",
+            )
+        ]
+    )
+    mixed_history: list[dict[str, Any]] = [
+        {"role": "system", "content": "ignored system"},
+        {"role": "user", "content": ""},
+        {"role": "assistant", "content": 123},  # type: ignore[dict-item]
+        {"role": "user", "content": "valid user turn"},
+        {"role": "assistant", "content": "valid assistant turn"},
+    ]
+    asyncio.run(
+        chat_with_workspace(
+            "Hello",
+            bank,
+            provider=provider,
+            history=mixed_history,  # type: ignore[arg-type]
+        )
+    )
+    sent_msgs = provider.calls[0]["messages"]
+    contents = [m["content"] for m in sent_msgs]
+    assert "valid user turn" in contents
+    assert "valid assistant turn" in contents
+    assert "ignored system" not in contents
+    assert 123 not in contents
+
+    # GeminiProvider.is_configured sub-conditions (None, blank, non-blank)
+    assert GeminiProvider(settings=Settings(gemini_api_key=None)).is_configured is False
+    assert (
+        GeminiProvider(settings=Settings(gemini_api_key="   ")).is_configured is False
+    )
+    assert (
+        GeminiProvider(settings=Settings(gemini_api_key="real-key")).is_configured
+        is True
+    )
+
+
+def test_loop_boundary_coverage_turns_and_retries() -> None:
+    """Loop testing: 0 iterations, 1 iteration, N iterations, and max_turns exhaustion."""
+    bank = _bank_data()
+
+    # 0 tool iterations (direct greeting)
+    p0 = _StubProvider(
+        [GroqResponse(content="Hi there!", tool_calls=[], finish_reason="stop")]
+    )
+    r0 = asyncio.run(chat_with_workspace("Hello", bank, provider=p0, max_turns=3))
+    assert r0.calculation_ids == []
+    assert len(p0.calls) == 1
+
+    # 1 tool iteration
+    p1 = _StubProvider(
+        [
+            GroqResponse(
+                content=None,
+                tool_calls=[ToolCall(id="t1", name="bank_total_credit", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content="Total credits: INR 80000.00.",
+                tool_calls=[],
+                finish_reason="stop",
+            ),
+        ]
+    )
+    r1 = asyncio.run(
+        chat_with_workspace("Total credits?", bank, provider=p1, max_turns=3)
+    )
+    assert r1.calculation_ids == ["bank.total_credit.v1"]
+    assert len(p1.calls) == 2
+
+    # N=2 tool iterations
+    p2 = _StubProvider(
+        [
+            GroqResponse(
+                content=None,
+                tool_calls=[ToolCall(id="t1", name="bank_total_credit", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content=None,
+                tool_calls=[ToolCall(id="t2", name="bank_total_debit", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content="Credits INR 80000.00 and debits INR 21000.00.",
+                tool_calls=[],
+                finish_reason="stop",
+            ),
+        ]
+    )
+    r2 = asyncio.run(
+        chat_with_workspace("Credits and debits?", bank, provider=p2, max_turns=4)
+    )
+    assert r2.calculation_ids == ["bank.total_credit.v1", "bank.total_debit.v1"]
+
+    # max_turns=2 exhausted while provider keeps returning tool_calls
+    p_max = _StubProvider(
+        [
+            GroqResponse(
+                content=None,
+                tool_calls=[ToolCall(id="m1", name="bank_total_credit", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content=None,
+                tool_calls=[ToolCall(id="m2", name="bank_total_credit", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content="Credits INR 80000.00.",
+                tool_calls=[],
+                finish_reason="stop",
+            ),
+        ]
+    )
+    r_max = asyncio.run(
+        chat_with_workspace("Credits?", bank, provider=p_max, max_turns=2)
+    )
+    assert "allowed reasoning turns" in r_max.text
+
+
+def test_data_flow_immutability_and_def_use() -> None:
+    """Data-flow testing: caller state is never mutated and executed_tools def-use chains cleanly."""
+    import copy
+
+    bank = _bank_data()
+    bank_snapshot = copy.deepcopy(bank)
+    caller_history = [{"role": "user", "content": "prev"}]
+    history_snapshot = copy.deepcopy(caller_history)
+
+    provider = _StubProvider(
+        [
+            GroqResponse(
+                content=None,
+                tool_calls=[ToolCall(id="d1", name="bank_net_cash_flow", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content="Net cash flow is INR 59000.00.",
+                tool_calls=[],
+                finish_reason="stop",
+            ),
+        ]
+    )
+    resp = asyncio.run(
+        chat_with_workspace(
+            "Net cash flow?", bank, provider=provider, history=caller_history
+        )
+    )
+    assert bank == bank_snapshot
+    assert caller_history == history_snapshot
+    assert resp.calculation_ids == ["bank.net_cash_flow.v1"]
+    assert resp.source_refs and resp.source_refs[0].source_rows == [2, 3, 4]
