@@ -8,6 +8,9 @@ import UploadPage from "./features/upload/UploadPage.jsx";
 import SettingsPage from "./features/settings/SettingsPage.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import { DashboardPage } from "./features/dashboard/DashboardPage.jsx";
+import { AssistantPage } from "./features/assistant/AssistantPage.jsx";
+import { DEMO_DOCUMENTS } from "./features/assistant/demoChat.js";
+import { useAssistantConversation } from "./features/assistant/useAssistantConversation.js";
 import {
   getWorkspaceDetail,
   getWorkspaceTransactions,
@@ -98,6 +101,7 @@ function PlaceholderPage({ title, description }) {
  * Published atomically so the UI never mixes results from different contexts.
  */
 const EMPTY_LEDGER = {
+  accountId: null,
   workspaceId: null,
   workspace: null,
   documentMetadata: null,
@@ -106,6 +110,7 @@ const EMPTY_LEDGER = {
   offset: 0,
   loading: false,
   error: null,
+  documentError: null,
 };
 
 export function App() {
@@ -113,6 +118,7 @@ export function App() {
   const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
   const [activePage, setActivePage] = useState("home");
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [demoDocumentType, setDemoDocumentType] = useState("bank_statement");
 
   // The drawer binds to the workspace it was opened from.
   // Clearing ledger also closes the drawer.
@@ -131,13 +137,55 @@ export function App() {
   // When the authenticated user ID changes (login, logout, account switch),
   // invalidate all in-flight requests and clear all workspace/ledger state.
   const currentUserId = user?.id ?? null;
+  const assistantDemo = isDemoMode && !session;
+  const assistantLedger =
+    currentUserId &&
+    session?.user?.id === currentUserId &&
+    ledger.accountId === currentUserId
+      ? ledger
+      : EMPTY_LEDGER;
+  const assistantDocument = assistantDemo
+    ? DEMO_DOCUMENTS[demoDocumentType]
+    : assistantLedger.documentMetadata;
+  const assistantWorkspaceId = assistantDemo
+    ? assistantDocument.id
+    : assistantLedger.workspaceId;
+  const assistantConversation = useAssistantConversation(
+    assistantDemo ? "demo" : currentUserId,
+    assistantWorkspaceId,
+    assistantDocument?.status === "parsed" ? assistantDocument.id : null,
+  );
+
   useEffect(() => {
     requestGenRef.current += 1;
     setLedger(EMPTY_LEDGER);
     setSelectedTx(null);
     setLedgerCtxId(null);
     setIsDemoMode(false);
+    setDemoDocumentType("bank_statement");
   }, [currentUserId]);
+
+  useEffect(() => {
+    function handleFinancialDataDeleted(event) {
+      if (!currentUserId || event.detail?.userId !== currentUserId) return;
+      assistantConversation.clear();
+      requestGenRef.current += 1;
+      setLedger(EMPTY_LEDGER);
+      setSelectedTx(null);
+      setLedgerCtxId(null);
+    }
+
+    window.addEventListener(
+      "fingenie:financial-data-deleted",
+      handleFinancialDataDeleted,
+    );
+    return () => {
+      window.removeEventListener(
+        "fingenie:financial-data-deleted",
+        handleFinancialDataDeleted,
+      );
+    };
+  }, [assistantConversation, currentUserId]);
 
   // ── Core ledger loader ───────────────────────────────────────────────────────
   const loadWorkspaceLedger = useCallback(
@@ -146,15 +194,25 @@ export function App() {
 
       // Stamp this request so stale responses can be discarded
       const gen = ++requestGenRef.current;
+      const scope = { accountId: currentUserId, workspaceId };
 
       // Clear stale data immediately so the UI never shows old rows under a new workspace
-      setLedger({
+      setLedger((previous) => ({
         ...EMPTY_LEDGER,
-        workspaceId,
+        ...scope,
+        ...(previous.workspaceId === workspaceId &&
+        previous.accountId === currentUserId
+          ? {
+              workspace: previous.workspace,
+              documentMetadata: previous.documentMetadata,
+            }
+          : {}),
         loading: true,
-      });
+      }));
       setSelectedTx(null); // close any open drawer from the previous context
 
+      let workspace = null;
+      let documentMetadata = null;
       try {
         // ── Step 1: workspace detail + document metadata ──────────────────────
         const details = await getWorkspaceDetail(workspaceId);
@@ -166,21 +224,23 @@ export function App() {
         if (!details || typeof details !== "object") {
           setLedger({
             ...EMPTY_LEDGER,
-            workspaceId,
+            ...scope,
             error: "Received an unexpected response from the server.",
+            documentError: { code: "invalid_workspace_response" },
           });
           return;
         }
 
-        const ws = details.workspace ?? null;
+        workspace = details.workspace ?? null;
 
         // Validate documents array — a missing or non-array field is a shape error, not "empty"
         if (!Array.isArray(details.documents)) {
           setLedger({
             ...EMPTY_LEDGER,
-            workspaceId,
-            workspace: ws,
+            ...scope,
+            workspace,
             error: "Server response is missing document information.",
+            documentError: { code: "invalid_workspace_response" },
           });
           return;
         }
@@ -191,7 +251,6 @@ export function App() {
           details.documents.find((d) => d.status === "parsed") ?? null;
         const firstDoc = details.documents[0] ?? null;
 
-        let documentMetadata = null;
         let preError = null;
 
         if (details.documents.length === 0) {
@@ -231,8 +290,8 @@ export function App() {
         if (preError) {
           setLedger({
             ...EMPTY_LEDGER,
-            workspaceId,
-            workspace: ws,
+            ...scope,
+            workspace,
             documentMetadata,
             error: preError,
           });
@@ -256,8 +315,8 @@ export function App() {
         ) {
           setLedger({
             ...EMPTY_LEDGER,
-            workspaceId,
-            workspace: ws,
+            ...scope,
+            workspace,
             documentMetadata,
             error: "Server returned an unexpected transaction response shape.",
           });
@@ -271,14 +330,15 @@ export function App() {
 
         // Publish workspace + document + transactions atomically
         setLedger({
-          workspaceId,
-          workspace: ws,
+          ...scope,
+          workspace,
           documentMetadata,
           transactions: adapted,
           total: totalCount,
           offset,
           loading: false,
           error: null,
+          documentError: null,
         });
         setLedgerCtxId(workspaceId);
       } catch (err) {
@@ -294,10 +354,23 @@ export function App() {
 
         // On error: clear rows — never show stale rows from a different workspace.
         // Preserve workspaceId and offset so a Retry can re-request the same page.
-        setLedger({ ...EMPTY_LEDGER, workspaceId, offset, error: errorMsg });
+        // A transaction failure can still leave a valid document for the assistant.
+        const accessLost = [401, 403, 404].includes(err.status);
+        setLedger({
+          ...EMPTY_LEDGER,
+          ...scope,
+          workspace: accessLost ? null : workspace,
+          documentMetadata: accessLost ? null : documentMetadata,
+          offset,
+          error: errorMsg,
+          documentError:
+            accessLost || !documentMetadata
+              ? { status: err.status, code: err.code }
+              : null,
+        });
       }
     },
-    [transactionsLimit],
+    [currentUserId, transactionsLimit],
   );
 
   // ── Workspace selection ─────────────────────────────────────────────────────
@@ -343,8 +416,10 @@ export function App() {
 
   // ── Logout ──────────────────────────────────────────────────────────────────
   const handleLogout = async () => {
+    assistantConversation.clear();
     requestGenRef.current += 1;
     setIsDemoMode(false);
+    setDemoDocumentType("bank_statement");
     setLedger(EMPTY_LEDGER);
     setSelectedTx(null);
     setLedgerCtxId(null);
@@ -527,9 +602,28 @@ export function App() {
 
       case "assistant":
         return (
-          <PlaceholderPage
-            title="AI Financial Assistant"
-            description="Ask conversational questions about your financial statements and receive verified numeric insights."
+          <AssistantPage
+            key={JSON.stringify([
+              currentUserId,
+              assistantWorkspaceId,
+              assistantDocument?.id,
+              assistantDemo,
+            ])}
+            conversation={assistantConversation}
+            workspaceId={assistantWorkspaceId}
+            document={assistantDocument}
+            documentType={
+              assistantDemo
+                ? demoDocumentType
+                : assistantLedger.workspace?.document_type
+            }
+            loading={assistantLedger.loading}
+            documentError={assistantLedger.documentError}
+            token={session?.access_token}
+            demo={assistantDemo}
+            onDemoDocumentChange={setDemoDocumentType}
+            onRetryDocument={handleRetry}
+            onChooseDocument={() => handleNavigate("home")}
           />
         );
 
