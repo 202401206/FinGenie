@@ -34,10 +34,11 @@ const PAGE_INFO = {
 };
 
 export function AppLayout({ activePage, onNavigate, user, onLogout, children }) {
+  const isAssistant = activePage === 'assistant';
   const pageInfo = PAGE_INFO[activePage] || PAGE_INFO.home;
 
   return (
-    <div className="fg-app-layout">
+    <div className={isAssistant ? 'fg-app-layout fg-app-layout--assistant' : 'fg-app-layout'}>
       <Sidebar
         activePage={activePage}
         onNavigate={onNavigate}
@@ -46,12 +47,14 @@ export function AppLayout({ activePage, onNavigate, user, onLogout, children }) 
       />
 
       <div className="fg-main-area">
-        <header className="fg-topbar">
-          <div className="fg-topbar-page-info">
-            <h1>{pageInfo.title}</h1>
-            <p>{pageInfo.subtitle}</p>
-          </div>
-        </header>
+        {!isAssistant && (
+          <header className="fg-topbar">
+            <div className="fg-topbar-page-info">
+              <h1>{pageInfo.title}</h1>
+              <p>{pageInfo.subtitle}</p>
+            </div>
+          </header>
+        )}
 
         <main className="fg-page-content">{children}</main>
       </div>

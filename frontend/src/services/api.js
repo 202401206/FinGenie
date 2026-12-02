@@ -88,7 +88,11 @@ export async function apiRequest(endpoint, options = {}, explicitToken = null) {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw normalizeError(response.status, errorData, response.headers?.get('Retry-After'));
+    throw normalizeError(
+      response.status,
+      errorData,
+      response.headers?.get('Retry-After') ?? null,
+    );
   }
 
   // 204 No Content

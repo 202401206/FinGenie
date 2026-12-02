@@ -104,6 +104,7 @@ export function Sidebar({ activePage, activeTab, onNavigate, user, onLogout }) {
               type="button"
               className={`fg-nav-item ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.id)}
+              aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
             >
               <NavIcon name={item.icon} />
