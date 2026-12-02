@@ -6,10 +6,13 @@ from app.ai.claim_guard import LABELS
 from app.ai.tools import ToolResult
 
 REPORT_TOOLS = {
+    "bank_category_transactions",
     "bank_monthly_cash_flow",
     "bank_compare_months",
     "bank_projections",
     "bank_query_transactions",
+    "bank_simulate_scenario",
+    "financial_calculator",
     "workspace_full_audit",
 }
 
@@ -55,10 +58,26 @@ def render_report(result: ToolResult) -> str:
     if result.name == "bank_query_transactions":
         count = report["match_count"]
         transactions = report["transactions"]
-        lines = [
-            f"Matching transactions: {count}.",
-            f"Total matching amount: {_number(result.value, unit)}.",
+        filters = report.get("filters", {})
+        applied_filters = [
+            f"{key.replace('_', ' ')}: {value}"
+            for key, value in filters.items()
+            if value is not None and value != ""
         ]
+        lines = (
+            [f"Search filters: {', '.join(applied_filters)}."]
+            if applied_filters
+            else []
+        )
+        if not count:
+            lines.append("No matching transactions were found for these filters.")
+            return "\n".join(lines)
+        lines.extend(
+            [
+                f"Matching transactions: {count}.",
+                f"Total matching amount: {_number(result.value, unit)}.",
+            ]
+        )
         if count > len(transactions):
             lines.append(
                 f"Showing {len(transactions)} of {count} matching transactions."
@@ -70,6 +89,12 @@ def render_report(result: ToolResult) -> str:
                 f"{_number(row['amount'], unit)}"
             )
         return "\n".join(lines)
+
+    if result.name == "financial_calculator":
+        return (
+            f"Arithmetic result for `{report['expression']}`: {_number(result.value, unit)}. "
+            "This calculation uses the inputs in the expression."
+        )
 
     if result.name == "bank_projections":
         lines = [
@@ -167,7 +192,17 @@ def render_report(result: ToolResult) -> str:
         return "\n".join(lines)
 
     if result.name == "bank_simulate_scenario":
-        return "\n".join(_metrics(report, _SCENARIO_METRICS, unit))
+        lines = ["Scenario simulation"]
+        if report.get("cancel_keyword"):
+            lines.append(
+                f"Assumption: remove debits matching {report['cancel_keyword']}."
+            )
+        if report.get("reduce_category"):
+            lines.append(
+                f"Assumption: reduce {report['reduce_category']} spending by "
+                f"{_number(report['reduce_percent'], 'percent')}."
+            )
+        return "\n".join([*lines, *_metrics(report, _SCENARIO_METRICS, unit)])
 
     if result.name == "bank_category_transactions":
         return (

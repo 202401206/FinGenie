@@ -27,6 +27,7 @@ from app.ai.tools import (
     execute_tool,
     merge_source_refs,
 )
+from app.analysis.spending_category_analyzer import ORDERED_CATEGORIES
 from app.core.config import get_settings
 from app.schemas.responses import ChatResponse
 
@@ -108,11 +109,9 @@ async def chat_with_workspace(
     if get_settings().number_guard_strict:
         return await _strict_chat(cleaned_msg, workspace_data)
 
-    if "transactions" in workspace_data and _is_monthly_cash_flow_request(cleaned_msg):
-        monthly = execute_tool("bank_monthly_cash_flow", {}, workspace_data)
-        return await _render_scoped_analysis_response(
-            [monthly], workspace_data, strict=False, user_message=cleaned_msg
-        )
+    direct_answer = await _direct_financial_reply(cleaned_msg, workspace_data)
+    if direct_answer is not None:
+        return direct_answer
 
     if provider is not None:
         llm: LLMProvider = provider
@@ -764,6 +763,10 @@ def _comparison_periods(
     message: str, data: dict[str, Any]
 ) -> tuple[tuple[str, ...], str | None]:
     if not (_MONTH_REFERENCE.search(message) or _RELATIVE_MONTH.search(message)):
+        if re.search(
+            r"\b(?:compare|comparison|difference between)\b", message, re.IGNORECASE
+        ):
+            return (), "Which two months and years would you like me to compare?"
         return (), None
     monthly = execute_tool("bank_monthly_cash_flow", {}, data)
     periods = {row["month"] for row in (monthly.report or {}).get("months", [])}
@@ -798,6 +801,101 @@ _STRICT_BALANCE_METRICS = {
     "balance difference": "balance_sheet_verify_reconciliation",
     "balance sheet reconciliation": "balance_sheet_verify_reconciliation",
 }
+
+
+_AMOUNT_QUESTION = re.compile(
+    r"how much (?:is|was|were|are) (?:the |my )?(?P<metric>.+)"
+)
+_MERCHANT_SPENDING = re.compile(
+    r"how much did i spend (?P<preposition>on|at|with) (?P<subject>[^?]+)",
+    re.IGNORECASE,
+)
+_MERCHANT_PERIOD = re.compile(r"\s+(?:in|during|for)\s+", re.IGNORECASE)
+_SPENDING_CATEGORIES = {name.casefold(): name for name in ORDERED_CATEGORIES}
+_SPENDING_CATEGORIES["groceries"] = "Food and Groceries"
+_QUOTES = {'"': '"', "'": "'", "“": "”", "‘": "’"}
+
+
+async def _direct_financial_reply(
+    message: str, data: dict[str, Any]
+) -> ChatResponse | None:
+    """Bind straightforward questions to server-selected tools and arguments."""
+    original = " ".join(message.split()).rstrip("?.!").strip()
+    question = original.casefold()
+    is_bank = "transactions" in data
+    metrics = _STRICT_BANK_METRICS if is_bank else _STRICT_BALANCE_METRICS
+    match = _STRICT_QUESTION.fullmatch(question)
+    tool = metrics.get(match["metric"]) if match else None
+    if tool is None and (amount_match := _AMOUNT_QUESTION.fullmatch(question)):
+        tool = metrics.get(amount_match["metric"])
+
+    if is_bank and _is_monthly_cash_flow_request(message):
+        tool = "bank_monthly_cash_flow"
+    if tool is not None and tool not in _SCOPED_ANALYSIS_TOOLS - {
+        "bank_monthly_cash_flow"
+    }:
+        return await _render_calculated_reply(
+            [execute_tool(tool, {}, data)], data, message
+        )
+
+    if not is_bank:
+        return None
+    if re.fullmatch(r"compare (?:my |the )?(?:monthly )?cash flow", question):
+        return ChatResponse(
+            text="Which two months and years would you like me to compare?"
+        )
+    if re.fullmatch(
+        r"(?:what (?:were|are)|show) (?:my |the )?statement savings", question
+    ):
+        return ChatResponse(
+            text="Do you mean net cash flow for the statement period or savings under a particular scenario?"
+        )
+
+    merchant_question = _MERCHANT_SPENDING.fullmatch(original)
+    if merchant_question is None:
+        return None
+    subject = merchant_question["subject"].strip()
+    if _RELATIVE_MONTH.search(subject):
+        return ChatResponse(text="Which month and year would you like me to check?")
+
+    arguments = {"direction": "debit"}
+    subject_and_period = _MERCHANT_PERIOD.split(subject, maxsplit=1)
+    if len(subject_and_period) == 2:
+        subject, period = subject_and_period
+        if not _MONTH_REFERENCE.fullmatch(period.rstrip(".")):
+            return None
+        monthly = execute_tool("bank_monthly_cash_flow", {}, data)
+        periods = {row["month"] for row in (monthly.report or {}).get("months", [])}
+        requested, clarification = _requested_months(period, periods)
+        if clarification:
+            return ChatResponse(text=clarification)
+        if len(requested) != 1:
+            return ChatResponse(text="Which month and year would you like me to check?")
+        arguments["month"] = requested[0]
+
+    quoted = len(subject) >= 2 and _QUOTES.get(subject[0]) == subject[-1]
+    if quoted:
+        subject = subject[1:-1].strip()
+    if not subject:
+        return None
+    category = _SPENDING_CATEGORIES.get(subject.casefold())
+    if category and not quoted and merchant_question["preposition"].casefold() == "on":
+        if "month" not in arguments:
+            result = execute_tool(
+                "bank_category_transactions", {"category": category}, data
+            )
+            return await _render_calculated_reply([result], data, message)
+        arguments["category"] = category
+    else:
+        if not quoted and re.search(
+            r"\b(?:and|or|versus|between|over|under|this|last)\b",
+            subject,
+            re.IGNORECASE,
+        ):
+            return None
+        arguments["keyword"] = subject
+    result = execute_tool("bank_query_transactions", arguments, data)
+    return await _render_calculated_reply([result], data, message)
 
 
 async def _strict_chat(message: str, data: dict[str, Any]) -> ChatResponse:

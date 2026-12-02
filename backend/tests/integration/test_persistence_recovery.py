@@ -15,7 +15,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app.ai.providers.groq_provider import GroqResponse
 from app.core.security import require_user
 from app.db.errors import UnsupportedDocumentType, WorkspaceNotFound
 from app.db.repositories.parsed_documents import ParsedDocumentRepository
@@ -986,21 +985,21 @@ def test_uploaded_bank_statement_feeds_owned_analysis(api_database_client):
             "bank_statement",
             "personal",
             "a",
-            "Net cash flow is INR 2500.",
+            "Net cash flow was INR 2500",
             "bank.net_cash_flow.v1",
         ),
         (
             "balance_sheet",
             "business",
             "a",
-            "Working capital is INR 7000000.",
+            "Working capital was INR 7000000",
             "balance_sheet.working_capital.v1",
         ),
         (
             "balance_sheet",
             "business",
             "b",
-            "Working capital is USD 400000000.",
+            "Working capital was USD 400000000",
             "balance_sheet.working_capital.v1",
         ),
     ],
@@ -1009,19 +1008,14 @@ def test_uploaded_document_feeds_owned_summary(
     api_database_client, monkeypatch, kind, user_type, layout, summary_text, calculation
 ):
     client, _ = api_database_client
-    calls = []
 
-    class MockProvider:
-        is_configured = True
-
-        async def generate(self, *, messages, temperature):
-            calls.append(messages)
-            return GroqResponse(content=summary_text, finish_reason="stop")
+    def unexpected_provider():
+        pytest.fail("Regular summaries should render from the stored statement.")
 
     async def unexpected_chat(*args):
         pytest.fail("A foreign workspace reached the chat engine.")
 
-    monkeypatch.setattr("app.ai.summary.GroqProvider", MockProvider)
+    monkeypatch.setattr("app.ai.summary._default_provider", unexpected_provider)
     monkeypatch.setattr("app.api.routes.ai.chat_with_workspace", unexpected_chat)
     uploaded = statement_upload(
         client,
@@ -1040,21 +1034,19 @@ def test_uploaded_document_feeds_owned_summary(
     )
     assert foreign_summary.status_code == foreign_chat.status_code == 404
     assert foreign_summary.json()["detail"]["code"] == "workspace_not_found"
-    assert calls == []
 
     owned = client.post(
         f"{url}/summary", headers={"Authorization": "Bearer token-a"}, json={}
     )
     assert owned.status_code == 200, owned.text
     result = owned.json()
-    assert result["text"] == summary_text
+    assert summary_text in result["text"]
     assert result["disclaimer"] == "This is not financial advice."
     assert calculation in result["calculation_ids"]
     assert {source["document_id"] for source in result["source_refs"]} == {document_id}
     assert all(source["source_rows"] for source in result["source_refs"])
-    (messages,) = calls
-    assert document_id not in messages[1]["content"]
-    assert "Synthetic" not in messages[1]["content"]
+    assert document_id not in result["text"]
+    assert "Synthetic" not in result["text"]
 
 
 @pytest.mark.parametrize(

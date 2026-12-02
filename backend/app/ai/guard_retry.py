@@ -10,7 +10,9 @@ from uuid import UUID
 
 from app.ai.claim_guard import evidence_from_tool_results, verify_claims_response
 from app.ai.number_guard import GuardIssue, verify_tool_results_text
-from app.ai.providers.groq_provider import GroqProvider
+from app.ai.providers import LLMProvider
+from app.ai.providers.gemini_provider import GeminiAPIError
+from app.ai.providers.groq_provider import GroqAPIError
 from app.ai.tools import ToolResult
 
 
@@ -45,7 +47,7 @@ async def verify_and_retry_text(
     initial_text: str,
     tool_results: Sequence[ToolResult],
     messages: list[dict[str, Any]],
-    llm: GroqProvider,
+    llm: LLMProvider,
     max_retries: int = 2,
     *,
     initial_finish_reason: str = "stop",
@@ -128,7 +130,7 @@ async def verify_and_retry_text(
 async def generate_verified_claims(
     tool_results: list[ToolResult],
     data: dict[str, Any],
-    llm: GroqProvider | None = None,
+    llm: LLMProvider | None = None,
 ) -> tuple[str, list[ToolResult]]:
     """Render verified claims and return only the calculations shown in the answer."""
     metadata = data.get("source_metadata")
@@ -193,7 +195,13 @@ async def generate_verified_claims(
             {"role": "user", "content": f"Verified claims:\n{candidate_json}"},
         ]
         for attempt in range(3):
-            response = await llm.generate(messages=conversation, temperature=0.0)
+            try:
+                response = await llm.generate(messages=conversation, temperature=0.0)
+            except (GeminiAPIError, GroqAPIError) as error:
+                if error.status_code not in {429, 503, 504}:
+                    raise
+                # The local payload already passed complete, scoped verification.
+                break
             check = verify_claims_response(
                 response.content or "",
                 evidence,

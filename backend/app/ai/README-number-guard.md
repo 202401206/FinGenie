@@ -23,7 +23,9 @@ Add this setting to the backend `.env` and restart the backend.
 FINGENIE_NUMBER_GUARD_STRICT=true
 ```
 
-The default is `false`, which uses the existing free-text check.
+The default is `false`. Regular summaries render directly from verified
+calculations. Regular chat binds supported direct questions to their tools and
+uses the free-text check for other model-written replies.
 
 With the flag on, chat handles explicit requests for a supported metric on the
 current document. For example, “What were my total credits?” runs the credit
@@ -36,6 +38,8 @@ must return every available metric. Invalid or incomplete replies get up to
 two retries before the API returns `ai_validation_failed`. The server renders
 the figures in a stable order and includes citations only for figures it shows.
 Offline strict summaries render directly from the same verified calculations.
+A provider rate limit, service unavailable error, or gateway timeout also
+returns that local result after it passes scoped verification.
 
 Reporting context comes from the stored document. Native dates and UUIDs are
 supported. A document without reporting dates receives a fixed explanation
@@ -195,9 +199,9 @@ must cover one document per call. Multiple periods in that document are allowed.
 ### Chat and summary integration
 
 The shared synthesis step in `guard_retry.py` builds claim candidates from the
-executed tools and the server's document metadata. It asks the provider to
-select claims for chat or include every available claim for summaries. It
-renders only claims that pass verification. Missing reporting context fails
+executed tools and the server's document metadata. Strict chat renders these
+claims locally. When configured, the summary provider returns every available
+claim for validation. Missing reporting context fails
 validation before synthesis, and unavailable values are omitted. The response
 envelope carries the calculation IDs and source references from the tool run.
 
@@ -210,7 +214,7 @@ envelope carries the calculation IDs and source references from the tool run.
   It does not verify advice, explanations or whether every requested metric was
   included. A provider `stop` signal is not a guarantee of a comprehensive answer.
 - It does not add forecasting, history, cross-document comparison or new tools.
-- With the flag off, the free-text checks described below apply.
+- With the flag off, these free-text limits apply to model-written chat replies.
 
 ## Limits of the original free-text checker
 

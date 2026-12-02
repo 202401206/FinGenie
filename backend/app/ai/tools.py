@@ -857,6 +857,14 @@ def _execute_query_transactions(
             "match_count": len(matches),
             "total_amount": str(total),
             "transactions": matches[:25],
+            "filters": {
+                "keyword": keyword,
+                "month": month,
+                "direction": direction,
+                "category": category_filter,
+                "min_amount": min_amt,
+                "max_amount": max_amt,
+            },
         },
     )
 
@@ -952,6 +960,7 @@ def _execute_simulate_scenario(
     total_debit = Decimal("0")
     savings = Decimal("0")
     source_rows: list[int] = []
+    field_paths: list[str] = []
 
     classify_fn = (
         getattr(spending_category_analyzer, "_classify_description", None)
@@ -964,26 +973,31 @@ def _execute_simulate_scenario(
         else None
     )
 
-    for tx in data.get("transactions") or []:
+    for index, tx in enumerate(data.get("transactions") or []):
         if not isinstance(tx, dict):
             continue
         cr = Decimal(str(tx.get("credit") or 0))
         dr = Decimal(str(tx.get("debit") or 0))
         total_credit += cr
         total_debit += dr
+        if cr != 0 or dr != 0:
+            row = tx.get("source_row")
+            if isinstance(row, int) and row > 0:
+                source_rows.append(row)
+            if cr != 0:
+                field_paths.append(f"transactions[{index}].credit")
+            if dr != 0:
+                field_paths.append(f"transactions[{index}].debit")
         if dr <= 0:
             continue
         desc = str(tx.get("description") or "")
-        matched = False
         if cancel_kw and cancel_kw in desc.casefold():
             savings += dr
-            matched = True
+            field_paths.append(f"transactions[{index}].description")
         elif reduce_cat and reduce_pct > 0 and classify_fn and norm_fn:
             if classify_fn(norm_fn(desc)).casefold() == reduce_cat:
                 savings += (dr * reduce_pct / Decimal("100")).quantize(Decimal("0.01"))
-                matched = True
-        if matched and isinstance(tx.get("source_row"), int) and tx["source_row"] > 0:
-            source_rows.append(tx["source_row"])
+                field_paths.append(f"transactions[{index}].description")
 
     current_net = total_credit - total_debit
     projected_debit = total_debit - savings
@@ -1000,11 +1014,13 @@ def _execute_simulate_scenario(
                 document_id=doc_id,
                 sheet_name=sheet_name,
                 source_rows=sorted(set(source_rows)),
-                field_paths=[],
+                field_paths=field_paths,
             )
         ],
         report={
             "estimated_savings": str(savings),
+            "cancel_keyword": cancel_kw,
+            "reduce_category": reduce_cat,
             "current_total_debit": str(total_debit),
             "projected_total_debit": str(projected_debit),
             "current_net_cash_flow": str(current_net),

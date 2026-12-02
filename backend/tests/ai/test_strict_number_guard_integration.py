@@ -1,13 +1,15 @@
 import json
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
 
 from app.ai.chatbot import chat_with_workspace
 from app.ai.guard_retry import AIValidationError
-from app.ai.providers.groq_provider import GroqResponse
+from app.ai.providers.gemini_provider import GeminiAPIError
+from app.ai.providers.groq_provider import GroqAPIError, GroqResponse
 from app.ai.summary import generate_summary
 from app.core.config import Settings, get_settings
 
@@ -22,6 +24,8 @@ class ScriptedProvider:
     async def generate(self, messages, **kwargs):
         self.calls.append(kwargs)
         step = next(self.steps)
+        if isinstance(step, Exception):
+            raise step
         if isinstance(step, GroqResponse):
             return step
         payload = next(
@@ -209,9 +213,31 @@ async def test_strict_chat_reports_unavailable_metric_without_citing_it(strict, 
 
 
 @pytest.mark.anyio
-async def test_flag_off_keeps_free_text_summary(monkeypatch, bank):
-    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
-    provider = ScriptedProvider(GroqResponse("Total credits were INR 5000."))
-    assert (
-        await generate_summary(bank, provider)
-    ).text == "Total credits were INR 5000."
+@pytest.mark.parametrize(
+    "error",
+    [
+        GroqAPIError(429, "rate limited"),
+        GeminiAPIError(503, "temporarily unavailable"),
+        GroqAPIError(504, "gateway timeout"),
+    ],
+)
+async def test_strict_summary_uses_verified_local_result_on_provider_outage(
+    strict, bank, error
+):
+    provider = ScriptedProvider(error)
+    offline = await generate_summary(
+        bank, provider=SimpleNamespace(is_configured=False)
+    )
+
+    result = await generate_summary(bank, provider)
+
+    assert result == offline
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.anyio
+async def test_strict_summary_preserves_non_transient_provider_errors(strict, bank):
+    error = GroqAPIError(401, "invalid credentials")
+    with pytest.raises(GroqAPIError) as raised:
+        await generate_summary(bank, ScriptedProvider(error))
+    assert raised.value is error

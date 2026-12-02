@@ -167,6 +167,10 @@ def test_agentic_tools_registered_and_accurate() -> None:
     assert sim.value == Decimal("1947.00")
     assert sim.report is not None
     assert sim.report["projected_net_cash_flow"] == "84550.00"
+    (scenario_source,) = sim.source_refs
+    assert scenario_source.source_rows == list(range(2, 13))
+    assert "transactions[0].credit" in scenario_source.field_paths
+    assert "transactions[2].description" in scenario_source.field_paths
 
     # 5. Financial calculator (safe AST Decimal math)
     calc = execute_tool(
@@ -259,69 +263,6 @@ class _ScriptedProvider:
         return response
 
 
-@pytest.mark.parametrize(
-    "tool,args,corrected_text,calculation_id",
-    [
-        pytest.param(
-            "bank_category_transactions",
-            {"category": "Shopping"},
-            "Shopping accounted for 60.36% of categorized spending.",
-            "bank.spending_categories.v1",
-            id="category-drilldown",
-        ),
-        pytest.param(
-            "bank_simulate_scenario",
-            {"cancel_keyword": "Netflix"},
-            "Without Netflix, the projected net cash flow is INR 84550.00.",
-            "bank.simulate_scenario.v1",
-            id="scenario",
-        ),
-        pytest.param(
-            "financial_calculator",
-            {"expression": "240000 / 3", "unit": "INR"},
-            "The result is INR 80000.00.",
-            "ai.financial_calculator.v1",
-            id="calculator",
-        ),
-    ],
-)
-def test_chat_retries_unsupported_figures_from_agentic_tools(
-    monkeypatch: pytest.MonkeyPatch,
-    tool: str,
-    args: dict[str, Any],
-    corrected_text: str,
-    calculation_id: str,
-) -> None:
-    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
-    data = _agent_statement()
-    provider = _ScriptedProvider(
-        GroqResponse(
-            tool_calls=[ToolCall(id="call_agent_tool", name=tool, arguments=args)],
-            finish_reason="tool_calls",
-        ),
-        GroqResponse(content="The answer is INR 99999.00."),
-        GroqResponse(content=corrected_text),
-    )
-
-    response = asyncio.run(
-        chat_with_workspace("Please run the calculation.", data, provider=provider)
-    )
-
-    assert len(provider.messages_by_call) == 3
-    correction_prompt = provider.messages_by_call[-1][-1]["content"]
-    assert "SECURITY REJECTION" in correction_prompt
-    assert "99999.00" in correction_prompt
-    assert response.text == corrected_text
-    assert response.calculation_ids == [calculation_id]
-    if tool == "financial_calculator":
-        assert response.source_refs == []
-    else:
-        (source,) = response.source_refs
-        assert source.document_id == data["source_metadata"]["document_id"]
-        assert source.sheet_name == "Statement"
-        assert source.source_rows
-
-
 def test_chat_rejects_figures_carried_over_from_history_without_evidence(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -404,6 +345,22 @@ def test_chat_keeps_monthly_debits_with_their_own_month(
 @pytest.mark.parametrize(
     "tool_calls,bad_text,expected_lines",
     [
+        pytest.param(
+            [("bank_category_transactions", {"category": "Shopping"})],
+            "Your food expenses were INR 95000.00.",
+            ["Debit outflow for Shopping: INR 95000.00."],
+            id="category-is-not-relabelled",
+        ),
+        pytest.param(
+            [("bank_simulate_scenario", {"cancel_keyword": "Netflix"})],
+            "Your actual net cash flow was INR 84550.00.",
+            [
+                "Assumption: remove debits matching netflix.",
+                "Current net cash flow: INR 82603.00.",
+                "Projected net cash flow: INR 84550.00.",
+            ],
+            id="scenario-is-labelled-as-projected",
+        ),
         pytest.param(
             [("workspace_full_audit", {})],
             "October debits were INR 21099.00.",
@@ -559,7 +516,9 @@ def test_chat_rejects_truncated_drafts_and_corrections(
     if recovers:
         response = asyncio.run(
             chat_with_workspace(
-                "What is my closing balance?", _agent_statement(), provider
+                "Analyze the final entry on this statement.",
+                _agent_statement(),
+                provider,
             )
         )
         assert response.text == complete
@@ -567,7 +526,9 @@ def test_chat_rejects_truncated_drafts_and_corrections(
         with pytest.raises(AIValidationError, match="incomplete"):
             asyncio.run(
                 chat_with_workspace(
-                    "What is my closing balance?", _agent_statement(), provider
+                    "Analyze the final entry on this statement.",
+                    _agent_statement(),
+                    provider,
                 )
             )
     assert len(provider.messages_by_call) == 4
@@ -702,3 +663,117 @@ def test_compare_months_does_not_guess_a_missing_period(
     assert "Which two months and years" in reply.text
     assert reply.calculation_ids == []
     assert reply.source_refs == []
+
+
+@pytest.mark.parametrize(
+    "question,calculation,expected",
+    [
+        (
+            "How much did I spend on Netflix?",
+            "bank.query_transactions.v1",
+            ["keyword: netflix", "Total matching amount: INR 1947.00."],
+        ),
+        (
+            'How much did I spend on "Netflix"?',
+            "bank.query_transactions.v1",
+            ["keyword: netflix", "Total matching amount: INR 1947.00."],
+        ),
+        (
+            "How much did I spend on “Netflix”?",
+            "bank.query_transactions.v1",
+            ["keyword: netflix", "Total matching amount: INR 1947.00."],
+        ),
+        (
+            "How much did I spend on groceries?",
+            "bank.spending_categories.v1",
+            ["Debit outflow for Food and Groceries: INR 450.00."],
+        ),
+        (
+            "How much did I spend on groceries in September?",
+            "bank.query_transactions.v1",
+            [
+                "category: food and groceries",
+                "month: 2026-09",
+                "Total matching amount: INR 450.00.",
+            ],
+        ),
+        (
+            "How much did I spend at Netflix in Oct.?",
+            "bank.query_transactions.v1",
+            [
+                "keyword: netflix",
+                "month: 2026-10",
+                "Total matching amount: INR 649.00.",
+            ],
+        ),
+        (
+            "How much was my closing balance?",
+            "bank.closing_balance.v1",
+            ["Closing balance: INR 132603.00."],
+        ),
+    ],
+)
+def test_direct_financial_questions_use_the_requested_calculation(
+    monkeypatch, question, calculation, expected
+):
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider()
+
+    response = asyncio.run(chat_with_workspace(question, _agent_statement(), provider))
+
+    for line in expected:
+        assert line in response.text
+    assert response.calculation_ids == [calculation]
+    assert response.source_refs
+    assert not provider.messages_by_call
+
+
+@pytest.mark.parametrize(
+    "question,expected",
+    [
+        ("Compare cash flow.", "Which two months and years"),
+        ("What were my statement savings?", "Do you mean net cash flow"),
+        ("How much did I spend on Netflix last month?", "Which month and year"),
+        ("How much did I spend on Netflix during this month?", "Which month and year"),
+    ],
+)
+def test_ambiguous_direct_financial_questions_ask_for_clarification(
+    monkeypatch, question, expected
+):
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider()
+
+    response = asyncio.run(chat_with_workspace(question, _agent_statement(), provider))
+
+    assert expected in response.text
+    assert not response.calculation_ids
+    assert not response.source_refs
+    assert not provider.messages_by_call
+
+
+def test_chat_labels_calculator_inputs_as_arithmetic(monkeypatch):
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[
+                ToolCall(
+                    "math",
+                    "financial_calculator",
+                    {"expression": "80000 - 60000", "unit": "INR"},
+                )
+            ],
+            finish_reason="tool_calls",
+        ),
+        GroqResponse(content="Your statement savings were INR 20000.00."),
+    )
+
+    response = asyncio.run(
+        chat_with_workspace(
+            "Calculate 80000 minus 60000.", _agent_statement(), provider
+        )
+    )
+
+    assert "Arithmetic result for `80000 - 60000`: INR 20000.00." in response.text
+    assert "statement savings" not in response.text
+    assert response.calculation_ids == ["ai.financial_calculator.v1"]
+    assert not response.source_refs
