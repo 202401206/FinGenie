@@ -10,15 +10,45 @@ Number Guard checks whether numbers in an AI-written answer match the supplied
 calculation results. For example, credits of INR 5,000 do not support an answer
 claiming INR 5,500. The checker returns `False` for the unsupported answer.
 
-This module follows the AI + Analysis team's integration contract. It has no
-LLM, API, database or financial-calculation dependency, and can be merged into
-`main` independently of the AI integration branch.
+The existing numeric checker follows the team integration contract. The new
+opt-in structured checker in `claim_guard.py` also verifies which metric,
+document and reporting period each number belongs to. Both use deterministic
+checks without an LLM, API key or database.
+
+## Enable strict mode locally
+
+Add this setting to the backend `.env` and restart the backend.
+
+```dotenv
+FINGENIE_NUMBER_GUARD_STRICT=true
+```
+
+The default is `false`, which uses the existing free-text check.
+
+With the flag on, chat handles explicit requests for a supported metric on the
+current document. For example, “What were my total credits?” runs the credit
+calculation and displays its verified result and sources without a provider
+call. Questions with ambiguous scope, multiple metrics or unsupported
+calculations receive a fixed clarification listing the supported metrics.
+
+Strict summaries use structured provider replies when configured. The provider
+must return every available metric. Invalid or incomplete replies get up to
+two retries before the API returns `ai_validation_failed`. The server renders
+the figures in a stable order and includes citations only for figures it shows.
+Offline strict summaries render directly from the same verified calculations.
+
+Reporting context comes from the stored document. Native dates and UUIDs are
+supported. A document without reporting dates receives a fixed explanation
+without amounts or citations. Missing amounts are reported as unavailable.
 
 ## Files
 
 | File | Responsibility |
 |---|---|
 | [number_guard.py](number_guard.py) | Numeric parsing, exact Decimal comparisons, boolean interface and optional unit-aware checks. |
+| [claim_guard.py](claim_guard.py) | Structured claim validation, tool-result adapter and safe rendering. |
+| [test_claim_guard.py](../../tests/ai/test_claim_guard.py) | Metric, period, document, precision, malformed-response and cutoff regression tests. |
+| [demo_claim_guard.py](../../scripts/demo_claim_guard.py) | Readable synthetic demonstration without a provider call. |
 | [test_number_guard.py](../../tests/ai/test_number_guard.py) | Automated checks for supported notation, unsupported numbers, invalid inputs, precision and both contract parameter names. |
 
 ## Setup and tests
@@ -30,7 +60,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r backend/requirements-dev.txt
 cd backend
-python -m pytest tests/ai/test_number_guard.py -q
+python -m pytest tests/ai/test_number_guard.py tests/ai/test_claim_guard.py -q
+python -m scripts.demo_claim_guard
 python -m ruff check app/ai/number_guard.py tests/ai/test_number_guard.py
 ```
 
@@ -38,10 +69,8 @@ On Windows, use `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1` to create
 and activate the environment. The checker and its tests need no API key.
 Run `python -m pytest -q` from `backend` for the complete backend suite.
 
-Verified on 31 October 2026: **143 guard cases passed**, **212 total backend
-cases passed** after merging the current main branch, and Ruff passed. Parameterized inputs
-count as separate cases. The suite emitted a non-failing Starlette/httpx
-deprecation warning.
+Parameterized inputs count as separate test cases. The demo uses synthetic
+claims and does not call Groq.
 
 ## Required team interface
 
@@ -118,26 +147,72 @@ is accepted. A numeric-only bullet such as `- 5000 INR` is rejected because the
 dash is indistinguishable from a detached negative sign. Do not strip such signs
 before checking; doing so could turn a negative claim into a positive amount.
 
-## Integration ownership
+## Structured verification upgrade
 
-The Number Guard only returns a checking decision. The AI integration layer
-owns the following workflow:
+The old checker may accept `Total debits: INR 5000` when 5000 is actually the
+credit total. The new checker requires the AI to return a JSON claim, checks
+it against the matching metric, and builds the visible sentence itself.
 
-```text
-Calculate results → Generate draft → Check draft
-                                     ├─ Pass: return answer
-                                     └─ Fail: request one correction → Check again
-                                                                        ├─ Pass: return answer
-                                                                        └─ Fail: HTTP 502
+Example response format:
+
+```json
+{
+  "claims": [{
+    "metric": "bank_total_credit",
+    "value": "5000",
+    "unit": "INR",
+    "document_id": "statement-a",
+    "period_start": "2026-10-01",
+    "period_end": "2026-10-31"
+  }]
+}
 ```
 
-The final error code is `ai_validation_failed`, as requested in the team guide.
-This standalone module does not raise HTTP errors or make provider calls.
-Local, unpushed branch `feat/number-guard-integration` contains experimental
-wiring, retry/error handling and live demonstrations on top of the AI branch.
-The shared AI branch owns the final integration.
+The six fields are required strings. Values use plain decimal notation, with
+no grouping, exponent or scale words. The root permits only `claims`, and each
+claim permits only the six fields above. Extra labels, prose, duplicate JSON
+keys and repeated claims are rejected. A single failed claim rejects the entire
+answer and returns `text=None`.
 
-## Limits
+For available credit evidence of INR 5000, the server renders:
+
+```text
+Total credits (2026-10-01 to 2026-10-31): INR 5000.
+```
+
+It rejects a changed metric, value, currency, document or either period boundary.
+It requires the provider finish reason to be `stop` and no pending tool calls,
+even if the response JSON and all values are otherwise correct. Unavailable
+values never become zero. Duplicate evidence is rejected as ambiguous.
+
+Supported metrics are the seven existing financial tool names in `LABELS`.
+Current ratio uses `ratio`; the other metrics use an uppercase currency code.
+Currency codes are compared exactly, not checked against an ISO currency list.
+Dates must be valid canonical `YYYY-MM-DD`, with the start no later than the end.
+For a balance-sheet snapshot, use its as-of date for both boundaries. Evidence
+must cover one document per call. Multiple periods in that document are allowed.
+
+### Chat and summary integration
+
+The shared synthesis step in `guard_retry.py` builds claim candidates from the
+executed tools and the server's document metadata. It asks the provider to
+select claims for chat or include every available claim for summaries. It
+renders only claims that pass verification. Missing reporting context fails
+validation before synthesis, and unavailable values are omitted. The response
+envelope carries the calculation IDs and source references from the tool run.
+
+## Limits of structured checking
+
+- It verifies claims against trusted evidence, not the underlying calculations
+  or authenticity of source documents. Incorrect server-supplied context remains
+  incorrect. Source-row citations are owned by the existing tools and routes.
+- It renders fixed financial sentences rather than checking arbitrary prose.
+  It does not verify advice, explanations or whether every requested metric was
+  included. A provider `stop` signal is not a guarantee of a comprehensive answer.
+- It does not add forecasting, history, cross-document comparison or new tools.
+- With the flag off, the free-text checks described below apply.
+
+## Limits of the original free-text checker
 
 - Numeric membership does not verify metric meaning. “Debits were 5000” may
   pass when the evidence contains a credit of 5000.
@@ -153,3 +228,45 @@ The shared AI branch owns the final integration.
 A passing result means supported numeric literals, not a guarantee that every
 claim in the answer is correct. Automated tests are deterministic; live model
 behaviour is verified separately in the integration branch.
+
+## Verify bank analysis reports
+
+Build scoped evidence from the trusted result of an executed bank analysis
+function, before converting the result to JSON. Use the saved document's ID
+and reporting dates. Select the facts that answer the user's request and
+return the server-rendered lines with their source references.
+
+```python
+from app.ai.analysis_evidence import build_analysis_evidence
+from app.ai.number_guard import verify_tool_results_text
+
+evidence = build_analysis_evidence(
+    report, document_id=document_id, period_start=period_start, period_end=period_end
+)
+selected = [fact for fact in evidence.facts if fact.key == "2026-02/total_debit"]
+answer = "\n".join(fact.line for fact in selected)
+check = verify_tool_results_text(answer, (), analysis_evidence=evidence)
+```
+
+Use `check.valid` before returning the answer. Track citations from
+`fact.source_refs` for the selected facts only. Keep each answer to one report
+and at most 50 facts. Empty evidence or an empty selection needs a fixed
+unavailable or clarification response.
+
+The adapter handles monthly cash flow, potential duplicates, recurring
+transactions, spending categories and unusual transactions. The complete line
+check preserves month and category context and labels recurrence dates as
+expected. Calls without scoped evidence use the existing numeric-literal check.
+
+### Structured claims from a bank analysis report
+
+Use the same `build_analysis_evidence()` adapter for structured verification.
+Build the permitted claim objects with `evidence.claim(fact)`. Put those
+objects under a JSON `claims` array. Verify the completed provider reply with
+`verify_analysis_claims_response()` in `claim_guard.py`, passing the actual
+finish reason and tool-call state. Return the verified text and the
+`source_refs` of the selected `analysis_facts` only. The verifier checks the
+saved document, reporting period, metric scope, unit, and exact value.
+
+The bank analysis report adapters are shared with the regular guard. The
+chat tool registry controls when these reports are available to the assistant.
