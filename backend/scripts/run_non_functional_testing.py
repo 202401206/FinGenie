@@ -24,7 +24,7 @@ from app.ai.providers.groq_provider import GroqError, GroqProvider
 from app.ai.summary import generate_summary
 from app.ai.tools import execute_tool
 from app.analysis.bank_kpis import calculate_bank_kpis
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/testing-evidence/non-functional-results.json"
@@ -93,9 +93,28 @@ def exit_status(report):
     )
 
 
+class ObservedProvider:
+    """Count attempted and successful calls through the configured Groq client."""
+
+    def __init__(self, provider):
+        self.provider = provider
+        self.attempts = 0
+        self.responses = 0
+
+    @property
+    def is_configured(self):
+        return self.provider.is_configured
+
+    async def generate(self, *args, **kwargs):
+        self.attempts += 1
+        result = await self.provider.generate(*args, **kwargs)
+        self.responses += 1
+        return result
+
+
 async def live_checks(env_file, bank):
     settings = Settings(_env_file=env_file)
-    provider = GroqProvider(settings=settings)
+    provider = ObservedProvider(GroqProvider(settings=settings))
     if not provider.is_configured:
         return {"status": "unconfigured", "cases": []}
     questions = [
@@ -123,18 +142,39 @@ async def live_checks(env_file, bank):
     ]
     credit = tools[0]
     expected_credit = f"Total credits: {credit.unit} {credit.value}."
+    strict_summary = bool(getattr(get_settings(), "number_guard_strict", False))
+    local_summary = (
+        await generate_summary(bank, SimpleNamespace(is_configured=False))
+        if strict_summary
+        else None
+    )
     rows = []
     for index in range(3):
+        calls_before = provider.attempts
+        responses_before = provider.responses
         started = time.perf_counter()
         try:
             response = await generate_summary(bank, provider)
+            attempts = provider.attempts - calls_before
+            responses = provider.responses - responses_before
+            if not attempts:
+                status, verdict = "provider_not_used", "inconclusive"
+            elif responses < attempts:
+                status, verdict = "returned_with_provider_failure", "inconclusive"
+            else:
+                valid = (
+                    response == local_summary
+                    if strict_summary
+                    else verify_tool_results_text(response.text, tools).valid
+                )
+                status, verdict = "returned", "passed" if valid else "failed"
             rows.append(
                 {
                     "id": f"summary_{index + 1}",
-                    "status": "returned",
-                    "verdict": "passed"
-                    if verify_tool_results_text(response.text, tools).valid
-                    else "failed",
+                    "status": status,
+                    "verdict": verdict,
+                    "provider_attempts": attempts,
+                    "provider_responses": responses,
                     "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
                     "text": response.text,
                     "calculation_ids": response.calculation_ids,
@@ -148,6 +188,8 @@ async def live_checks(env_file, bank):
                     if isinstance(exc, AIValidationError)
                     else "provider_error",
                     "verdict": "inconclusive",
+                    "provider_attempts": provider.attempts - calls_before,
+                    "provider_responses": provider.responses - responses_before,
                     "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
                     "error_type": type(exc).__name__,
                 }
@@ -200,20 +242,28 @@ async def live_checks(env_file, bank):
                     "error_type": type(exc).__name__,
                 }
             )
-    successes = [
-        row["elapsed_ms"]
+    summary_attempts = [
+        row
         for row in rows
-        if row["id"].startswith("summary_") and row["status"] == "returned"
+        if row["id"].startswith("summary_") and row["provider_attempts"]
+    ]
+    successes = [
+        row["elapsed_ms"] for row in summary_attempts if row["status"] == "returned"
     ]
     return {
         "status": "executed",
         "model": settings.groq_model,
+        "summary_mode": "strict" if strict_summary else "regular",
         "summary_returned_latency": timing(successes) if successes else None,
         "summary_all_attempt_latency": timing(
-            [row["elapsed_ms"] for row in rows if row["id"].startswith("summary_")]
-        ),
-        "summary_return_rate": len(successes) / 3,
-        "verdict_scope": "Summary checks validate numeric support only. Chat passes require an exact grounded credit answer or exact refusal. Other prose requires manual review.",
+            [row["elapsed_ms"] for row in summary_attempts]
+        )
+        if summary_attempts
+        else None,
+        "summary_return_rate": len(successes) / len(summary_attempts)
+        if summary_attempts
+        else None,
+        "verdict_scope": "Live summary statistics require observed provider calls. Strict summaries are checked against the verified local result, and regular summaries are checked for numeric support. Chat passes require an exact grounded credit answer or exact refusal. Other prose requires manual review.",
         "cases": rows,
     }
 

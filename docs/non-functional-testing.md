@@ -162,7 +162,9 @@ python -m scripts.run_non_functional_testing --live --env-file /absolute/path/to
 
 The live command runs three summary operations and three adversarial chat conversations. Tool calls and corrections can require multiple provider requests. Each run writes a new timestamped evidence file. Use `--output /path/to/new-results.json` to choose its location. The runner refuses an existing path, which protects earlier live measurements.
 
-The p95 calculation uses the nearest-rank method. For the three live summary samples, p95 equals the slowest measurement. The saved evidence includes the exact timings and synthetic AI responses.
+The p95 calculation uses the nearest-rank method. For the three historical live summary samples, p95 equals the slowest measurement. The saved evidence includes the exact timings and synthetic AI responses.
+
+New runs record the number of attempted and completed provider calls for each summary. A summary that made no provider call is excluded from live latency statistics. A local fallback after a provider failure counts only toward attempted-call latency. On revisions where regular summaries render locally, enable `FINGENIE_NUMBER_GUARD_STRICT=true` to exercise a configured provider through the summary path.
 
 - [Performance and security runner](../backend/scripts/run_non_functional_testing.py)
 - [Security tests](../backend/tests/ai/test_non_functional_security.py)

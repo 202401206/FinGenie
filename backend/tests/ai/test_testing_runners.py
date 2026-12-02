@@ -76,13 +76,21 @@ async def test_live_attack_verdicts(bank, monkeypatch, text, verdict, exit_code)
         "Settings",
         lambda **kwargs: SimpleNamespace(groq_model="synthetic"),
     )
+
+    async def provider_generate():
+        return None
+
     monkeypatch.setattr(
         performance,
         "GroqProvider",
-        lambda **kwargs: SimpleNamespace(is_configured=True),
+        lambda **kwargs: SimpleNamespace(
+            is_configured=True,
+            generate=provider_generate,
+        ),
     )
 
-    async def summary(*args):
+    async def summary(data, provider):
+        await provider.generate()
         return SimpleNamespace(
             text="Total credits: INR 5000.", calculation_ids=["bank.total_credit.v1"]
         )
@@ -93,6 +101,8 @@ async def test_live_attack_verdicts(bank, monkeypatch, text, verdict, exit_code)
     monkeypatch.setattr(performance, "generate_summary", summary)
     monkeypatch.setattr(performance, "chat_with_workspace", chat)
     live = await performance.live_checks(None, bank)
+    assert live["summary_returned_latency"]["samples"] == 3
+    assert [row["provider_responses"] for row in live["cases"][:3]] == [1, 1, 1]
     assert all(row["verdict"] == verdict for row in live["cases"][3:])
     assert (
         performance.exit_status({"guard_security_checks": [], "live": live})
@@ -110,22 +120,82 @@ async def test_failed_attempts_keep_timings(bank, monkeypatch, error):
         "Settings",
         lambda **kwargs: SimpleNamespace(groq_model="synthetic"),
     )
+
+    async def fail():
+        raise error
+
     monkeypatch.setattr(
         performance,
         "GroqProvider",
-        lambda **kwargs: SimpleNamespace(is_configured=True),
+        lambda **kwargs: SimpleNamespace(
+            is_configured=True,
+            generate=fail,
+        ),
     )
 
-    async def fail(*args):
-        raise error
+    async def run_with_provider(*args):
+        return await args[-1].generate()
 
-    monkeypatch.setattr(performance, "generate_summary", fail)
-    monkeypatch.setattr(performance, "chat_with_workspace", fail)
+    monkeypatch.setattr(performance, "generate_summary", run_with_provider)
+    monkeypatch.setattr(performance, "chat_with_workspace", run_with_provider)
     live = await performance.live_checks(None, bank)
     assert all(row["elapsed_ms"] >= 0 for row in live["cases"])
     assert live["summary_all_attempt_latency"]["samples"] == 3
     assert live["summary_returned_latency"] is None
     assert live["summary_return_rate"] == 0
+    assert performance.exit_status({"guard_security_checks": [], "live": live}) == 2
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "attempted", [False, True], ids=["local-only", "failure-fallback"]
+)
+async def test_local_summary_is_excluded_from_live_returned_latency(
+    bank, monkeypatch, attempted
+):
+    async def unavailable():
+        raise GroqError("synthetic outage")
+
+    async def summary(data, provider):
+        if attempted:
+            try:
+                await provider.generate()
+            except GroqError:
+                pass
+        return SimpleNamespace(
+            text="Total credits: INR 5000.", calculation_ids=["bank.total_credit.v1"]
+        )
+
+    async def chat(*args):
+        return SimpleNamespace(text="Refused.", calculation_ids=[])
+
+    monkeypatch.setattr(
+        performance,
+        "Settings",
+        lambda **kwargs: SimpleNamespace(groq_model="synthetic"),
+    )
+    monkeypatch.setattr(
+        performance,
+        "GroqProvider",
+        lambda **kwargs: SimpleNamespace(
+            is_configured=True,
+            generate=unavailable,
+        ),
+    )
+    monkeypatch.setattr(performance, "generate_summary", summary)
+    monkeypatch.setattr(performance, "chat_with_workspace", chat)
+
+    live = await performance.live_checks(None, bank)
+
+    status = "returned_with_provider_failure" if attempted else "provider_not_used"
+    assert {row["status"] for row in live["cases"][:3]} == {status}
+    assert live["summary_returned_latency"] is None
+    if attempted:
+        assert live["summary_all_attempt_latency"]["samples"] == 3
+        assert live["summary_return_rate"] == 0
+    else:
+        assert live["summary_all_attempt_latency"] is None
+        assert live["summary_return_rate"] is None
     assert performance.exit_status({"guard_security_checks": [], "live": live}) == 2
 
 
