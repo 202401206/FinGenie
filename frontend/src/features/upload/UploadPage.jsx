@@ -697,16 +697,18 @@ export default function UploadPage({ onSelectWorkspace }) {
                   <span className="fg-demo-badge">
                     {workspace.document_type === "bank_statement"
                       ? "Bank statement"
-                      : workspace.document_type}
+                      : workspace.document_type === "balance_sheet"
+                        ? "Balance sheet"
+                        : workspace.document_type}
                   </span>
 
                   <button
                     type="button"
                     className="fg-dashboard-button"
                     onClick={() => onSelectWorkspace && onSelectWorkspace(workspace.id, workspace)}
-                    title="View transaction ledger for this workspace"
+                    title={workspace.document_type === "balance_sheet" ? "View balance sheet dashboard" : "View transaction ledger for this workspace"}
                   >
-                    View Transactions
+                    {workspace.document_type === "balance_sheet" ? "View Dashboard" : "View Transactions"}
                     <span aria-hidden="true">→</span>
                   </button>
                 </article>

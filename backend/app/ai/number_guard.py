@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Protocol, Sequence
 
+from app.ai.analysis_evidence import AnalysisEvidence
+
 
 class ToolEvidence(Protocol):
     """Structural interface: no dependency on the unmerged AI tool module."""
@@ -51,7 +53,10 @@ class VerificationResult:
 
 
 def verify_tool_results_text(
-    text: str, tool_results: Sequence[ToolEvidence]
+    text: str,
+    tool_results: Sequence[ToolEvidence],
+    *,
+    analysis_evidence: AnalysisEvidence | None = None,
 ) -> VerificationResult:
     """Check digit-based literals against available, finite Decimal/int results.
 
@@ -59,7 +64,33 @@ def verify_tool_results_text(
     Currency prefixes/suffixes and percent signs constrain matching units. Bare
     numbers can match any result, so metric-label correctness is NOT guaranteed.
     Dates, list numbering and number words are deliberately not allowlisted.
+
+    For bank analysis reports, pass scoped evidence and an empty tool-results
+    list. Each output line must match one complete server-rendered fact.
     """
+    if analysis_evidence is not None:
+        if tool_results:
+            return VerificationResult(
+                (GuardIssue("", "Use one evidence format per answer."),)
+            )
+        if not isinstance(text, str) or len(text) > 20000:
+            return VerificationResult((GuardIssue("", "Invalid analysis answer."),))
+        lines = text.strip().splitlines()
+        known = {fact.line for fact in analysis_evidence.facts}
+        if (
+            not 1 <= len(lines) <= 50
+            or len(lines) != len(set(lines))
+            or not set(lines) <= known
+        ):
+            return VerificationResult(
+                (
+                    GuardIssue(
+                        "", "Each analysis line needs a unique, scoped calculation."
+                    ),
+                )
+            )
+        return VerificationResult(())
+
     evidence = []
     for result in tool_results:
         value = result.value
