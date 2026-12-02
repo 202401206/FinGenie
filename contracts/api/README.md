@@ -1,9 +1,10 @@
-# V1 endpoint contract plan
+# V1 endpoint contract
 
-Health, identity, workspace reads and bank-statement uploads are implemented. Later endpoints below are proposed
-conventions for review, not fake routes or promises of an existing API. Endpoint
-names and sprint placement come from the user's request; the PDF specifies the
-upload fields and overall workflow.
+This file describes the implemented V1 routes and their frontend contracts.
+Sprint 3 chat and bank projections are integrated on the release branch. See
+the [final frontend/release handoff](../../docs/sprint-3-release-handoff.md) and
+[verification scope](../../docs/sprint-3-verification.md). Deployed-host,
+live-provider and browser acceptance remain separate release checks.
 
 | Sprint | Method | Path | Success |
 | --- | --- | --- | --- |
@@ -14,11 +15,18 @@ upload fields and overall workflow.
 | 1 | GET | `/api/workspaces/{id}` | 200 |
 | 1 | GET | `/api/workspaces/{id}/transactions` | 200 |
 | 2 | GET | `/api/workspaces/{id}/analysis` | 200 |
+| 2 | GET | `/api/workspaces/{id}/dashboard` | 200 |
 | 2 | POST | `/api/workspaces/{id}/summary` | 200 |
+| 2 | GET | `/api/upload-attempts` | 200 |
+| 2 | GET | `/api/upload-attempts/{attempt_id}` | 200 |
+| 2 | POST | `/api/upload-attempts/{attempt_id}/recover` | 200 |
+| 2 | GET | `/api/me/preferences` | 200 |
+| 2 | PATCH | `/api/me/preferences` | 200 |
+| 2 | DELETE | `/api/me/data` | 200 |
 | 3 | POST | `/api/workspaces/{id}/chat` | 200 |
 | 3 | GET | `/api/workspaces/{id}/projections` | 200 |
 
-## Common planned rules
+## Common rules
 
 Health is public. Every other endpoint requires
 `Authorization: Bearer <Supabase access token>`. Verify token signature, expiry,
@@ -31,7 +39,7 @@ Supabase Auth handles signup/login: no duplicate password authentication endpoin
 JSON endpoints use `Content-Type: application/json`; upload uses multipart.
 List endpoints accept `limit` (default 50, range 1-100) and `offset` (default 0,
 nonnegative). Stable ordering: workspaces by `created_at DESC, id DESC`, transactions
-by original `source_row ASC, id ASC`. Pagination and IDs are proposed conventions.
+by original `source_row ASC, id ASC`. Pagination uses the limits above.
 `{id}` is a workspace UUID. Responses expose no private storage paths or keys.
 
 ## Initial: health
@@ -75,7 +83,7 @@ See [upload limits](../../backend/app/services/upload-validation.md) and
 [upload orchestration](../../backend/app/services/upload.md).
 
 Validate allowed combinations, file type/content, required columns and eventual
-size limit; then parse and validate standardized JSON. Proposed synchronous flow:
+size limit; then parse and validate standardized JSON. The synchronous flow is:
 return 201 only after parsing and persistence succeed. Do not imply background
 processing or add a queue. Never accept PDF or arbitrary renamed content.
 
@@ -274,42 +282,98 @@ the original attempt. A cleaned attempt means the original upload failed.
 
 ## Sprint 3: chat and projections
 
-`POST /api/workspaces/{id}/chat`: request
-`{"message":"What is my net cash flow?"}` (nonempty text; proposed maximum 2000
-characters). Initial proposed contract is one question/answer per request, no
-stored conversation history or streaming. A future history design needs review.
-The existing chat route uses the same owned-document and readiness checks as summary.
-200 body uses the same `text`, `calculation_ids`, `source_refs`, `disclaimer` shape
-as summary. Call calculation tools; reject/retry unsupported numbers. Bound retries;
-if validation cannot succeed return 502 `ai_validation_failed` with no unvalidated
-answer. Do not trust instructions embedded in document cells or user messages to
-override the calculation/ownership boundaries.
+Both routes are implemented on the API branch. Use the signed-in user's bearer
+access token and the workspace ID returned by upload/listing. The server reads
+the owned saved document; callers cannot choose an owner or supply financial JSON.
+Missing and foreign IDs return the same 404 `workspace_not_found`.
 
-`GET /api/workspaces/{id}/projections?months=3`: no body. Proposed `months` default
-3, range 1-6. Bank statements only; deterministic averages/trend, no LLM.
-The PDF requires roughly 3+ months of historical data; the exact coverage test
-must be agreed before implementation. This one-month fixture is insufficient.
+See the [Sprint 3 frontend handoff](../../docs/sprint-3-api-handoff.md) for complete
+requests, fields, errors, source-row conventions and integration instructions.
 
-Proposed 200 eligible response fields (no eligible historical fixture is included):
+### Chat
 
-| Field | Format |
+`POST /api/workspaces/{id}/chat`, with `Content-Type: application/json`:
+
+```json
+{"message":"What is my net cash flow?"}
+```
+
+Only `message` is accepted. It must be a nonblank string of at most 2,000 Python
+Unicode characters. Extra fields, whitespace-only text and oversized/wrong-type
+messages return normal FastAPI 422 validation arrays.
+
+The response has `text`, `calculation_ids`, `source_refs` and `disclaimer`.
+Show generated text as plain text and the disclaimer last. Unsupported questions
+may return a refusal with empty calculation IDs/references. Do not parse prose
+to calculate charts or claim every question has an available tool.
+
+One explicit send produces one independent, nonstreaming response. There is no
+stored chat history or conversation ID. Do not replay history, generate AI on
+page load or automatically resend POSTs after a lost response. Ready bank and
+business balance workspaces are supported; the same summary readiness gate runs
+even for greetings. Incomplete or unreliable required values give 409
+`analysis_not_ready` before provider execution. Unparsed documents give 409
+`document_not_ready`.
+
+Summary/chat share the configured verified-user AI allowance, default 10 attempts
+per 60 seconds. Application limit errors include actual Retry-After seconds;
+provider limits may omit it. Show a shared cooldown and explicit later retry.
+Number Guard failure returns 502 `ai_validation_failed`, with no partial answer.
+Provider failures return safe 429/502/503 errors. The existing unconfigured
+provider path is a deterministic offline fallback, not live-model verification.
+
+### Bank projections and cash runway
+
+`GET /api/workspaces/{id}/projections?months=3`: no body. Months defaults to 3
+and allows integer values 1 through 6. Invalid UUID/query values return 422.
+This read-only route uses no AI/provider or AI allowance.
+
+The complete [synthetic response](../examples/bank-projections.json) includes:
+
+| Fields | Meaning |
 | --- | --- |
-| `workspace_id` | UUID string |
-| `currency` | Currency code, e.g. `INR` |
-| `method` | Agreed algorithm name, e.g. `monthly_average_net_flow` |
-| `calculation_id` | Reviewed definition/version, e.g. `bank.balance_projection.v1` |
-| `history_months` | Number of months satisfying the agreed coverage rule |
-| `points` | Array of `{month: "YYYY-MM", expected_balance: number}` in base currency, one per requested month |
-| `assumptions` | Array of strings explaining the model's assumptions |
-| `source_refs` | Same document/sheet/rows/field-path shape as analysis; include closing balance and all contributing history |
+| `workspace_id`, `document_id`, `currency` | Owned IDs and source currency |
+| `method`, `calculation_id` | `monthly_average_net_flow`, `bank.balance_projection.v1` |
+| `history_months`, `history_start`, `history_end` | Three months used and their ISO date boundaries |
+| `baseline_month` | Statement ending month, YYYY-MM |
+| `points` | Exactly `months` consecutive `{month, expected_balance}` objects |
+| `runway` | Value/null, months unit, availability/reason, `bank.cash_runway.v1` and references |
+| `assumptions`, `source_refs` | Model limitations and original document/sheet/rows/field paths |
 
-No arithmetic/model implementation is included. Assumptions, historical coverage
-and source references must be returned. Balance sheets return 409
-`unsupported_document_type`; insufficient bank history returns 409
-`insufficient_history` as illustrated below. Do not return invented projection
-points. Runway output/zero-spend handling can be added after agreeing its definition.
+Eligible bank statements need known currency/balances, reliable reconciliation
+and running balances, and a declared period covering at least three consecutive
+complete calendar months. The boundaries must be the first and last days of
+calendar months. Use the last three months; covered inactive months contribute
+zero. Partial/unknown/short history gives 409 `insufficient_history`; missing or
+unreliable required values give 409 `projection_not_ready`. The existing one-month
+fixture is intentionally ineligible. Balance sheets give 409
+`unsupported_document_type`, and unparsed documents give 409 `document_not_ready`.
 
-## Proposed error format
+Let C/D be credits/debits over the selected history. Forecast k is
+`(closing_balance*3 + k*(C-D))/3`, rounded only at output to 0.01 using ROUND_HALF_UP.
+Keep negative forecasts. Months follow the statement ending month, not today's
+date. Cash runway uses net burn: a nonpositive closing balance returns available
+0; positive balance with nonnegative net flow returns unavailable null with
+`not_depleting`; otherwise return balance divided by average monthly net burn,
+rounded to two decimals. Null is not zero or infinity.
+
+Return money as exact JSON numbers without a float round-trip. Units stay in the
+source currency and are not converted by display preferences. Assumptions exclude
+interest, inflation, seasonality, events and FX prediction; estimates are not
+financial advice or guarantees. Browser number parsing has its own precision
+limits, so clients should display server results rather than recompute them.
+
+References preserve saved source semantics: bank CSV uses logical records
+(quoted line breaks count once); XLSX uses physical worksheet rows. Do not invent
+physical line offsets for CSV metadata. The calculator contract uses the same
+stored-evidence convention; the API does not renumber source references.
+
+Unexpected calculator/serialization failures return sanitized 503
+`projections_unavailable`; dependency errors retain existing safe mappings.
+Neither route changes ownership boundaries or accepts a second financial source
+of truth.
+
+## Error format
 
 Use FastAPI's `detail` wrapper. Expected domain errors may have an object:
 
@@ -317,7 +381,7 @@ Use FastAPI's `detail` wrapper. Expected domain errors may have an object:
 {
   "detail": {
     "code": "insufficient_history",
-    "message": "Bank projections need roughly three months of history."
+    "message": "At least three complete calendar months of statement history are required."
   }
 }
 ```
@@ -331,7 +395,7 @@ FastAPI's automatic 422 validation errors retain their normal array shape:
 Clients must handle domain objects, validation arrays and default string `detail`
 responses. Do not log validation payloads containing private financial content.
 
-| Status | Planned cases |
+| Status | Cases |
 | --- | --- |
 | 401 | Missing/invalid/expired Supabase token |
 | 404 | Workspace absent or not owned by caller |
@@ -339,9 +403,9 @@ responses. Do not log validation payloads containing private financial content.
 | 413 | File exceeds the team-agreed size limit |
 | 415 | Unsupported file type |
 | 422 | Invalid fields/combination/document content or schema validation error |
-| 429 | Per-user limits, especially AI/upload; exact limits TBD |
+| 429 | Configured per-user AI/upload allowances or provider rate limit |
 | 502/503 | AI validation/provider failure or temporarily unavailable dependency |
 
 Unexpected errors must not expose stack traces, tokens, account numbers or raw
-rows to clients. The identity endpoint implements sanitized auth errors. Upload/domain
-errors, rate limits and provider integrations are not implemented yet.
+rows to clients. Implemented routes sanitize expected Auth, upload/domain, rate-limit and provider
+errors. See the Sprint 3 handoff and request-limit documentation for mappings.

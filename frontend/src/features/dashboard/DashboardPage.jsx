@@ -1,0 +1,282 @@
+import React, { useState, useEffect } from "react";
+import ReliabilityBanner from "./components/ReliabilityBanner.jsx";
+import EvidenceFocusBanner from "./components/EvidenceFocusBanner.jsx";
+import FinancialSummaryMount from "./components/FinancialSummaryMount.jsx";
+import BankDashboardView from "./components/BankDashboardView.jsx";
+import BalanceSheetDashboardView from "./components/BalanceSheetDashboardView.jsx";
+import {
+  DashboardLoadingState,
+  DashboardEmptyState,
+  DashboardErrorState,
+  DashboardDeletionPendingState,
+} from "./components/DashboardStates.jsx";
+import { formatCurrencyLabel } from "../../utils/formatters.js";
+import { useDashboardAnalysis } from "./useDashboardAnalysis.js";
+import "./DashboardPage.css";
+
+/**
+ * Person 3: DashboardPage
+ * Default export required by Person 1 router at /workspaces/:workspaceId/dashboard
+ * Demo analysis is injected explicitly. Saved workspaces load their own analysis.
+ */
+export function DashboardPage({
+  isDemoMode = false,
+  workspaceId = null,
+  analysis = null,
+  documentMetadata = null,
+  transactions = [],
+  total = 0,
+  offset = 0,
+  limit = 50,
+  highlightSourceRow = null,
+  highlightDocumentId = null,
+  deletionPending = false,
+  userId = null,
+  financialEpoch = 0,
+  SummaryComponent = null,
+  summaryProps = null,
+  loading = false,
+  error = null,
+  transactionLoading = false,
+  transactionError = null,
+  onNavigate = null,
+  onRetry = null,
+  onPageChange = null,
+  onInspectEvidence = null,
+  children = null,
+}) {
+  // Use custom hook if analysis is not explicitly injected as a prop
+  const hookResult = useDashboardAnalysis(workspaceId, {
+    userId,
+    financialEpoch,
+    skip: isDemoMode || Boolean(analysis) || !workspaceId || deletionPending,
+  });
+
+  // Evidence query handling: read ?documentId=...&sourceRow=...
+  const [activeSourceRow, setActiveSourceRow] = useState(null);
+  const [activeDocId, setActiveDocId] = useState(highlightDocumentId);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location?.search) {
+      const params = new URLSearchParams(window.location.search);
+      const rowParam = params.get("sourceRow");
+      const docParam = params.get("documentId");
+      if (rowParam) {
+        const parsed = Number(rowParam);
+        if (Number.isSafeInteger(parsed) && parsed > 0) {
+          setActiveSourceRow(parsed);
+        } else {
+          setActiveSourceRow(null);
+        }
+      } else if (highlightSourceRow !== null) {
+        const parsed = Number(highlightSourceRow);
+        if (Number.isSafeInteger(parsed) && parsed > 0) {
+          setActiveSourceRow(parsed);
+        } else {
+          setActiveSourceRow(null);
+        }
+      } else {
+        setActiveSourceRow(null);
+      }
+      setActiveDocId(docParam || highlightDocumentId || null);
+    } else if (highlightSourceRow !== null) {
+      const parsed = Number(highlightSourceRow);
+      if (Number.isSafeInteger(parsed) && parsed > 0) {
+        setActiveSourceRow(parsed);
+      } else {
+        setActiveSourceRow(null);
+      }
+      setActiveDocId(highlightDocumentId || null);
+    } else {
+      setActiveSourceRow(null);
+      setActiveDocId(highlightDocumentId || null);
+    }
+  }, [highlightSourceRow, highlightDocumentId, workspaceId]);
+
+  const activeLoading =
+    loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
+  const activeError = error || (!analysis && hookResult.error);
+  const handleRetryAction = error && onRetry ? onRetry : hookResult.reload;
+
+  if (deletionPending) {
+    return (
+      <main className="fg-dashboard-page">
+        <DashboardDeletionPendingState />
+      </main>
+    );
+  }
+
+  // 1. Loading State
+  if (activeLoading) {
+    return (
+      <main className="fg-dashboard-page" aria-busy="true">
+        <DashboardLoadingState />
+      </main>
+    );
+  }
+
+  // 2. Error State
+  if (activeError) {
+    return (
+      <main className="fg-dashboard-page">
+        <DashboardErrorState
+          error={activeError}
+          onRetry={handleRetryAction}
+          onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
+        />
+      </main>
+    );
+  }
+
+  // Determine active analysis: injected analysis or fetched analysis (NO automatic fixture fallback)
+  const activeAnalysis = analysis || hookResult.analysis;
+
+  // 4. Empty State: No workspace selected, or no analysis and no document metadata
+  if ((!isDemoMode && !workspaceId) || (!activeAnalysis && !documentMetadata)) {
+    return (
+      <main className="fg-dashboard-page">
+        <DashboardEmptyState
+          onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
+        />
+      </main>
+    );
+  }
+
+  const docType =
+    activeAnalysis?.document_type ||
+    documentMetadata?.document_type ||
+    "bank_statement";
+  // Propagate null/unknown currency without defaulting to INR
+  const currency =
+    activeAnalysis?.currency || documentMetadata?.currency || null;
+  const filename =
+    documentMetadata?.original_filename || documentMetadata?.filename || null;
+  const reliability =
+    activeAnalysis?.reliability ||
+    (activeAnalysis ? "unreliable" : "insufficient_data");
+  const warnings = activeAnalysis?.warnings || [];
+  const metrics = activeAnalysis?.metrics || [];
+
+  const isBalanceSheet = docType === "balance_sheet";
+
+  // Strict evidence matching: requires both matching source_row AND matching document_id
+  const isRowLoaded =
+    activeSourceRow !== null &&
+    transactions.some((tx) => {
+      const rowMatches = Number(tx.source_row) === Number(activeSourceRow);
+      const docMatches =
+        !activeDocId || !tx.document_id || tx.document_id === activeDocId;
+      return rowMatches && docMatches;
+    });
+
+  return (
+    <main className="fg-dashboard-page">
+      {/* Workspace / Document Header */}
+      <header className="fg-dashboard-page-header">
+        <div>
+          <h1 className="fg-dashboard-page-title">
+            {isBalanceSheet
+              ? "Corporate Balance Sheet Dashboard"
+              : "Financial Statement Dashboard"}
+          </h1>
+          <div className="fg-dashboard-page-meta">
+            {isDemoMode && (
+              <>
+                <strong>Demo · Sample data</strong>
+                <span>•</span>
+              </>
+            )}
+            {filename && (
+              <>
+                <span>
+                  Source: <strong>{filename}</strong>
+                </span>
+                <span>•</span>
+              </>
+            )}
+            <span>
+              Currency: <strong>{formatCurrencyLabel(currency)}</strong>
+            </span>
+            <span>•</span>
+            <span
+              className={`fg-doc-type-badge ${isBalanceSheet ? "balance" : ""}`}
+            >
+              {isBalanceSheet ? "Balance Sheet" : "Bank Statement"}
+            </span>
+          </div>
+        </div>
+
+        {onNavigate && (
+          <button
+            type="button"
+            className="fg-state-btn secondary"
+            onClick={() => onNavigate("upload")}
+          >
+            Upload Document ↑
+          </button>
+        )}
+      </header>
+
+      {/* Evidence Focus Banner when query ?sourceRow=... is present */}
+      {activeSourceRow !== null && (
+        <EvidenceFocusBanner
+          sourceRow={activeSourceRow}
+          documentId={activeDocId}
+          isRowLoaded={isRowLoaded}
+          offset={offset}
+          limit={limit}
+          total={total}
+          isBalanceSheet={isBalanceSheet}
+          onClearFocus={() => {
+            setActiveSourceRow(null);
+            setActiveDocId(null);
+          }}
+        />
+      )}
+
+      {/* Reliability & Verification Warnings Banner */}
+      {!isDemoMode && (
+        <ReliabilityBanner reliability={reliability} warnings={warnings} />
+      )}
+
+      {/* Variant View: Bank vs Balance Sheet */}
+      {isBalanceSheet ? (
+        <BalanceSheetDashboardView
+          metrics={metrics}
+          currency={currency}
+          onInspectEvidence={onInspectEvidence}
+        >
+          {children}
+        </BalanceSheetDashboardView>
+      ) : (
+        <BankDashboardView
+          metrics={metrics}
+          transactions={transactions}
+          total={total}
+          offset={offset}
+          limit={limit}
+          currency={currency}
+          highlightSourceRow={activeSourceRow}
+          highlightDocumentId={activeDocId}
+          onPageChange={onPageChange}
+          loading={transactionLoading}
+          error={transactionError}
+          onRetry={onRetry}
+          onInspectEvidence={onInspectEvidence}
+        >
+          {children}
+        </BankDashboardView>
+      )}
+
+      {/* AI Financial Executive Summary Panel (Person 4 Component Mount) */}
+      <FinancialSummaryMount
+        workspaceId={workspaceId}
+        SummaryComponent={SummaryComponent}
+        summaryProps={summaryProps}
+        onNavigateChat={!summaryProps && onNavigate ? () => onNavigate("chat") : null}
+      />
+    </main>
+  );
+}
+
+export default DashboardPage;

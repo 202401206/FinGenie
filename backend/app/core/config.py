@@ -67,6 +67,14 @@ class Settings(BaseSettings):
     # Base URL for Groq's OpenAI-compatible chat completions API
     groq_base_url: str = "https://api.groq.com/openai/v1"
 
+    # --- Gemini LLM Configuration (Interactions API v1) ---
+    llm_provider: str = "auto"  # "auto" | "groq" | "gemini"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-4-hydrogen"
+    gemini_base_url: str = "https://generativelanguage.googleapis.com/v1"
+
+    number_guard_strict: bool = False
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_prefix="FINGENIE_",

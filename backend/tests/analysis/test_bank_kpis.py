@@ -1,6 +1,7 @@
 """Tests for bank statement KPI calculations and balance reconciliation."""
 
 import json
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,8 +11,12 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 
 from app.analysis.bank_kpis import (
+    CALCULATION_ID_AVERAGE_MONTHLY_EXPENSES,
     CALCULATION_ID_BALANCE_RECONCILIATION,
     CALCULATION_ID_CLOSING_BALANCE,
+    CALCULATION_ID_HIGHEST_EXPENSE_MONTH,
+    CALCULATION_ID_HIGHEST_INCOME_MONTH,
+    CALCULATION_ID_MONTHLY_CASH_FLOW,
     CALCULATION_ID_NET_CASH_FLOW,
     CALCULATION_ID_OPENING_BALANCE,
     CALCULATION_ID_TOTAL_CREDIT,
@@ -23,9 +28,13 @@ from app.analysis.bank_kpis import (
     STATUS_UNAVAILABLE,
     WARNING_MISSING_CURRENCY,
     analyze_bank_statement,
+    calculate_average_monthly_expenses,
     calculate_balance_reconciliation,
     calculate_bank_kpis,
     calculate_closing_balance,
+    calculate_highest_expense_month,
+    calculate_highest_income_month,
+    calculate_monthly_cash_flow,
     calculate_net_cash_flow,
     calculate_opening_balance,
     calculate_total_credit,
@@ -1108,3 +1117,682 @@ class TestTraceabilityAndSheetHandling:
             "closing_balance",
             "balance_reconciliation",
         ]
+
+
+class TestMonthlyCashFlowAnalyzer:
+    """Tests for the Monthly Cash Flow Analyzer and its standalone metrics."""
+
+    def test_monthly_cash_flow_synthetic_conformance(
+        self, synthetic_bank_statement: dict
+    ) -> None:
+        """1. Monthly cash flow synthetic contract conformance."""
+        result = calculate_monthly_cash_flow(synthetic_bank_statement)
+
+        assert result["status"] == STATUS_AVAILABLE
+        assert result["reason"] is None
+        assert result["currency"] == "INR"
+        assert result["calculation_id"] == CALCULATION_ID_MONTHLY_CASH_FLOW
+        assert result["period_covered"] == {
+            "start_month": "2026-01",
+            "end_month": "2026-01",
+            "month_count": 1,
+        }
+
+        assert len(result["months"]) == 1
+        m0 = result["months"][0]
+        assert m0["month"] == "2026-01"
+        assert m0["total_credit"] == Decimal("5000")
+        assert m0["total_debit"] == Decimal("2500")
+        assert m0["net_cash_flow"] == Decimal("2500")
+        assert m0["transaction_count"] == 3
+
+        ref = m0["source_refs"][0]
+        assert ref["document_id"] == "10000000-0000-4000-8000-000000000001"
+        assert ref["sheet_name"] is None
+        assert ref["source_rows"] == [6, 7, 8]
+        assert ref["field_paths"] == [
+            "transactions[0].credit",
+            "transactions[1].debit",
+            "transactions[2].debit",
+        ]
+
+        assert result["month_over_month_changes"] == []
+
+        hi = result["highest_income_month"]
+        assert hi["month"] == "2026-01"
+        assert hi["amount"] == Decimal("5000")
+        assert hi["source_refs"][0]["source_rows"] == [6]
+        assert hi["source_refs"][0]["field_paths"] == ["transactions[0].credit"]
+
+        he = result["highest_expense_month"]
+        assert he["month"] == "2026-01"
+        assert he["amount"] == Decimal("2500")
+        assert he["source_refs"][0]["source_rows"] == [7, 8]
+        assert he["source_refs"][0]["field_paths"] == [
+            "transactions[1].debit",
+            "transactions[2].debit",
+        ]
+
+        avg = result["average_monthly_expenses"]
+        assert avg["value"] == Decimal("2500")
+        assert avg["month_count"] == 1
+        assert avg["source_refs"][0]["source_rows"] == [7, 8]
+
+        assert result["summary"]["highest_income_month"] == hi
+        assert result["summary"]["highest_expense_month"] == he
+        assert result["summary"]["average_monthly_expenses"] == avg
+
+        assert result["source_refs"][0]["source_rows"] == [6, 7, 8]
+
+    def test_standalone_kpi_functions_synthetic_conformance(
+        self, synthetic_bank_statement: dict
+    ) -> None:
+        """Verify standalone KPI functions against the synthetic contract fixture."""
+        hi = calculate_highest_income_month(synthetic_bank_statement)
+        assert hi["key"] == "highest_income_month"
+        assert hi["value"] == Decimal("5000")
+        assert hi["month"] == "2026-01"
+        assert hi["unit"] == "INR"
+        assert hi["status"] == STATUS_AVAILABLE
+        assert hi["reason"] is None
+        assert hi["calculation_id"] == CALCULATION_ID_HIGHEST_INCOME_MONTH
+        assert hi["source_refs"][0]["source_rows"] == [6]
+        assert hi["source_refs"][0]["field_paths"] == ["transactions[0].credit"]
+
+        he = calculate_highest_expense_month(synthetic_bank_statement)
+        assert he["key"] == "highest_expense_month"
+        assert he["value"] == Decimal("2500")
+        assert he["month"] == "2026-01"
+        assert he["unit"] == "INR"
+        assert he["status"] == STATUS_AVAILABLE
+        assert he["reason"] is None
+        assert he["calculation_id"] == CALCULATION_ID_HIGHEST_EXPENSE_MONTH
+        assert he["source_refs"][0]["source_rows"] == [7, 8]
+        assert he["source_refs"][0]["field_paths"] == [
+            "transactions[1].debit",
+            "transactions[2].debit",
+        ]
+
+        avg = calculate_average_monthly_expenses(synthetic_bank_statement)
+        assert avg["key"] == "average_monthly_expenses"
+        assert avg["value"] == Decimal("2500")
+        assert avg["month_count"] == 1
+        assert avg["unit"] == "INR"
+        assert avg["status"] == STATUS_AVAILABLE
+        assert avg["reason"] is None
+        assert avg["calculation_id"] == CALCULATION_ID_AVERAGE_MONTHLY_EXPENSES
+        assert avg["source_refs"][0]["source_rows"] == [7, 8]
+
+    def test_multiple_consecutive_months(self) -> None:
+        """2. Multiple consecutive months calculation."""
+        statement = {
+            "currency": "INR",
+            "source_metadata": {"document_id": "doc-multi-1", "sheet_name": None},
+            "transactions": [
+                {"date": "2026-01-10", "credit": 3000, "debit": 1000, "source_row": 5},
+                {"date": "2026-02-15", "credit": 4000, "debit": 1500, "source_row": 6},
+                {"date": "2026-03-20", "credit": 5000, "debit": 2000, "source_row": 7},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["status"] == STATUS_AVAILABLE
+        assert result["period_covered"] == {
+            "start_month": "2026-01",
+            "end_month": "2026-03",
+            "month_count": 3,
+        }
+        assert len(result["months"]) == 3
+
+        m1, m2, m3 = result["months"]
+        assert m1["month"] == "2026-01"
+        assert m1["total_credit"] == Decimal("3000")
+        assert m1["total_debit"] == Decimal("1000")
+        assert m1["net_cash_flow"] == Decimal("2000")
+
+        assert m2["month"] == "2026-02"
+        assert m2["total_credit"] == Decimal("4000")
+        assert m2["total_debit"] == Decimal("1500")
+        assert m2["net_cash_flow"] == Decimal("2500")
+
+        assert m3["month"] == "2026-03"
+        assert m3["total_credit"] == Decimal("5000")
+        assert m3["total_debit"] == Decimal("2000")
+        assert m3["net_cash_flow"] == Decimal("3000")
+
+        assert len(result["month_over_month_changes"]) == 2
+
+    def test_gap_months_filled_with_zeros(self) -> None:
+        """3. Missing calendar months filled with zero values."""
+        statement = {
+            "currency": "INR",
+            "source_metadata": {"document_id": "doc-gap-1", "sheet_name": None},
+            "transactions": [
+                {"date": "2026-01-15", "credit": 4000, "debit": 1000, "source_row": 5},
+                {"date": "2026-04-10", "credit": 6000, "debit": 3000, "source_row": 12},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["period_covered"] == {
+            "start_month": "2026-01",
+            "end_month": "2026-04",
+            "month_count": 4,
+        }
+        assert len(result["months"]) == 4
+
+        months_by_key = {m["month"]: m for m in result["months"]}
+        assert list(months_by_key.keys()) == [
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+        ]
+
+        for gap_month in ("2026-02", "2026-03"):
+            gm = months_by_key[gap_month]
+            assert gm["total_credit"] == Decimal("0")
+            assert gm["total_debit"] == Decimal("0")
+            assert gm["net_cash_flow"] == Decimal("0")
+            assert gm["transaction_count"] == 0
+            assert gm["source_refs"][0]["source_rows"] == []
+            assert gm["source_refs"][0]["field_paths"] == []
+
+    def test_average_expenses_spans_gap_months(self) -> None:
+        """4. Average expenses using all calendar months, including gaps."""
+        statement = {
+            "currency": "INR",
+            "transactions": [
+                {"date": "2026-01-05", "credit": 0, "debit": 1000, "source_row": 5},
+                {"date": "2026-04-20", "credit": 0, "debit": 3000, "source_row": 15},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        # Total debit = 4000 across 4 calendar months (Jan, Feb, Mar, Apr)
+        # Average expenses = 4000 / 4 = 1000 (NOT 4000 / 2 = 2000)
+        assert result["average_monthly_expenses"]["value"] == Decimal("1000")
+        assert result["average_monthly_expenses"]["month_count"] == 4
+        assert result["average_monthly_expenses"]["source_refs"][0]["source_rows"] == [
+            5,
+            15,
+        ]
+
+        avg_kpi = calculate_average_monthly_expenses(statement)
+        assert avg_kpi["value"] == Decimal("1000")
+        assert avg_kpi["month_count"] == 4
+
+    def test_month_over_month_changes_and_traceability(self) -> None:
+        """5 & 14. MoM credit, debit and net cash flow changes and source traceability."""
+        statement = {
+            "currency": "INR",
+            "source_metadata": {"document_id": "doc-mom-1", "sheet_name": None},
+            "transactions": [
+                {"date": "2026-01-10", "credit": 5000, "debit": 2000, "source_row": 5},
+                {"date": "2026-02-15", "credit": 3000, "debit": 3500, "source_row": 8},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+        assert len(result["month_over_month_changes"]) == 1
+
+        mom = result["month_over_month_changes"][0]
+        assert mom["from_month"] == "2026-01"
+        assert mom["to_month"] == "2026-02"
+        # Credit change: 3000 - 5000 = -2000
+        assert mom["credit_change"] == Decimal("-2000")
+        # Debit change: 3500 - 2000 = 1500
+        assert mom["debit_change"] == Decimal("1500")
+        # Net change: -500 - 3000 = -3500
+        assert mom["net_cash_flow_change"] == Decimal("-3500")
+
+        # Source refs should be combined union from both months
+        ref = mom["source_refs"][0]
+        assert ref["source_rows"] == [5, 8]
+        assert ref["field_paths"] == [
+            "transactions[0].credit",
+            "transactions[0].debit",
+            "transactions[1].credit",
+            "transactions[1].debit",
+        ]
+
+    def test_earliest_month_tie_breaking(self) -> None:
+        """6. Earliest-month tie-breaking for highest income and expense."""
+        statement = {
+            "currency": "INR",
+            "transactions": [
+                {"date": "2026-01-10", "credit": 5000, "debit": 1500, "source_row": 2},
+                {"date": "2026-02-15", "credit": 3000, "debit": 2500, "source_row": 3},
+                {"date": "2026-03-20", "credit": 5000, "debit": 2500, "source_row": 4},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        # Tied income 5000 in Jan and Mar -> earliest is Jan
+        assert result["highest_income_month"]["month"] == "2026-01"
+        assert result["highest_income_month"]["amount"] == Decimal("5000")
+
+        # Tied expense 2500 in Feb and Mar -> earliest is Feb
+        assert result["highest_expense_month"]["month"] == "2026-02"
+        assert result["highest_expense_month"]["amount"] == Decimal("2500")
+
+        hi = calculate_highest_income_month(statement)
+        assert hi["month"] == "2026-01"
+        assert hi["value"] == Decimal("5000")
+
+        he = calculate_highest_expense_month(statement)
+        assert he["month"] == "2026-02"
+        assert he["value"] == Decimal("2500")
+
+    def test_all_zero_months_tie_breaking(self) -> None:
+        """Earliest month chosen when all months have zero credit or debit."""
+        statement = {
+            "currency": "INR",
+            "transactions": [
+                {"date": "2026-01-10", "credit": 0, "debit": 500, "source_row": 2},
+                {"date": "2026-02-10", "credit": 0, "debit": 800, "source_row": 3},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+        # All credits are 0 -> earliest month (Jan) is selected with 0 amount
+        assert result["highest_income_month"]["month"] == "2026-01"
+        assert result["highest_income_month"]["amount"] == Decimal("0")
+        assert result["highest_income_month"]["source_refs"][0]["source_rows"] == []
+
+    def test_december_to_january_year_boundary(self) -> None:
+        """7. December-to-January year boundary transition."""
+        statement = {
+            "currency": "EUR",
+            "transactions": [
+                {"date": "2025-11-20", "credit": 1000, "debit": 200, "source_row": 1},
+                {"date": "2025-12-15", "credit": 2000, "debit": 500, "source_row": 2},
+                {"date": "2026-01-10", "credit": 2500, "debit": 800, "source_row": 3},
+                {"date": "2026-02-05", "credit": 1500, "debit": 300, "source_row": 4},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        month_keys = [m["month"] for m in result["months"]]
+        assert month_keys == ["2025-11", "2025-12", "2026-01", "2026-02"]
+
+        # MoM transition across year boundary: 2025-12 to 2026-01
+        boundary_mom = result["month_over_month_changes"][1]
+        assert boundary_mom["from_month"] == "2025-12"
+        assert boundary_mom["to_month"] == "2026-01"
+        assert boundary_mom["credit_change"] == Decimal("500")
+        assert boundary_mom["debit_change"] == Decimal("300")
+        assert boundary_mom["net_cash_flow_change"] == Decimal("200")
+
+    def test_support_for_date_datetime_and_iso_strings(self) -> None:
+        """8. Support for date, datetime and ISO date strings."""
+        statement = {
+            "currency": "USD",
+            "transactions": [
+                {"date": date(2026, 1, 5), "credit": 100, "debit": 0, "source_row": 2},
+                {
+                    "date": datetime(2026, 2, 10, 14, 30),
+                    "credit": 200,
+                    "debit": 0,
+                    "source_row": 3,
+                },
+                {"date": "2026-03-15", "credit": 300, "debit": 0, "source_row": 4},
+                {
+                    "date": "2026-04-20T10:00:00Z",
+                    "credit": 400,
+                    "debit": 0,
+                    "source_row": 5,
+                },
+                {"date": "25/05/2026", "credit": 500, "debit": 0, "source_row": 6},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["status"] == STATUS_AVAILABLE
+        assert [m["month"] for m in result["months"]] == [
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+        ]
+
+    def test_missing_and_invalid_dates(self) -> None:
+        """9. Missing and invalid dates return unavailable status."""
+        # Missing date key
+        res1 = calculate_monthly_cash_flow(
+            {"currency": "INR", "transactions": [{"credit": 100, "debit": 0}]}
+        )
+        assert res1["status"] == STATUS_UNAVAILABLE
+        assert "missing required 'date' field" in res1["reason"].lower()
+
+        # None date value
+        res2 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [{"date": None, "credit": 100, "debit": 0}],
+            }
+        )
+        assert res2["status"] == STATUS_UNAVAILABLE
+        assert "missing required 'date' field" in res2["reason"].lower()
+
+        # Invalid date string
+        res3 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [{"date": "not-a-date", "credit": 100, "debit": 0}],
+            }
+        )
+        assert res3["status"] == STATUS_UNAVAILABLE
+        assert "invalid date format" in res3["reason"].lower()
+
+        # Non-string/date object
+        res4 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [{"date": 123456, "credit": 100, "debit": 0}],
+            }
+        )
+        assert res4["status"] == STATUS_UNAVAILABLE
+        assert "invalid date format" in res4["reason"].lower()
+
+        # Standalone function propagation
+        hi = calculate_highest_income_month(
+            {
+                "currency": "INR",
+                "transactions": [{"date": None, "credit": 100, "debit": 0}],
+            }
+        )
+        assert hi["status"] == STATUS_UNAVAILABLE
+        assert hi["value"] is None
+
+    def test_missing_currency_behavior_and_ref_preservation(self) -> None:
+        """10. Missing currency behavior and source-reference preservation."""
+        statement = {
+            "source_metadata": {"document_id": "doc-nocurr-1", "sheet_name": None},
+            "transactions": [
+                {
+                    "date": "2026-01-05",
+                    "credit": 5000,
+                    "debit": 2500,
+                    "source_row": 6,
+                },
+                {"date": "2026-02-10", "credit": 3000, "debit": 0, "source_row": 7},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["status"] == STATUS_UNAVAILABLE
+        assert result["reason"] == WARNING_MISSING_CURRENCY
+        assert result["currency"] is None
+        assert len(result["months"]) == 2
+        assert result["months"][0]["total_credit"] == Decimal("5000")
+        assert result["source_refs"][0]["source_rows"] == [6, 7]
+
+        # Standalone functions preserve source refs under missing currency
+        hi = calculate_highest_income_month(statement)
+        assert hi["status"] == STATUS_UNAVAILABLE
+        assert hi["value"] is None
+        assert hi["unit"] is None
+        assert hi["reason"] == WARNING_MISSING_CURRENCY
+        assert hi["month"] == "2026-01"
+        assert hi["source_refs"][0]["source_rows"] == [6]
+
+        he = calculate_highest_expense_month(statement)
+        assert he["status"] == STATUS_UNAVAILABLE
+        assert he["value"] is None
+        assert he["unit"] is None
+        assert he["reason"] == WARNING_MISSING_CURRENCY
+        assert he["source_refs"][0]["source_rows"] == [6]
+
+        avg = calculate_average_monthly_expenses(statement)
+        assert avg["status"] == STATUS_UNAVAILABLE
+        assert avg["value"] is None
+        assert avg["unit"] is None
+        assert avg["reason"] == WARNING_MISSING_CURRENCY
+        assert avg["month_count"] == 2
+        assert avg["source_refs"][0]["source_rows"] == [6]
+
+    def test_empty_statement_safe_handling(self) -> None:
+        """11. Empty transaction statement handling."""
+        statement = {"currency": "INR", "transactions": []}
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["status"] == STATUS_AVAILABLE
+        assert result["reason"] is None
+        assert result["period_covered"] is None
+        assert result["months"] == []
+        assert result["month_over_month_changes"] == []
+        assert result["highest_income_month"]["amount"] == Decimal("0")
+        assert result["highest_income_month"]["month"] is None
+        assert result["highest_expense_month"]["amount"] == Decimal("0")
+        assert result["highest_expense_month"]["month"] is None
+        assert result["average_monthly_expenses"]["value"] == Decimal("0")
+        assert result["average_monthly_expenses"]["month_count"] == 0
+
+        # Standalone metrics on empty statement
+        hi = calculate_highest_income_month(statement)
+        assert hi["status"] == STATUS_AVAILABLE
+        assert hi["value"] == Decimal("0")
+        assert hi["month"] is None
+
+        avg = calculate_average_monthly_expenses(statement)
+        assert avg["status"] == STATUS_AVAILABLE
+        assert avg["value"] == Decimal("0")
+        assert avg["month_count"] == 0
+
+    def test_empty_statement_missing_currency(self) -> None:
+        """Empty statement with missing currency returns unavailable."""
+        statement = {"transactions": []}
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["status"] == STATUS_UNAVAILABLE
+        assert result["reason"] == WARNING_MISSING_CURRENCY
+
+    def test_exact_decimal_precision(self) -> None:
+        """12. Exact Decimal precision without binary float truncation."""
+        statement = {
+            "currency": "INR",
+            "transactions": [
+                {
+                    "date": "2026-01-05",
+                    "credit": "12345678901234567890.12345",
+                    "debit": "100.00000",
+                    "source_row": 5,
+                },
+                {
+                    "date": "2026-02-10",
+                    "credit": "20000000000000000000.54321",
+                    "debit": "200.00000",
+                    "source_row": 6,
+                },
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        assert result["status"] == STATUS_AVAILABLE
+        m1 = result["months"][0]
+        assert m1["total_credit"] == Decimal("12345678901234567890.12345")
+        assert m1["net_cash_flow"] == Decimal("12345678901234567790.12345")
+
+        mom = result["month_over_month_changes"][0]
+        expected_diff = Decimal("20000000000000000000.54321") - Decimal(
+            "12345678901234567890.12345"
+        )
+        assert mom["credit_change"] == expected_diff
+
+        # Exact 28-digit division for average monthly expenses
+        # total_debit = 300, months = 2 -> 150
+        assert result["average_monthly_expenses"]["value"] == Decimal("150")
+
+    def test_zero_value_transactions_and_transaction_counts(self) -> None:
+        """13. Zero-value transactions and transaction counts."""
+        statement = {
+            "currency": "INR",
+            "transactions": [
+                {"date": "2026-01-05", "credit": 0, "debit": 0, "source_row": 2},
+                {"date": "2026-01-10", "credit": 500, "debit": 0, "source_row": 3},
+                {"date": "2026-01-15", "credit": 0, "debit": 0, "source_row": 4},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        m0 = result["months"][0]
+        assert m0["transaction_count"] == 3
+        assert m0["total_credit"] == Decimal("500")
+        assert m0["total_debit"] == Decimal("0")
+        # Only row 3 (credit > 0) should be in source_rows
+        assert m0["source_refs"][0]["source_rows"] == [3]
+        assert m0["source_refs"][0]["field_paths"] == ["transactions[1].credit"]
+
+    def test_source_row_and_field_path_traceability(self) -> None:
+        """14. Source-row and field-path traceability for monthly totals and MoM."""
+        statement = {
+            "currency": "INR",
+            "source_metadata": {"document_id": "doc-trace-1", "sheet_name": "Sheet1"},
+            "transactions": [
+                {"date": "2026-01-05", "credit": 100, "debit": 0, "source_row": 5},
+                {"date": "2026-01-10", "credit": 0, "debit": 50, "source_row": 8},
+                {"date": "2026-02-15", "credit": 200, "debit": 75, "source_row": 12},
+            ],
+        }
+        result = calculate_monthly_cash_flow(statement)
+
+        # Root source_refs
+        root_ref = result["source_refs"][0]
+        assert root_ref["document_id"] == "doc-trace-1"
+        assert root_ref["sheet_name"] == "Sheet1"
+        assert root_ref["source_rows"] == [5, 8, 12]
+        assert root_ref["field_paths"] == [
+            "transactions[0].credit",
+            "transactions[1].debit",
+            "transactions[2].credit",
+            "transactions[2].debit",
+        ]
+
+        # Jan source_refs
+        jan_ref = result["months"][0]["source_refs"][0]
+        assert jan_ref["source_rows"] == [5, 8]
+        assert jan_ref["field_paths"] == [
+            "transactions[0].credit",
+            "transactions[1].debit",
+        ]
+
+        # Feb source_refs
+        feb_ref = result["months"][1]["source_refs"][0]
+        assert feb_ref["source_rows"] == [12]
+        assert feb_ref["field_paths"] == [
+            "transactions[2].credit",
+            "transactions[2].debit",
+        ]
+
+        # MoM source_refs combines Jan and Feb
+        mom_ref = result["month_over_month_changes"][0]["source_refs"][0]
+        assert mom_ref["source_rows"] == [5, 8, 12]
+
+    def test_negative_missing_invalid_and_non_finite_amounts(self) -> None:
+        """15. Negative, missing, invalid and non-finite credit/debit values."""
+        # Negative credit
+        res1 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [
+                    {"date": "2026-01-05", "credit": -500, "debit": 0, "source_row": 2}
+                ],
+            }
+        )
+        assert res1["status"] == STATUS_UNAVAILABLE
+        assert "negative credit magnitude" in res1["reason"].lower()
+
+        # Negative debit
+        res2 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [
+                    {"date": "2026-01-05", "credit": 0, "debit": -200, "source_row": 2}
+                ],
+            }
+        )
+        assert res2["status"] == STATUS_UNAVAILABLE
+        assert "negative debit magnitude" in res2["reason"].lower()
+
+        # Missing credit
+        res3 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [{"date": "2026-01-05", "debit": 100, "source_row": 2}],
+            }
+        )
+        assert res3["status"] == STATUS_UNAVAILABLE
+        assert "missing required 'credit' field" in res3["reason"].lower()
+
+        # Missing debit
+        res4 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [
+                    {"date": "2026-01-05", "credit": 100, "source_row": 2}
+                ],
+            }
+        )
+        assert res4["status"] == STATUS_UNAVAILABLE
+        assert "missing required 'debit' field" in res4["reason"].lower()
+
+        # Invalid string amount
+        res5 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [
+                    {
+                        "date": "2026-01-05",
+                        "credit": "bad_number",
+                        "debit": 0,
+                        "source_row": 2,
+                    }
+                ],
+            }
+        )
+        assert res5["status"] == STATUS_UNAVAILABLE
+        assert "invalid non-numeric credit" in res5["reason"].lower()
+
+        # Non-finite values
+        res6 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [
+                    {
+                        "date": "2026-01-05",
+                        "credit": float("nan"),
+                        "debit": 0,
+                        "source_row": 2,
+                    }
+                ],
+            }
+        )
+        assert res6["status"] == STATUS_UNAVAILABLE
+        assert "invalid non-numeric credit" in res6["reason"].lower()
+
+        # Invalid source_row
+        res7 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": [
+                    {
+                        "date": "2026-01-05",
+                        "credit": 100,
+                        "debit": 0,
+                        "source_row": -1,
+                    }
+                ],
+            }
+        )
+        assert res7["status"] == STATUS_UNAVAILABLE
+        assert "invalid source_row" in res7["reason"].lower()
+
+        # Non-dict transaction
+        res8 = calculate_monthly_cash_flow(
+            {
+                "currency": "INR",
+                "transactions": ["not_a_dict"],
+            }
+        )
+        assert res8["status"] == STATUS_UNAVAILABLE
+        assert "must be a dictionary" in res8["reason"].lower()
