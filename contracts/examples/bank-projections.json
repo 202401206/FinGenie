@@ -1,0 +1,93 @@
+{
+  "workspace_id": "20000000-0000-4000-8000-000000000001",
+  "document_id": "30000000-0000-4000-8000-000000000001",
+  "currency": "INR",
+  "method": "monthly_average_net_flow",
+  "calculation_id": "bank.balance_projection.v1",
+  "history_months": 3,
+  "history_start": "2026-01-01",
+  "history_end": "2026-03-31",
+  "baseline_month": "2026-03",
+  "points": [
+    {
+      "month": "2026-04",
+      "expected_balance": 6000.00
+    },
+    {
+      "month": "2026-05",
+      "expected_balance": 3000.00
+    },
+    {
+      "month": "2026-06",
+      "expected_balance": 0.00
+    }
+  ],
+  "runway": {
+    "value": 3.00,
+    "unit": "months",
+    "status": "available",
+    "reason": null,
+    "calculation_id": "bank.cash_runway.v1",
+    "source_refs": [
+      {
+        "document_id": "30000000-0000-4000-8000-000000000001",
+        "sheet_name": null,
+        "source_rows": [
+          3,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "field_paths": [
+          "period_start",
+          "period_end",
+          "closing_balance",
+          "transactions[0].credit",
+          "transactions[0].debit",
+          "transactions[1].credit",
+          "transactions[1].debit",
+          "transactions[2].credit",
+          "transactions[2].debit",
+          "transactions[3].credit",
+          "transactions[3].debit"
+        ]
+      }
+    ]
+  },
+  "assumptions": [
+    "Projections assume average net cash flow remains unchanged from the baseline period.",
+    "Calculations are strictly based on the last three complete calendar months of bank statement history.",
+    "No adjustments are made for seasonality, one-off events, inflation, interest, or currency exchange fluctuations.",
+    "Cash runway is calculated from net cash burn (net outflow) relative to the closing balance.",
+    "Projections are deterministic mathematical estimates and do not constitute financial advice or guaranteed future balances."
+  ],
+  "source_refs": [
+    {
+      "document_id": "30000000-0000-4000-8000-000000000001",
+      "sheet_name": null,
+      "source_rows": [
+        3,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "field_paths": [
+        "period_start",
+        "period_end",
+        "closing_balance",
+        "transactions[0].credit",
+        "transactions[0].debit",
+        "transactions[1].credit",
+        "transactions[1].debit",
+        "transactions[2].credit",
+        "transactions[2].debit",
+        "transactions[3].credit",
+        "transactions[3].debit"
+      ]
+    }
+  ]
+}

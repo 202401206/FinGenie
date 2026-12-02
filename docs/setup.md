@@ -1,18 +1,15 @@
-# Local setup, one step at a time
+# Local setup through Sprint 3
 
-Run these commands yourself. Nothing here was installed or configured by the
-scaffold. Use two terminals: one for FastAPI, one for Vite. Start in the `FinGenie/`
-directory containing this README, `frontend/` and `backend/`.
+Use two terminals: one for FastAPI and one for Vite. Start in the repository
+root containing `backend/`, `frontend/` and this README. These instructions run
+the current app; [the handoff](sprint-3-release-handoff.md) identifies UI work still
+to integrate. Demo mode is separate from authenticated backend verification.
 
 ## 1. Required software
 
-Install Git, Node.js with npm, and Python 3.11+ yourself. Python 3.11 is a simple
-baseline for this project; use a dependency-compatible newer version if preferred.
-Use Node.js 22.12+ (an actively supported LTS release is preferable). The selected
-Vite baseline requires a modern Node version; see [Vite's guide](https://vite.dev/guide/).
-Avoid switching Node/Python versions between teammates without agreeing first.
-
-Verify in a fresh terminal:
+Use Python 3.11, matching CI and the deployment runtime, and Node.js 24 with npm,
+matching the SQL test harness. The frontend requires Node 22.12 or newer.
+Install Git/Python/Node yourself and verify them in a fresh terminal:
 
 ```sh
 git --version
@@ -20,231 +17,179 @@ node --version
 npm --version
 ```
 
-Windows PowerShell:
+On Windows use `py -3.11 --version`. On macOS/Linux use
+`python3.11 --version` and install that interpreter if missing.
 
-```powershell
-py -3.11 --version
-```
+## 2. Create the backend environment
 
-macOS/Linux:
-
-```sh
-python3 --version
-```
-
-These print versions; they do not install software. If a command is not found,
-check installation/PATH and reopen the terminal. If Python 3.11 is not installed
-but another compatible 3.11+ interpreter is, select that interpreter explicitly.
-
-## 2. Create an isolated Python environment
-
-An environment keeps this project's Python packages separate from other projects.
-Create it once; activate it each time you open a new backend terminal.
-
-Windows PowerShell, from `FinGenie/`:
+Windows PowerShell, from the repository root:
 
 ```powershell
 cd backend
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python --version
-python -m pip --version
-```
-
-macOS/Linux, from `FinGenie/`:
-
-```sh
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-python --version
-python -m pip --version
-```
-
-`-m venv` creates `.venv`; activation makes `python` use it. Verify pip's printed
-path contains `backend/.venv` before installing. `deactivate` leaves it later.
-
-## 3. Install backend dependencies
-
-From `backend/`, with the environment active, on either platform:
-
-```sh
 python -m pip install -r requirements-dev.txt
-```
-
-This reads development dependencies and includes `requirements.txt` automatically.
-For runtime dependencies only, use `python -m pip install -r requirements.txt`.
-You do not need both commands for normal development.
-
-| Package | Why it is listed |
-| --- | --- |
-| FastAPI | Defines the HTTP application and routes |
-| Uvicorn | Runs the Python web server |
-| Pydantic | Checks and describes structured data |
-| pydantic-settings | Reads optional environment settings and `.env` files |
-| Pandas | Planned CSV/XLSX table processing; unused in this scaffold |
-| OpenPyXL | Planned XLSX reading support; unused in this scaffold |
-| pytest | Runs backend tests |
-| HTTPX | Supports FastAPI's in-process TestClient |
-| Ruff | Python linting and formatting; no Black needed |
-
-## 4. Install frontend dependencies
-
-In a second terminal, from `FinGenie/`:
-
-```sh
-cd frontend
-npm install
-```
-
-This installs packages from `package.json` and generates `package-lock.json`.
-React/React DOM render the UI. Vite and its React plugin serve/build JSX. ESLint,
-its React Hooks/Refresh plugins, `@eslint/js` and `globals` check JavaScript.
-Prettier formats frontend code. No Axios or component library is needed.
-The ESLint config uses the [flat configuration format](https://eslint.org/docs/latest/use/configure/configuration-files).
-
-No Supabase, LangChain/LangGraph, Ollama, Groq, RapidFuzz, multipart or rate-limiter
-packages are needed to start this foundation. Add them with affected-team review
-when implementing the corresponding feature, then document their configuration.
-No service accounts or keys are required for health or the title page. `GET /api/me`
-uses HTTPX to verify tokens; configure it using [Supabase setup](supabase-setup.md).
-
-## 5. Create local environment files
-
-In each terminal, already in its respective `backend/` or `frontend/` directory:
-
-Windows PowerShell:
-
-```powershell
-Copy-Item .env.example .env
 ```
 
 macOS/Linux:
 
 ```sh
+cd backend
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+```
+
+Create the environment once, then activate it when opening a backend terminal.
+Check `python -m pip --version` points into it. If PowerShell blocks activation,
+use `.\.venv\Scripts\python.exe` in place of `python`; no execution-policy
+change is necessary.
+
+Development requirements include the same exact runtime pins as
+`requirements-production.txt`, plus test/lint tools. Runtime-only deployment
+installs `requirements-production.txt`. FastAPI/Uvicorn serve HTTP; Pydantic
+validates data; HTTPX talks to Auth/Storage/database/provider services; OpenPyXL
+and defusedxml support XLSX parsing; simplejson preserves Decimal numeric JSON.
+Do not overwrite the curated snapshot with a freeze from an unrelated environment.
+
+## 3. Configure the backend privately
+
+From `backend/`, copy the example only if `.env` does not already exist:
+
+```powershell
+# Windows PowerShell
+Copy-Item .env.example .env
+```
+
+```sh
+# macOS/Linux
 cp .env.example .env
 ```
 
-Do this once, before customizing `.env`; copying again replaces your local values.
-The defaults work locally. Backend settings use the `FINGENIE_` prefix and load
-`backend/.env` when launched from `backend/`. `FINGENIE_CORS_ORIGINS` is a JSON array
-of exact browser origins. See [FastAPI settings](https://fastapi.tiangolo.com/advanced/settings/).
+Set the same project's real public values locally:
 
-Frontend uses `VITE_API_BASE_URL=http://localhost:8000/api`. Every `VITE_` value
-is public browser code. Leave frontend Supabase placeholders blank until auth UI integration.
-Only a public/publishable Supabase key may go there; secret/service-role
-keys and LLM keys stay server-side. Never commit `.env`. Restart Vite after editing
-its environment file. Backend Supabase Auth configuration is documented separately;
-there is no frontend Supabase client or AI config code yet.
+```dotenv
+FINGENIE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+FINGENIE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
+FINGENIE_CORS_ORIGINS=["http://localhost:5173","http://127.0.0.1:5173"]
+```
 
-## 6. Run the backend
+These are placeholders. Get the project URL/publishable key from the lead or
+project dashboard. Never use a secret/service-role key in this application.
+Protected endpoints need a valid Supabase user session. Health works without
+Supabase and therefore does not establish dependency readiness.
 
-In the active backend environment, from `backend/`:
+Leave `FINGENIE_GROQ_API_KEY` blank for deterministic offline summary/chat.
+Use an authorized server key only for a deliberate live-provider test. Keep
+the example's default model/base URL unless a reviewed change requires otherwise.
+The frontend must never receive that key. See [request limits](rate-limits.md)
+for the default allowances and single-worker restriction.
+
+The development project already has the eight migrations listed in
+[the migration inventory](../supabase/migrations/README.md). Do not rerun its
+foundation or reset the shared database. A different project's setup requires
+inspecting/applying its own missing migrations and private bucket policies;
+follow [Supabase setup](supabase-setup.md). SQL test fixtures run only in the
+disposable local harness.
+
+## 4. Start FastAPI
+
+With the backend environment active and current directory `backend/`:
 
 ```sh
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
-`app.main:app` identifies the `app` object in `app/main.py`. `--reload` restarts
-after code edits and is for local development. Keep this terminal running.
+Keep this terminal open. `--reload` is for development; use one worker.
+Open <http://localhost:8000/api/health>, <http://localhost:8000/docs> and
+<http://localhost:8000/openapi.json>. Health returns
+`{"status":"ok","service":"fingenie-api"}`. Swagger's Authorize control accepts
+a current test user's Bearer token for protected routes; keep tokens private.
 
-Open <http://localhost:8000/docs> for interactive FastAPI documentation.
-<http://localhost:8000/openapi.json> describes implemented routes only; the future
-API plan lives in `contracts/api/README.md`.
+Managed hosting uses `python scripts/start_server.py`, managed environment
+variables and the separate [deployment runbook](backend-deployment.md), not
+this reload command or a copied local `.env`.
 
-Verify <http://localhost:8000/api/health> in a browser or another terminal:
+## 5. Install and configure the frontend
 
-Windows PowerShell:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/api/health
-```
-
-macOS/Linux:
+In another terminal from the repository root:
 
 ```sh
-curl http://localhost:8000/api/health
+cd frontend
+npm ci
 ```
 
-Expected JSON: `{"status":"ok","service":"fingenie-api"}`. This checks the app,
-not Supabase, authentication or AI. `/api/me` requires a valid token. Other planned
-endpoints return 404 for now.
+The committed `package-lock.json` determines installed versions. Copy
+`.env.example` to `.env` once using your platform's command from step 3, then set:
 
-## 7. Run the frontend
+```dotenv
+VITE_API_BASE_URL=http://localhost:8000/api
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
+```
 
-In the frontend terminal, from `frontend/`:
+Use the same project as the backend. Every `VITE_` value is public browser code.
+The shared client already includes the `/api` prefix from this base URL.
+The frontend Supabase client handles login/session tokens; configure the actual
+frontend redirect URL in Supabase Auth as described in the deployment runbook.
+Preserve the agreed localhost development redirects. Never commit `.env`.
 
 ```sh
 npm run dev
 ```
 
-Open <http://localhost:5173>. You should see the FinGenie title. No feature UI or
-automatic API call is implemented. Vite uses a fixed port so CORS remains predictable.
+Open <http://localhost:5173>. Restart Vite after editing local environment values;
+a deployed build needs rebuilding. Use actual sign-in and synthetic upload files
+to verify backend behavior. Dashboard/assistant placeholders in this checkout
+are not API failures; see [remaining frontend work](sprint-3-release-handoff.md).
 Stop either server with Ctrl+C.
 
-## 8. Run checks after installing
+## 6. Run checks
 
-From `backend/`, with the environment active:
+Once from the repository root, install pinned disposable SQL test dependencies:
 
 ```sh
-python -m pytest
-python -m ruff check .
-python -m ruff format --check .
+npm ci --prefix supabase/tests --ignore-scripts
 ```
 
-pytest checks health, auth status/error handling, user isolation and configuration
-using an in-process client and mocked Auth calls, without live credentials or a
-running server. Ruff checks common errors/import ordering, then formatting.
-To format Python deliberately, use `python -m ruff format .`.
+From `backend/`, with its environment active:
+
+```sh
+python scripts/verify_sprint3.py
+```
+
+This runs backend tests, Ruff, dependency consistency, all eight local SQL suites,
+the catalog security audit, explicit acceptance tests and mounted prerequisites.
+It rejects empty/skipped/failed reports and does not run hosted checks or live AI.
+See [verification](sprint-3-verification.md) for focused commands and actual scope.
 
 From `frontend/`:
 
 ```sh
+npm test
 npm run lint
-npm run format:check
 npm run build
 ```
 
-Lint checks JS/React rules; the format check does not change files. Build checks
-that Vite can bundle the app. Use `npm run format` to format frontend files
-deliberately, and `npm run preview` after a build to inspect the generated bundle.
-The root Prettier settings are discovered from `frontend/`; Ruff alone formats Python.
+`npm run format:check` additionally checks existing frontend formatting without
+editing files. Apply formatting deliberately in frontend-owned changes.
+Passing tests/build does not clear the documented cross-spawn audit finding.
 
-## 9. Dependency versions and lockfiles
+## Common problems
 
-Manifests contain bounded baseline ranges, not an exact tested dependency snapshot.
-No lockfile was fabricated. After the first successful `npm install`, review and
-commit `frontend/package-lock.json` so teammates can use `npm ci` for the same
-resolved dependency tree. `npm ci` requires an existing lockfile matching the manifest.
-
-After a successful backend setup, optionally capture an exact snapshot from the
-clean virtual environment:
-
-```sh
-python -m pip freeze > requirements-lock.txt
-```
-
-Review it with the team before committing. A later `python -m pip install -r
-requirements-lock.txt` reproduces its versions on a compatible Python/platform.
-`pip freeze` records the current environment; it is not a cross-platform solver.
-Keep the two curated requirements files as the dependency intent. Add new direct
-dependencies there rather than manually editing an existing lock artifact.
-
-## 10. Common mistakes
-
-| Symptom | What to check |
+| Symptom | Check |
 | --- | --- |
-| PowerShell blocks activation | Use the environment's interpreter directly: `.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt`, then `.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000`. No execution-policy change is required. |
-| `No module named app` | Launch Uvicorn from `backend/`, not the repo root. |
-| `No module named fastapi/pytest` | Verify `python -m pip --version` points to `.venv` and install the correct requirements file. |
-| `npm` or `node` missing/too old | Install a suitable Node version, reopen the terminal and check versions. |
-| `npm` script blocked in PowerShell | Try `npm.cmd install` or `npm.cmd run dev` with the same arguments. |
-| Vite reports port 5173 in use | Stop the other local process using it; do not silently change the port without updating backend CORS. |
-| Backend port 8000 in use | Stop the old server or choose another port and update `VITE_API_BASE_URL`, then restart Vite. |
-| Browser reports CORS error | Match scheme, host and port exactly in `FINGENIE_CORS_ORIGINS`; restart FastAPI. CORS is not auth. |
-| `.env` changes ignored | Use the right directory/prefix and restart the relevant server. Check the file is not named `.env.txt`. |
-| Planned endpoint returns 404 | Only `/api/health` and `/api/me` exist. Consult the sprint plan. |
-| XLSX import fails in future parser work | Ensure OpenPyXL is installed in the active environment; parsing is not implemented now. |
-| Linux Python cannot create a venv | Install your OS's Python venv support manually, then repeat step 2. |
+| No module named app | Start Uvicorn from backend with the correct interpreter |
+| Missing Python dependency | Verify the active environment and install requirements-dev.txt |
+| npm script blocked in PowerShell | Use npm.cmd with the same arguments |
+| Port 5173 or 8000 already used | Stop the old process; if changing ports, update base URL/CORS and restart |
+| Browser CORS failure | Exact frontend scheme/host/port in backend CORS; CORS is separate from Auth |
+| 401 on a protected endpoint | Sign in to the same project and use a current access token |
+| 503 auth_unavailable/database_unavailable | Check project configuration/readiness and migration inventory; do not reset shared data |
+| 404 for workspace | Use the returned workspace UUID under the same owner; document UUID is different |
+| CSV/XLSX rejected | Use supported layouts; renaming the extension does not convert file content |
+| Forecast 409 insufficient_history | Upload a statement declaring at least three complete calendar months |
+| Settings or upload pending | Keep the operation/attempt ID and follow explicit recovery rules |
+| Changed .env ignored | Check directory/prefix/.env.txt and restart the relevant server |
 
-Do not paste secrets or financial document contents into bug reports or logs.
+Keep secrets and real financial documents out of logs, screenshots and issues.
