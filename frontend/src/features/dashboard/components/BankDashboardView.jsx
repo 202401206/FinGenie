@@ -17,6 +17,9 @@ export function BankDashboardView({
   highlightSourceRow = null,
   highlightDocumentId = null,
   onPageChange = null,
+  loading = false,
+  error = null,
+  onRetry = null,
   onInspectEvidence = null,
   children = null,
 }) {
@@ -66,6 +69,9 @@ export function BankDashboardView({
         highlightSourceRow={highlightSourceRow}
         highlightDocumentId={highlightDocumentId}
         onPageChange={onPageChange}
+        loading={loading}
+        error={error}
+        onRetry={onRetry}
       />
 
       {/* Slot for children (e.g. Summary Panel, Charts) */}

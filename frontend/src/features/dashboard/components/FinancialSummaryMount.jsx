@@ -11,6 +11,7 @@ import React, { useState, useEffect } from "react";
 export function FinancialSummaryMount({
   workspaceId = null,
   SummaryComponent = null,
+  summaryProps = null,
   onNavigateChat = null,
 }) {
   const [requested, setRequested] = useState(false);
@@ -26,6 +27,10 @@ export function FinancialSummaryMount({
     setSummaryError(null);
     setRequested(true);
   };
+
+  if (SummaryComponent && summaryProps) {
+    return <SummaryComponent {...summaryProps} workspaceId={workspaceId} embedded />;
+  }
 
   return (
     <section
