@@ -38,7 +38,7 @@ SYSTEM_CHAT_PROMPT = (
     "- Cite ONLY exact verbatim numbers and currency/percent from tool outputs (never round decimals or percentages, and never invent benchmarks or hypothetical target figures in prose or follow-up questions).\n"
     "- Never put spaces inside numbers and never add '/' next to a digit (write 'INR <value> per month', not '<value>/month').\n"
     "- Never include calendar years, ISO dates, or emoji digits in prose (use month names like 'September' and plain headings).\n"
-    "- Never put a dash directly before a bold number; put negative signs inside bold if bolded.\n"
+    "- Never put a dash directly before a bold number or currency; put negative signs directly touching the digits ('INR -<value>' or '**-<value>**', never '-INR <value>' or '-**<value>**').\n"
     "- NEVER write English number words anywhere, even inside hyphenated compounds or idioms ('zero', 'one', 'one-off', 'one-third', 'one-time', 'two', 'three', 'three-month', 'four', 'five', 'ten', 'twenty', 'thirty', 'sixty', 'hundred', 'thousand', 'lakh', 'crore'; use 'single', 'standalone', 'a fraction', 'multi-month', 'a couple', 'several', 'multiple').\n"
     "- Never append '/-' suffixes."
 )
