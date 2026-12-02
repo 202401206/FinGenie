@@ -104,6 +104,7 @@ class ToolResult:
     reason: str | None = None
     source_refs: list[SourceRef] = field(default_factory=list)
     report: dict[str, Any] | None = None
+    monthly_cash_flow: "ToolResult | None" = None
 
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
@@ -1159,6 +1160,7 @@ def _execute_workspace_full_audit(data: dict[str, Any]) -> ToolResult:
             unit=currency,
             calculation_id="ai.workspace_full_audit.v1",
             status="available",
+            monthly_cash_flow=monthly,
             source_refs=[
                 SourceRef(
                     document_id=doc_id,
@@ -1194,7 +1196,7 @@ def _execute_workspace_full_audit(data: dict[str, Any]) -> ToolResult:
                 "duplicate_groups": [
                     {
                         "group_id": g.get("group_id"),
-                        "period": _format_month_label(g.get("date")),
+                        "period": g.get("date"),
                         "direction": g.get("direction"),
                         "amount": str(g.get("amount")),
                     }
@@ -1241,14 +1243,12 @@ def _execute_workspace_full_audit(data: dict[str, Any]) -> ToolResult:
                         "status": proj.status,
                         "projected_balances": [
                             {
-                                "month": _format_month_label(p.get("month")),
+                                "month": p.get("month"),
                                 "expected_balance": str(p.get("expected_balance")),
                             }
-                            for p in (
-                                (proj.report or {}).get("projected_balances") or []
-                            )
+                            for p in ((proj.report or {}).get("points") or [])
                         ],
-                        "cash_runway": (proj.report or {}).get("cash_runway"),
+                        "cash_runway": (proj.report or {}).get("runway"),
                     }
                     if proj.status == "available"
                     else {"status": "unavailable", "reason": proj.reason}

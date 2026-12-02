@@ -8,10 +8,19 @@ from typing import Any
 
 import pytest
 
-from app.ai.chatbot import _collect_verification_evidence, chat_with_workspace
+from app.ai.chatbot import (
+    AIValidationError,
+    _collect_verification_evidence,
+    chat_with_workspace,
+)
 from app.ai.memory import AgentSession
 from app.ai.number_guard import verify_tool_results_text
-from app.ai.providers.groq_provider import GroqProvider, GroqResponse
+from app.ai.providers.groq_provider import (
+    GroqAPIError,
+    GroqProvider,
+    GroqResponse,
+    ToolCall,
+)
 from app.ai.tools import FINANCIAL_TOOLS, execute_tool
 from app.core.config import get_settings
 
@@ -230,3 +239,334 @@ def test_agent_session_passes_history_when_provided(
     assert "earlier check" in resp.text
     roles = [m["role"] for m in seen_messages[0]]
     assert roles == ["system", "user", "assistant", "user"]
+
+
+class _ScriptedProvider:
+    is_configured = True
+
+    def __init__(self, *responses: GroqResponse | GroqAPIError) -> None:
+        self.responses = iter(responses)
+        self.messages_by_call: list[list[dict[str, Any]]] = []
+
+    async def generate(
+        self, *, messages: list[dict[str, Any]], **kwargs: Any
+    ) -> GroqResponse:
+        self.messages_by_call.append(list(messages))
+        response = next(self.responses)
+        if isinstance(response, GroqAPIError):
+            raise response
+        return response
+
+
+@pytest.mark.parametrize(
+    "tool,args,corrected_text,calculation_id",
+    [
+        pytest.param(
+            "bank_category_transactions",
+            {"category": "Shopping"},
+            "Shopping accounted for 60.36% of categorized spending.",
+            "bank.spending_categories.v1",
+            id="category-drilldown",
+        ),
+        pytest.param(
+            "bank_simulate_scenario",
+            {"cancel_keyword": "Netflix"},
+            "Without Netflix, the projected net cash flow is INR 84550.00.",
+            "bank.simulate_scenario.v1",
+            id="scenario",
+        ),
+        pytest.param(
+            "financial_calculator",
+            {"expression": "240000 / 3", "unit": "INR"},
+            "The result is INR 80000.00.",
+            "ai.financial_calculator.v1",
+            id="calculator",
+        ),
+    ],
+)
+def test_chat_retries_unsupported_figures_from_agentic_tools(
+    monkeypatch: pytest.MonkeyPatch,
+    tool: str,
+    args: dict[str, Any],
+    corrected_text: str,
+    calculation_id: str,
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    data = _agent_statement()
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[ToolCall(id="call_agent_tool", name=tool, arguments=args)],
+            finish_reason="tool_calls",
+        ),
+        GroqResponse(content="The answer is INR 99999.00."),
+        GroqResponse(content=corrected_text),
+    )
+
+    response = asyncio.run(
+        chat_with_workspace("Please run the calculation.", data, provider=provider)
+    )
+
+    assert len(provider.messages_by_call) == 3
+    correction_prompt = provider.messages_by_call[-1][-1]["content"]
+    assert "SECURITY REJECTION" in correction_prompt
+    assert "99999.00" in correction_prompt
+    assert response.text == corrected_text
+    assert response.calculation_ids == [calculation_id]
+    if tool == "financial_calculator":
+        assert response.source_refs == []
+    else:
+        (source,) = response.source_refs
+        assert source.document_id == data["source_metadata"]["document_id"]
+        assert source.sheet_name == "Statement"
+        assert source.source_rows
+
+
+def test_chat_rejects_figures_carried_over_from_history_without_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    unsupported_reply = "The current statement shows INR 99999.00."
+    provider = _ScriptedProvider(
+        *(GroqResponse(content=unsupported_reply) for _ in range(3))
+    )
+    history = [
+        {"role": "user", "content": "What was the previous document's balance?"},
+        {"role": "assistant", "content": "The balance was INR 99999.00."},
+    ]
+
+    with pytest.raises(AIValidationError, match="failed numeric verification"):
+        asyncio.run(
+            chat_with_workspace(
+                "What about this document?",
+                _agent_statement(),
+                provider=provider,
+                history=history,
+            )
+        )
+    assert len(provider.messages_by_call) == 3
+    assert provider.messages_by_call[0][1:3] == history
+
+
+@pytest.mark.parametrize(
+    "strict,prompt,provider_routes",
+    [
+        pytest.param(True, "Show monthly cash flow", False, id="strict"),
+        pytest.param(False, "Show monthly cash flow", False, id="regular-direct"),
+        pytest.param(
+            False, "Break down my monthly cash flow", False, id="regular-suggestion"
+        ),
+        pytest.param(
+            False,
+            "Break down cash movements by calendar month",
+            True,
+            id="regular-tool-selected-by-model",
+        ),
+    ],
+)
+def test_chat_keeps_monthly_debits_with_their_own_month(
+    monkeypatch: pytest.MonkeyPatch,
+    strict: bool,
+    prompt: str,
+    provider_routes: bool,
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", strict)
+    data = _agent_statement()
+    wrong_reply = "October debits were INR 21099.00."
+    provider = _ScriptedProvider()
+    if provider_routes:
+        provider = _ScriptedProvider(
+            GroqResponse(
+                tool_calls=[
+                    ToolCall(
+                        id="call_monthly", name="bank_monthly_cash_flow", arguments={}
+                    )
+                ],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(content=wrong_reply),
+        )
+
+    response = asyncio.run(chat_with_workspace(prompt, data, provider=provider))
+
+    lines = [line.removeprefix("- ") for line in response.text.splitlines()]
+    assert "Total debits for 2026-09: INR 21099.00." in lines
+    assert "Total debits for 2026-10: INR 20649.00." in lines
+    assert "Total debits for 2026-10: INR 21099.00." not in lines
+    assert wrong_reply not in response.text
+    assert response.calculation_ids == ["bank.monthly_cash_flow.v1"]
+    (source,) = response.source_refs
+    assert source.document_id == data["source_metadata"]["document_id"]
+    assert source.source_rows == list(range(2, 13))
+    assert len(provider.messages_by_call) == (2 if provider_routes else 0)
+
+
+@pytest.mark.parametrize(
+    "tool_calls,bad_text,expected_lines",
+    [
+        pytest.param(
+            [("workspace_full_audit", {})],
+            "October debits were INR 21099.00.",
+            [
+                "Savings rate: 34.42%.",
+                "Total debits for 2026-10: INR 20649.00.",
+                "Projected balance for 2026-12: INR 160137.33.",
+            ],
+            id="audit-keeps-month-and-projection-period",
+        ),
+        pytest.param(
+            [("bank_monthly_cash_flow", {}), ("bank_closing_balance", {})],
+            "October debits were INR 21099.00.",
+            [
+                "Total debits for 2026-10: INR 20649.00.",
+                "Closing balance: INR 132603.00.",
+            ],
+            id="mixed-tools-keep-both-results",
+        ),
+        pytest.param(
+            [("bank_query_transactions", {"keyword": "netflix", "direction": "debit"})],
+            "Netflix debits total INR 3.",
+            ["Matching transactions: 3.", "Total matching amount: INR 1947.00."],
+            id="transaction-count-is-not-money",
+        ),
+        pytest.param(
+            [("bank_projections", {"months": 3})],
+            "The projected January balance is INR 160137.33.",
+            [
+                "Projected balance for 2026-12: INR 160137.33.",
+                "Projected balance for 2027-01: INR 187671.67.",
+            ],
+            id="projection-keeps-period",
+        ),
+        pytest.param(
+            [("bank_compare_months", {"month_a": "2026-10", "month_b": "2026-11"})],
+            "October debits were INR 115649.00.",
+            ["**2026-10**\nTotal credits: INR 80000.00.\nTotal debits: INR 20649.00."],
+            id="comparison-keeps-period",
+        ),
+    ],
+)
+def test_chat_renders_calculated_values_in_their_own_context(
+    monkeypatch: pytest.MonkeyPatch,
+    tool_calls: list[tuple[str, dict[str, Any]]],
+    bad_text: str,
+    expected_lines: list[str],
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    data = _agent_statement()
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[
+                ToolCall(id=f"call_{index}", name=name, arguments=args)
+                for index, (name, args) in enumerate(tool_calls)
+            ],
+            finish_reason="tool_calls",
+        ),
+        GroqResponse(content=bad_text),
+    )
+
+    response = asyncio.run(
+        chat_with_workspace("Analyze this statement.", data, provider)
+    )
+
+    for line in expected_lines:
+        assert line in response.text
+    assert bad_text not in response.text
+    assert response.calculation_ids
+    assert response.source_refs[0].document_id == data["source_metadata"]["document_id"]
+
+
+@pytest.mark.parametrize(
+    "final_response",
+    [
+        GroqResponse(content="October debits were INR 21099.00."),
+        GroqAPIError(429, "Rate limited after the tool completed"),
+    ],
+    ids=["provider-answers", "provider-rate-limited"],
+)
+def test_chat_preserves_requested_month_after_monthly_tool(
+    monkeypatch: pytest.MonkeyPatch, final_response: GroqResponse | GroqAPIError
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[ToolCall("monthly", "bank_monthly_cash_flow", {})],
+            finish_reason="tool_calls",
+        ),
+        final_response,
+    )
+    response = asyncio.run(
+        chat_with_workspace(
+            "What were my October cash flows?", _agent_statement(), provider
+        )
+    )
+
+    assert "Total debits for 2026-10: INR 20649.00." in response.text
+    assert "2026-09" not in response.text
+    assert "2026-11" not in response.text
+    (source,) = response.source_refs
+    assert source.source_rows == [6, 7, 8]
+
+
+def test_monthly_cash_flow_renders_every_month(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    data = _agent_statement()
+    months = [f"2025-{month:02}" for month in range(1, 13)] + ["2026-01", "2026-02"]
+    data.update(
+        period_start="2025-01-01",
+        period_end="2026-02-28",
+        transactions=[
+            {
+                "date": f"{month}-10",
+                "description": "Groceries",
+                "credit": "0",
+                "debit": str(100 + index),
+                "source_row": index + 2,
+            }
+            for index, month in enumerate(months)
+        ],
+    )
+    response = asyncio.run(
+        chat_with_workspace("Show monthly cash flow", data, _ScriptedProvider())
+    )
+
+    for index, month in enumerate(months):
+        assert f"Total debits for {month}: INR {100 + index}." in response.text
+        assert f"Transaction count for {month}: 1." in response.text
+    (source,) = response.source_refs
+    assert source.source_rows == list(range(2, 16))
+
+
+@pytest.mark.parametrize("recovers", [True, False])
+def test_chat_rejects_truncated_drafts_and_corrections(
+    monkeypatch: pytest.MonkeyPatch, recovers: bool
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    truncated = GroqResponse(
+        content="Closing balance was INR 132603.00 and", finish_reason="length"
+    )
+    complete = "Closing balance was INR 132603.00."
+    provider = _ScriptedProvider(
+        GroqResponse(
+            tool_calls=[ToolCall("closing", "bank_closing_balance", {})],
+            finish_reason="tool_calls",
+        ),
+        truncated,
+        truncated,
+        GroqResponse(content=complete) if recovers else truncated,
+    )
+
+    if recovers:
+        response = asyncio.run(
+            chat_with_workspace(
+                "What is my closing balance?", _agent_statement(), provider
+            )
+        )
+        assert response.text == complete
+    else:
+        with pytest.raises(AIValidationError, match="incomplete"):
+            asyncio.run(
+                chat_with_workspace(
+                    "What is my closing balance?", _agent_statement(), provider
+                )
+            )
+    assert len(provider.messages_by_call) == 4

@@ -11,11 +11,11 @@ import subprocess
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from pathlib import Path
-from types import SimpleNamespace
 
 import httpx
 import pytest
 
+from app.ai.providers.groq_provider import GroqResponse
 from app.core.security import require_user
 from app.db.errors import UnsupportedDocumentType, WorkspaceNotFound
 from app.db.repositories.parsed_documents import ParsedDocumentRepository
@@ -1016,7 +1016,7 @@ def test_uploaded_document_feeds_owned_summary(
 
         async def generate(self, *, messages, temperature):
             calls.append(messages)
-            return SimpleNamespace(content=summary_text)
+            return GroqResponse(content=summary_text, finish_reason="stop")
 
     async def unexpected_chat(*args):
         pytest.fail("A foreign workspace reached the chat engine.")

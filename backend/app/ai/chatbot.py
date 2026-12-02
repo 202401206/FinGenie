@@ -1,21 +1,32 @@
 """Conversational assistant: multi-turn tool calling loop for interactive financial Q&A."""
 
+import calendar
 import json
 import re
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from app.ai.analysis_evidence import AnalysisFact, build_analysis_evidence
+from app.ai.chat_report import REPORT_TOOLS, render_report
 from app.ai.guard_retry import (
     AIValidationError,
     generate_verified_claims,
     verify_and_retry_text,
 )
-from app.ai.number_guard import verify_tool_results_text
+from app.ai.number_guard import MAX_SCOPED_ANALYSIS_LINES, verify_tool_results_text
 from app.ai.providers import GeminiProvider, GroqProvider, LLMProvider
-from app.ai.tools import FINANCIAL_TOOLS, ToolResult, execute_tool, merge_source_refs
+from app.ai.providers.gemini_provider import GeminiError
+from app.ai.providers.groq_provider import GroqError
+from app.ai.tools import (
+    FINANCIAL_TOOLS,
+    SourceRef,
+    ToolResult,
+    execute_tool,
+    merge_source_refs,
+)
 from app.core.config import get_settings
 from app.schemas.responses import ChatResponse
 
@@ -97,6 +108,12 @@ async def chat_with_workspace(
     if get_settings().number_guard_strict:
         return await _strict_chat(cleaned_msg, workspace_data)
 
+    if "transactions" in workspace_data and _is_monthly_cash_flow_request(cleaned_msg):
+        monthly = execute_tool("bank_monthly_cash_flow", {}, workspace_data)
+        return await _render_scoped_analysis_response(
+            [monthly], workspace_data, strict=False, user_message=cleaned_msg
+        )
+
     if provider is not None:
         llm: LLMProvider = provider
     else:
@@ -129,15 +146,22 @@ async def chat_with_workspace(
 
     executed_tools: list[ToolResult] = []
     final_text = ""
-    response = None
+    finish_reason = ""
 
     for turn in range(1, max_turns + 1):
-        response = await llm.generate(
-            messages=messages,
-            tools=FINANCIAL_TOOLS,
-            temperature=0.1,
-            timeout=60.0,
-        )
+        try:
+            response = await llm.generate(
+                messages=messages,
+                tools=FINANCIAL_TOOLS,
+                temperature=0.1,
+                timeout=60.0,
+            )
+        except (GeminiError, GroqError):
+            if any(result.name in REPORT_TOOLS for result in executed_tools):
+                return await _render_calculated_reply(
+                    executed_tools, workspace_data, cleaned_msg
+                )
+            raise
 
         # If the model finished without asking for more tools, we have our answer
         if not response.tool_calls:
@@ -145,7 +169,12 @@ async def chat_with_workspace(
                 print(
                     f"  [Turn {turn}] Model synthesized answer directly without further tool calls."
                 )
+            if any(result.name in REPORT_TOOLS for result in executed_tools):
+                return await _render_calculated_reply(
+                    executed_tools, workspace_data, cleaned_msg
+                )
             final_text = response.content or ""
+            finish_reason = response.finish_reason
             if not final_text.strip() and executed_tools:
                 synth = await llm.generate(
                     messages=messages,
@@ -154,6 +183,9 @@ async def chat_with_workspace(
                     timeout=60.0,
                 )
                 final_text = synth.content or ""
+                finish_reason = (
+                    "tool_calls" if synth.tool_calls else synth.finish_reason
+                )
             break
 
         if verbose:
@@ -205,9 +237,14 @@ async def chat_with_workspace(
                 }
             )
     else:
+        if any(result.name in REPORT_TOOLS for result in executed_tools):
+            return await _render_calculated_reply(
+                executed_tools, workspace_data, cleaned_msg
+            )
         final_text = (
-            response.content if response else None
-        ) or "I could not complete the calculation within the allowed reasoning turns."
+            "I could not complete the calculation within the allowed reasoning turns."
+        )
+        finish_reason = "stop"
 
     # Normalize Unicode thin/non-breaking spaces inside grouped numbers and non-breaking hyphens from LLM output.
     final_text = re.sub(r"(?<=\d)[\u00a0\u202f\u2009](?=\d)", "", final_text)
@@ -216,6 +253,7 @@ async def chat_with_workspace(
     verification_results = _collect_verification_evidence(executed_tools)
     final_text = await verify_and_retry_text(
         initial_text=final_text,
+        initial_finish_reason=finish_reason,
         tool_results=verification_results,
         messages=messages,
         llm=llm,
@@ -239,6 +277,16 @@ _STRICT_QUESTION = re.compile(
     r"(?:(?:what (?:is|was|are|were)|are there|(?:show|give|tell|list|check|find|flag)(?: me)?) (?:the |my |any )?)?"
     r"(?P<metric>.+?)(?: (?:for|in|on) this (?:statement|balance sheet|document))?"
 )
+
+
+def _is_monthly_cash_flow_request(message: str) -> bool:
+    question = " ".join(message.casefold().split()).rstrip("?.!").strip()
+    match = _STRICT_QUESTION.fullmatch(question)
+    return (
+        match is not None and match["metric"] == "monthly cash flow"
+    ) or question in {"break down my monthly cash flow", "break down monthly cash flow"}
+
+
 _STRICT_BANK_METRICS = {
     "total credits": "bank_total_credit",
     "total deposits": "bank_total_credit",
@@ -333,6 +381,10 @@ def _collect_verification_evidence(
             if key_hint in percent_keys
             else ("ratio" if "ratio" in key_hint else base.unit)
         )
+        if key_hint in {"source_row", "source_rows", "source_refs"}:
+            return
+        if key_hint.endswith("_count") or key_hint in {"count", "history_months"}:
+            unit = "count"
         if isinstance(node, bool):
             return
         if isinstance(node, int):
@@ -485,22 +537,30 @@ async def _render_scoped_analysis_response(
             period_start=start,
             period_end=end,
         )
-        facts: tuple[AnalysisFact, ...] = evidence.facts[:50]
+        facts = evidence.facts[:MAX_SCOPED_ANALYSIS_LINES]
+        if res.name == "bank_monthly_cash_flow":
+            facts, clarification = _monthly_facts(evidence.facts, user_message)
+            if clarification:
+                return ChatResponse(text=clarification)
         if not facts:
             sections.append(
                 _EMPTY_SCOPED_MESSAGES.get(
                     res.name, "No matching items were found for this statement."
                 )
             )
-            shown_tools.append(res)
             continue
-        rendered = "\n".join(fact.line for fact in facts)
-        check = verify_tool_results_text(rendered, (), analysis_evidence=evidence)
-        if not check.valid:
-            raise AIValidationError(
-                "Scoped analysis output failed Number Guard verification.",
-                issues=[f"{i.token}: {i.reason}" for i in check.issues],
+        lines = [fact.line for fact in facts]
+        for start_index in range(0, len(lines), MAX_SCOPED_ANALYSIS_LINES):
+            batch = "\n".join(
+                lines[start_index : start_index + MAX_SCOPED_ANALYSIS_LINES]
             )
+            check = verify_tool_results_text(batch, (), analysis_evidence=evidence)
+            if not check.valid:
+                raise AIValidationError(
+                    "Scoped analysis output failed Number Guard verification.",
+                    issues=[f"{i.token}: {i.reason}" for i in check.issues],
+                )
+        rendered = "\n".join(lines)
         if strict:
             sections.append(rendered)
         else:
@@ -512,9 +572,25 @@ async def _render_scoped_analysis_response(
                 _SCOPED_INTROS.get(res.name, "Here is what I found in your statement:"),
             )
             sections.append(f"{intro}\n\n{bullets}\n\n{outro}")
-        shown_tools.append(res)
+        shown_tools.append(
+            replace(
+                res,
+                source_refs=[
+                    SourceRef(
+                        ref.document_id,
+                        ref.sheet_name,
+                        list(ref.source_rows),
+                        list(ref.field_paths),
+                    )
+                    for fact in facts
+                    for ref in fact.source_refs
+                ],
+            )
+            if res.name == "bank_monthly_cash_flow"
+            else res
+        )
 
-    if not shown_tools:
+    if not sections:
         return ChatResponse(
             text="The requested figures are unavailable for this document."
         )
@@ -525,6 +601,111 @@ async def _render_scoped_analysis_response(
         source_refs=merge_source_refs(shown_tools),
         disclaimer="This is not financial advice.",
     )
+
+
+async def _render_calculated_reply(
+    results: list[ToolResult], data: dict[str, Any], message: str
+) -> ChatResponse:
+    """Render mixed tool replies without allowing the model to rename figures."""
+    sections: list[str] = []
+    calculations: list[str] = []
+    shown: list[ToolResult] = []
+    seen: set[str] = set()
+    # An audit already contains its own monthly calculation.
+    monthly_in_audit = any(result.monthly_cash_flow is not None for result in results)
+    for result in results:
+        if result.name == "bank_monthly_cash_flow" and monthly_in_audit:
+            continue
+        if result.status != "available":
+            sections.append(
+                f"{result.name.replace('_', ' ').capitalize()} is unavailable."
+            )
+            continue
+        if result.name not in _SCOPED_ANALYSIS_TOOLS:
+            section = render_report(result)
+            if section not in seen:
+                sections.append(section)
+                seen.add(section)
+                shown.append(result)
+                calculations.append(result.calculation_id)
+        if (
+            result.name in _SCOPED_ANALYSIS_TOOLS
+            or result.monthly_cash_flow is not None
+        ):
+            source = result.monthly_cash_flow or result
+            section = await _render_scoped_analysis_response(
+                [source], data, strict=False, user_message=message
+            )
+            if section.text not in seen:
+                sections.append(section.text)
+                seen.add(section.text)
+                calculations.extend(section.calculation_ids)
+                shown.append(
+                    replace(
+                        source,
+                        source_refs=[
+                            SourceRef(**ref.model_dump()) for ref in section.source_refs
+                        ],
+                    )
+                )
+    return ChatResponse(
+        text="\n\n".join(sections),
+        calculation_ids=list(dict.fromkeys(calculations)),
+        source_refs=merge_source_refs(shown),
+    )
+
+
+_MONTH_NAMES = {
+    name.casefold(): f"{month:02}"
+    for month, name in enumerate(calendar.month_name)
+    if month
+}
+_NAMED_MONTH = re.compile(
+    r"\b(" + "|".join(_MONTH_NAMES) + r")(?:\s+(\d{4}))?\b", re.IGNORECASE
+)
+_RELATIVE_MONTH = re.compile(
+    r"\b(?:last|this|next|previous|current) month\b", re.IGNORECASE
+)
+
+
+def _monthly_facts(
+    facts: tuple[AnalysisFact, ...], message: str
+) -> tuple[tuple[AnalysisFact, ...], str | None]:
+    """Limit a month-qualified question to the matching observed month(s)."""
+    periods = {fact.key.split("/", 1)[0] for fact in facts if "/" in fact.key}
+    requested = set(re.findall(r"\b\d{4}-(?:0[1-9]|1[0-2])\b", message))
+    for match in _NAMED_MONTH.finditer(message):
+        name, year = match.groups()
+        name = name.casefold()
+        if (
+            name == "may"
+            and year is None
+            and re.match(r"\s+(?:i|we|you)\b", message[match.end() :], re.IGNORECASE)
+        ):
+            continue
+        month = _MONTH_NAMES[name]
+        if year:
+            requested.add(f"{year}-{month}")
+            continue
+        matches = {period for period in periods if period.endswith(f"-{month}")}
+        if len(matches) != 1:
+            return (), (
+                f"Which year did you mean for {name.title()}?"
+                if matches
+                else f"No monthly cash flow is available for {name.title()}."
+            )
+        requested.update(matches)
+    if not requested:
+        if _RELATIVE_MONTH.search(message):
+            return (), "Which month and year would you like me to check?"
+        return facts, None
+    if not requested <= periods:
+        return (), "Monthly cash flow is unavailable for at least one requested month."
+    return tuple(
+        fact
+        for fact in facts
+        if fact.key.count("/") == 1 and fact.key.split("/", 1)[0] in requested
+    ), None
 
 
 _STRICT_BALANCE_METRICS = {

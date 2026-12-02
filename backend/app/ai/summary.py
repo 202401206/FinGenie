@@ -99,6 +99,9 @@ async def _generate_bank_summary(
         response = await llm.generate(messages=messages, temperature=0.1)
         summary_text = await verify_and_retry_text(
             initial_text=response.content or "",
+            initial_finish_reason="tool_calls"
+            if response.tool_calls
+            else response.finish_reason,
             tool_results=tool_results,
             messages=messages,
             llm=llm,
@@ -172,6 +175,9 @@ async def _generate_balance_sheet_summary(
         response = await llm.generate(messages=messages, temperature=0.1)
         summary_text = await verify_and_retry_text(
             initial_text=response.content or "",
+            initial_finish_reason="tool_calls"
+            if response.tool_calls
+            else response.finish_reason,
             tool_results=tool_results,
             messages=messages,
             llm=llm,

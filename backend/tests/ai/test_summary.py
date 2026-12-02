@@ -2,15 +2,16 @@
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock
 
 import httpx
 import pytest
 from pydantic import SecretStr
 
 from app.ai.guard_retry import AIValidationError
-from app.ai.providers.groq_provider import GroqProvider
+from app.ai.providers.groq_provider import GroqProvider, GroqResponse
 from app.ai.summary import generate_summary
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 
 
 def load_fixture(filename: str) -> dict:
@@ -155,3 +156,32 @@ async def test_summary_validation_retry_failure_raises_ai_validation_error() -> 
 
         with pytest.raises(AIValidationError, match="failed numeric verification"):
             await generate_summary(data, provider=provider)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "fixture,complete",
+    [
+        ("bank-statement.json", "Total credits were INR 5000."),
+        ("balance-sheet.json", "Working capital was INR 7000000."),
+    ],
+)
+async def test_summary_retries_when_provider_cuts_off_valid_figures(
+    monkeypatch: pytest.MonkeyPatch, fixture: str, complete: str
+) -> None:
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = GroqProvider(settings=Settings(groq_api_key=SecretStr("mock-key")))
+    generate = AsyncMock(
+        side_effect=[
+            GroqResponse(
+                content=complete.removesuffix(".") + " and", finish_reason="length"
+            ),
+            GroqResponse(content=complete),
+        ]
+    )
+    monkeypatch.setattr(provider, "generate", generate)
+
+    summary = await generate_summary(load_fixture(fixture), provider)
+
+    assert summary.text == complete
+    assert generate.await_count == 2
