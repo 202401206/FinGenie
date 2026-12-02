@@ -1198,7 +1198,7 @@ def _execute_workspace_full_audit(data: dict[str, Any]) -> ToolResult:
                         "direction": g.get("direction"),
                         "amount": str(g.get("amount")),
                     }
-                    for g in ((dups.report or {}).get("duplicate_groups") or [])
+                    for g in ((dups.report or {}).get("duplicate_groups") or [])[:10]
                 ],
                 "recurring_streams_count": (rec.report or {}).get(
                     "recurring_streams_count", 0
@@ -1211,7 +1211,11 @@ def _execute_workspace_full_audit(data: dict[str, Any]) -> ToolResult:
                         "total_amount": str(s.get("total_amount")),
                         "occurrence_count": s.get("occurrence_count"),
                     }
-                    for s in ((rec.report or {}).get("recurring_streams") or [])
+                    for s in sorted(
+                        (rec.report or {}).get("recurring_streams") or [],
+                        key=lambda x: Decimal(str(x.get("total_amount", "0"))),
+                        reverse=True,
+                    )[:10]
                 ],
                 "unusual_count": (unusual.report or {}).get(
                     "unusual_transactions_count", 0
@@ -1226,7 +1230,11 @@ def _execute_workspace_full_audit(data: dict[str, Any]) -> ToolResult:
                         "amount": str(u.get("amount")),
                         "reasons": u.get("reasons"),
                     }
-                    for u in ((unusual.report or {}).get("unusual_transactions") or [])
+                    for u in sorted(
+                        (unusual.report or {}).get("unusual_transactions") or [],
+                        key=lambda x: Decimal(str(x.get("amount", "0"))),
+                        reverse=True,
+                    )[:10]
                 ],
                 "projections": (
                     {
