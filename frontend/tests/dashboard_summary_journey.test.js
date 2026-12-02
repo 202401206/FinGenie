@@ -4,9 +4,18 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DashboardPage } from "../src/features/dashboard/DashboardPage.jsx";
-import AISummaryPage, { FinancialSummary } from "../src/features/summary/AISummaryPage.jsx";
-import { DEMO_ANALYSIS, DEMO_SUMMARY } from "../src/features/summary/summaryMock.js";
+import AISummaryPage, {
+  FinancialSummary,
+} from "../src/features/summary/AISummaryPage.jsx";
+import {
+  DEMO_ANALYSIS,
+  DEMO_SUMMARY,
+} from "../src/features/summary/summaryMock.js";
 import demoDashboardAnalysis from "../src/mocks/dashboard/bankAnalysisValid.json" with { type: "json" };
+import {
+  buildReportInsights,
+  formatReportMoney,
+} from "../src/features/summary/reportInsights.js";
 import {
   createSummarySession,
   getReportAnalysis,
@@ -35,6 +44,82 @@ const report = {
   ],
   disclaimer: "This is not financial advice.",
 };
+
+test("bank insights use the dashboard categories, ranked entries and verified balance metrics", () => {
+  const { items, note } = buildReportInsights(bank);
+  assert.equal(items.length, 4);
+  const insights = new Map(items.map((item) => [item.key, item]));
+  assert.match(insights.get("movement").text, /Deposits were 2× withdrawals/);
+  assert.match(
+    insights.get("balances").text,
+    /daily average was above the closing balance/i,
+  );
+  assert.deepEqual(
+    insights.get("balances").groups[0].rows.map((row) => row.value),
+    ["₹10,000", "₹12,500", "₹12,661.29"],
+  );
+  assert.match(insights.get("categories").note, /Approximate categories/);
+  assert.equal(insights.get("categories").groups[0].rows[0].share, 0.8);
+  assert.match(
+    insights.get("transactions").text,
+    /largest outflow accounted for 80%/,
+  );
+  assert.match(note, /three consecutive, fully covered months/);
+  const html = renderToStaticMarkup(
+    React.createElement(FinancialSummary, reportProps(bank)),
+  );
+  assert.match(html, /Financial insights|Sources and methodology/);
+  const compact = renderToStaticMarkup(
+    React.createElement(FinancialSummary, {
+      ...reportProps(bank),
+      embedded: true,
+    }),
+  );
+  assert.doesNotMatch(compact, /Financial insights|Spending concentration/);
+});
+
+test("a trend requires consecutive observed full months and preserves a zero-flow month", () => {
+  const data = structuredClone(bank);
+  data.metadata.period_end = "2026-03-31";
+  const series = data.charts
+    .find(({ key }) => key === "monthly_flows")
+    .series.find(({ key }) => key === "net_flow");
+  const january = series.points[0];
+  series.points.push(
+    { ...january, label: "2026-02", value: 0 },
+    { ...january, label: "2026-03", value: -2000 },
+  );
+  const trend = () =>
+    buildReportInsights(data).items.find(({ key }) => key === "trend");
+  assert.match(trend().text, /fell in each month/);
+  assert.equal(trend().groups[0].rows[1].value, "₹0");
+  data.metadata.period_end = "2026-03-30";
+  assert.equal(trend(), undefined);
+  data.metadata.period_end = "2026-03-31";
+  series.points[1].value = null;
+  assert.equal(trend(), undefined);
+});
+
+test("balance insights preserve base-currency values and withhold unsupported comparisons", () => {
+  const data = structuredClone(balance);
+  const get = (key) =>
+    buildReportInsights(data).items.find((item) => item.key === key);
+  assert.match(get("liquidity").text, /1\.875×.*₹70,00,000/);
+  assert.match(get("leverage").text, /22\.2% of reported equity/);
+  assert.match(get("composition").text, /50% of ₹3,00,00,000/);
+  data.charts.find(
+    ({ key }) => key === "balance_components",
+  ).series[0].points[0].value = null;
+  assert.equal(get("composition"), undefined);
+  data.analysis.reliability = "unreliable";
+  assert.deepEqual(buildReportInsights(data).items, []);
+});
+
+test("report currency formatting preserves significant minor units and provides compact long amounts", () => {
+  assert.equal(formatReportMoney(12500, "INR"), "₹12,500");
+  assert.equal(formatReportMoney(-12500.42, "USD"), "-USD\u00a012,500.42");
+  assert.equal(formatReportMoney(125000000, "INR", true), "₹12.5Cr");
+});
 
 test("the demo dashboard renders fixture KPIs and the shared sample report without a workspace ID", () => {
   const summaryProps = {

@@ -21,36 +21,7 @@ import {
   getWorkspaceTransactions,
 } from "./services/api.js";
 import { adaptTransactionList } from "./utils/transactionAdapter.js";
-
-const DEMO_TRANSACTIONS = [
-  {
-    id: "demo-1",
-    date: "2026-10-24",
-    description: "UPI/Zomato Media Ltd/Order-94821",
-    debit: 649.0,
-    credit: null,
-    balance: 142350.5,
-    source_row: 142,
-  },
-  {
-    id: "demo-2",
-    date: "2026-10-22",
-    description: "TCS LTD / OCT SALARY / CMS NEFT",
-    debit: null,
-    credit: 125000.0,
-    balance: 142999.5,
-    source_row: 141,
-  },
-  {
-    id: "demo-3",
-    date: "2026-10-15",
-    description: "RENT PAYMENT TO LANDLORD S BALAJI",
-    debit: 28000.0,
-    credit: null,
-    balance: 45419.5,
-    source_row: 140,
-  },
-];
+import { DEMO_TRANSACTIONS } from "./features/summary/summaryMock.js";
 
 function PlaceholderPage({ title, description }) {
   return (

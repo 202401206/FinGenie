@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { formatCurrency, formatDate } from "../../utils/formatters.js";
+import { formatDate } from "../../utils/formatters.js";
+import {
+  buildReportInsights,
+  formatReportMoney,
+  formatReportRatio,
+  formatShare,
+  isAvailable,
+} from "./reportInsights.js";
 import "./AISummaryPage.css";
 
 const BANK_METRICS = {
@@ -40,18 +47,23 @@ function timestamp(time) {
   }).format(time);
 }
 
-function isAvailable(metric) {
-  return metric?.status === "available" && Number.isFinite(metric.value);
-}
-
-function metricDisplay(metric, currency) {
+function MetricAmount({ metric, currency }) {
   if (!isAvailable(metric)) return "—";
-  return metric.unit === "ratio"
-    ? `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 4 }).format(metric.value)}×`
-    : formatCurrency(
-        metric.value,
-        metric.unit === "unknown" ? currency : metric.unit || currency,
-      );
+  const unit = metric.unit === "unknown" ? currency : metric.unit || currency;
+  const full =
+    unit === "ratio"
+      ? formatReportRatio(metric.value)
+      : formatReportMoney(metric.value, unit);
+  const display =
+    unit !== "ratio" && full.length > 12
+      ? formatReportMoney(metric.value, unit, true)
+      : full;
+  return (
+    <span className="fg-report-number" title={full}>
+      <span aria-hidden="true">{display}</span>
+      <span className="fg-report-sr-only">{full}</span>
+    </span>
+  );
 }
 
 function describeLead(metric, isBalanceSheet) {
@@ -111,7 +123,7 @@ function MetricStrip({ analysis, isBalanceSheet, demo }) {
                 : undefined
             }
           >
-            {metricDisplay(lead, analysis.currency)}
+            <MetricAmount metric={lead} currency={analysis.currency} />
           </dd>
           <dd className="fg-report-observation">
             {observation || (!isAvailable(lead) && lead?.reason) || leadMethod}
@@ -122,7 +134,9 @@ function MetricStrip({ analysis, isBalanceSheet, demo }) {
           return (
             <div className="fg-report-supporting-metric" key={key}>
               <dt>{label}</dt>
-              <dd>{metricDisplay(metric, analysis.currency)}</dd>
+              <dd>
+                <MetricAmount metric={metric} currency={analysis.currency} />
+              </dd>
               <dd className="fg-report-observation">
                 {(!isAvailable(metric) && metric?.reason) || method}
               </dd>
@@ -144,10 +158,10 @@ function MetricStrip({ analysis, isBalanceSheet, demo }) {
   );
 }
 
-function mergeEvidence(metrics) {
+function mergeEvidence(sources) {
   const groups = new Map();
-  for (const metric of metrics) {
-    for (const ref of metric.source_refs ?? []) {
+  for (const source of sources) {
+    for (const ref of source.source_refs ?? []) {
       const key = JSON.stringify([ref.document_id, ref.sheet_name]);
       if (!groups.has(key))
         groups.set(key, {
@@ -165,6 +179,108 @@ function mergeEvidence(metrics) {
     source_rows: [...ref.source_rows].sort((a, b) => a - b),
     field_paths: [...ref.field_paths],
   }));
+}
+
+function SourceRecords({ refs }) {
+  return refs.length ? (
+    refs.map((ref, index) => (
+      <div
+        className="fg-report-reference"
+        key={`${ref.document_id}-${ref.sheet_name}-${index}`}
+      >
+        {ref.sheet_name && <strong>{ref.sheet_name}</strong>}
+        <code>{ref.document_id}</code>
+        {ref.source_rows.length > 0 && <p>Rows {ref.source_rows.join(", ")}</p>}
+        {ref.field_paths.length > 0 && (
+          <ul aria-label="Source fields">
+            {ref.field_paths.map((field, i) => (
+              <li key={i}>
+                <code>{field}</code>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    ))
+  ) : (
+    <p>No source references are available.</p>
+  );
+}
+
+function InsightEvidence({ insight }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="fg-report-insight-evidence"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>Sources and methodology</summary>
+      {open && (
+        <>
+          <p>{insight.method}</p>
+          <SourceRecords refs={mergeEvidence(insight.sources)} />
+        </>
+      )}
+    </details>
+  );
+}
+
+function ReportInsights({ data }) {
+  const { items, note } = buildReportInsights(data);
+  return (
+    <section className="fg-report-insights" aria-label="Financial insights">
+      <div className="fg-report-section-line">
+        <h3>Financial insights</h3>
+      </div>
+      {items.length > 0 && (
+        <div className="fg-report-insight-list">
+          {items.map((item) => (
+            <article className="fg-report-insight" key={item.key}>
+              <h4>{item.title}</h4>
+              <p>{item.text}</p>
+              {item.note && (
+                <p className="fg-report-insight-note">{item.note}</p>
+              )}
+              {item.groups && (
+                <div className="fg-report-insight-groups">
+                  {item.groups.map(({ label, rows }, groupIndex) => (
+                    <div key={groupIndex}>
+                      {label && <h5>{label}</h5>}
+                      <dl>
+                        {rows.map((row, index) => (
+                          <div className="fg-report-insight-row" key={index}>
+                            <dt>
+                              {row.label}
+                              {row.detail && <small>{row.detail}</small>}
+                            </dt>
+                            <dd>
+                              <span className="fg-report-number">
+                                {row.value}
+                              </span>
+                              {row.share !== undefined && (
+                                <small>{formatShare(row.share)}</small>
+                              )}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <InsightEvidence insight={item} />
+            </article>
+          ))}
+        </div>
+      )}
+      {(note || !items.length) && (
+        <p className="fg-report-insight-note">
+          {note ||
+            "The available figures do not support a financial interpretation for this document."}
+        </p>
+      )}
+    </section>
+  );
 }
 
 function Evidence({ result, analysis, isBalanceSheet, onNavigate }) {
@@ -193,74 +309,60 @@ function Evidence({ result, analysis, isBalanceSheet, onNavigate }) {
   ).size;
 
   return (
-    <aside className="fg-report-evidence" aria-label="Report evidence">
-      <h3>Evidence</h3>
-      <p>
-        {result
-          ? "Source records and formulas for the narrative as a whole."
-          : "Source records and formulas for the figures shown above."}
-      </p>
-      <details className="fg-report-disclosure">
-        <summary>
-          <span>Source records</span>
-          <small>
-            {rows} {rows === 1 ? "row" : "rows"}
-          </small>
-        </summary>
-        <div className="fg-report-disclosure-body">
-          {refs.length === 0 && <p>No source references are available.</p>}
-          {refs.map((ref, index) => (
-            <div
-              className="fg-report-reference"
-              key={`${ref.document_id}-${ref.sheet_name}-${index}`}
-            >
-              {ref.sheet_name && <strong>{ref.sheet_name}</strong>}
-              <code>{ref.document_id}</code>
-              {ref.source_rows.length > 0 && (
-                <p>Rows {ref.source_rows.join(", ")}</p>
-              )}
-              {ref.field_paths.length > 0 && (
-                <ul aria-label="Source fields">
-                  {ref.field_paths.map((field, i) => (
-                    <li key={i}>
-                      <code>{field}</code>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-          {!isBalanceSheet && rows > 0 && onNavigate && (
-            <button
-              className="fg-report-link"
-              type="button"
-              onClick={() => onNavigate("transactions")}
-            >
-              Open transaction ledger <span aria-hidden="true">↗</span>
-            </button>
-          )}
-        </div>
-      </details>
-      <details className="fg-report-disclosure">
-        <summary>
-          <span>Calculation methods</span>
-          <small>
-            {ids.length} {ids.length === 1 ? "formula" : "formulas"}
-          </small>
-        </summary>
-        <div className="fg-report-disclosure-body">
-          {ids.length === 0 && <p>No calculation IDs are available.</p>}
-          {ids.map((id) => (
-            <div key={id} className="fg-report-reference">
-              {Object.hasOwn(CALCULATION_LABELS, id) && (
-                <strong>{CALCULATION_LABELS[id]}</strong>
-              )}
-              <code>{id}</code>
-            </div>
-          ))}
-        </div>
-      </details>
-    </aside>
+    <details className="fg-report-disclosure fg-report-evidence">
+      <summary>
+        <span>Supporting evidence</span>
+        <small>
+          {rows} {rows === 1 ? "row" : "rows"}
+        </small>
+      </summary>
+      <div className="fg-report-disclosure-body">
+        <p>
+          {result
+            ? "Source records and formulas for the narrative as a whole."
+            : "Source records and formulas for the figures shown above."}
+        </p>
+        <details className="fg-report-disclosure">
+          <summary>
+            <span>Source records</span>
+            <small>
+              {rows} {rows === 1 ? "row" : "rows"}
+            </small>
+          </summary>
+          <div className="fg-report-disclosure-body">
+            <SourceRecords refs={refs} />
+            {!isBalanceSheet && rows > 0 && onNavigate && (
+              <button
+                className="fg-report-link"
+                type="button"
+                onClick={() => onNavigate("transactions")}
+              >
+                Open transaction ledger <span aria-hidden="true">↗</span>
+              </button>
+            )}
+          </div>
+        </details>
+        <details className="fg-report-disclosure">
+          <summary>
+            <span>Calculation methods</span>
+            <small>
+              {ids.length} {ids.length === 1 ? "formula" : "formulas"}
+            </small>
+          </summary>
+          <div className="fg-report-disclosure-body">
+            {ids.length === 0 && <p>No calculation IDs are available.</p>}
+            {ids.map((id) => (
+              <div key={id} className="fg-report-reference">
+                {Object.hasOwn(CALCULATION_LABELS, id) && (
+                  <strong>{CALCULATION_LABELS[id]}</strong>
+                )}
+                <code>{id}</code>
+              </div>
+            ))}
+          </div>
+        </details>
+      </div>
+    </details>
   );
 }
 
@@ -510,6 +612,7 @@ export function FinancialSummary({
             isBalanceSheet={isBalanceSheet}
             demo={isDemoMode}
           />
+          {!embedded && <ReportInsights data={data} />}
           <ExecutiveReport
             summary={summary}
             isBalanceSheet={isBalanceSheet}
