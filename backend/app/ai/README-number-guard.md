@@ -228,3 +228,45 @@ envelope carries the calculation IDs and source references from the tool run.
 A passing result means supported numeric literals, not a guarantee that every
 claim in the answer is correct. Automated tests are deterministic; live model
 behaviour is verified separately in the integration branch.
+
+## Verify bank analysis reports
+
+Build scoped evidence from the trusted result of an executed bank analysis
+function, before converting the result to JSON. Use the saved document's ID
+and reporting dates. Select the facts that answer the user's request and
+return the server-rendered lines with their source references.
+
+```python
+from app.ai.analysis_evidence import build_analysis_evidence
+from app.ai.number_guard import verify_tool_results_text
+
+evidence = build_analysis_evidence(
+    report, document_id=document_id, period_start=period_start, period_end=period_end
+)
+selected = [fact for fact in evidence.facts if fact.key == "2026-02/total_debit"]
+answer = "\n".join(fact.line for fact in selected)
+check = verify_tool_results_text(answer, (), analysis_evidence=evidence)
+```
+
+Use `check.valid` before returning the answer. Track citations from
+`fact.source_refs` for the selected facts only. Keep each answer to one report
+and at most 50 facts. Empty evidence or an empty selection needs a fixed
+unavailable or clarification response.
+
+The adapter handles monthly cash flow, potential duplicates, recurring
+transactions, spending categories and unusual transactions. The complete line
+check preserves month and category context and labels recurrence dates as
+expected. Calls without scoped evidence use the existing numeric-literal check.
+
+### Structured claims from a bank analysis report
+
+Use the same `build_analysis_evidence()` adapter for structured verification.
+Build the permitted claim objects with `evidence.claim(fact)`. Put those
+objects under a JSON `claims` array. Verify the completed provider reply with
+`verify_analysis_claims_response()` in `claim_guard.py`, passing the actual
+finish reason and tool-call state. Return the verified text and the
+`source_refs` of the selected `analysis_facts` only. The verifier checks the
+saved document, reporting period, metric scope, unit, and exact value.
+
+The bank analysis report adapters are shared with the regular guard. The
+chat tool registry controls when these reports are available to the assistant.

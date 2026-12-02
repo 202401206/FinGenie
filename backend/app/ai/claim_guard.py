@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from app.ai.analysis_evidence import AnalysisEvidence, AnalysisFact
 from app.ai.number_guard import GuardIssue
 
 LABELS = {
@@ -47,6 +48,7 @@ class ClaimEvidence:
 class ClaimVerification:
     text: str | None
     issues: tuple[GuardIssue, ...]
+    analysis_facts: tuple[AnalysisFact, ...] = ()
 
     @property
     def valid(self) -> bool:
@@ -226,3 +228,48 @@ def evidence_from_tool_results(
         )
         for result in tool_results
     )
+
+
+def verify_analysis_claims_response(
+    content: str,
+    evidence: AnalysisEvidence,
+    *,
+    finish_reason: str,
+    has_tool_calls: bool = False,
+    require_all: bool = False,
+) -> ClaimVerification:
+    """Verify contextual claims and render only the matched server facts."""
+
+    def reject(reason: str) -> ClaimVerification:
+        return ClaimVerification(None, (GuardIssue("", reason),))
+
+    if finish_reason != "stop" or has_tool_calls is not False:
+        return reject("The provider response is incomplete or requests more tools.")
+    if not isinstance(content, str) or not content.strip() or len(content) > 20000:
+        return reject("Expected a nonempty JSON response of at most 20000 characters.")
+    try:
+        payload = json.loads(content, object_pairs_hook=_unique_object)
+    except (ValueError, RecursionError):
+        return reject("Malformed JSON or duplicate JSON keys.")
+    if not isinstance(payload, dict) or set(payload) != {"claims"}:
+        return reject("The response must contain only a claims list.")
+    claims = payload["claims"]
+    if not isinstance(claims, list) or not 1 <= len(claims) <= 50:
+        return reject("Expected between 1 and 50 claims.")
+
+    known = {fact.key: fact for fact in evidence.facts}
+    selected = {}
+    for claim in claims:
+        if not isinstance(claim, dict) or not isinstance(key := claim.get("key"), str):
+            return reject("An analysis claim requires a string key.")
+        fact = known.get(key)
+        if fact is None or claim != evidence.claim(fact):
+            return reject("The claim does not match a scoped analysis fact.")
+        if key in selected:
+            return reject("Repeated analysis claim.")
+        selected[key] = fact
+
+    if require_all and selected.keys() != known.keys():
+        return reject("The answer must include every supplied analysis fact.")
+    matches = tuple(selected.values())
+    return ClaimVerification("\n".join(fact.line for fact in matches), (), matches)
