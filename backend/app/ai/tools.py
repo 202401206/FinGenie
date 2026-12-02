@@ -123,6 +123,7 @@ class ToolResult:
         """Compact representation sent to the LLM to save context tokens."""
         payload: dict[str, Any] = {
             "name": self.name,
+            "calculation_id": self.calculation_id,
             "value": str(self.value) if isinstance(self.value, Decimal) else self.value,
             "unit": self.unit,
             "status": self.status,
