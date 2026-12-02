@@ -1,6 +1,7 @@
 """Numeric verification and bounded retry loop using Srujan's Number Guard."""
 
 import json
+import re
 from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
@@ -22,6 +23,24 @@ class AIValidationError(Exception):
         super().__init__(message)
 
 
+def _normalize_llm_formatting(text: str) -> str:
+    """Clean harmless LLM typography without altering numeric claims."""
+    cleaned = re.sub(r"(?<=\d)[\u00a0\u202f\u2009](?=\d)", "", text)
+    cleaned = re.sub(r"[\u00a0\u202f\u2009]", " ", cleaned).replace("\u2011", "-")
+    cleaned = re.sub(
+        r"^([ \t>]*)\d{1,2}\.[ \t]+(?=[*A-Za-z])", r"\1- ", cleaned, flags=re.M
+    )
+    cleaned = re.sub(r"\(\s*(-\d[\d,]*(?:\.\d+)?)\s*\)", r"\1", cleaned)
+    cleaned = re.sub(
+        r"(?<=\d)\s*/\s*(?:mo|month|months|yr|year|wk|week)\b",
+        " per month",
+        cleaned,
+        flags=re.I,
+    )
+    cleaned = re.sub(r"(?<=\d)-(?=[A-Za-z])", " ", cleaned)
+    return cleaned
+
+
 async def verify_and_retry_text(
     initial_text: str,
     tool_results: Sequence[ToolResult],
@@ -38,6 +57,7 @@ async def verify_and_retry_text(
     conversation = list(messages)
 
     for attempt in range(max_retries + 1):
+        current_text = _normalize_llm_formatting(current_text)
         check = verify_tool_results_text(current_text, tool_results)
         if check.valid:
             return current_text
@@ -54,17 +74,40 @@ async def verify_and_retry_text(
             f"SECURITY REJECTION: Your previous response contained unverified numbers or disallowed formatting: "
             f"{issue_details}.\n"
             f"Rewrite your response strictly adhering to these rules:\n"
-            f"1. Use ONLY the exact numbers and currency returned by the executed tools.\n"
-            f"2. Do not invent, guess, or extrapolate any numbers.\n"
-            f"3. Do not include calendar years or dates with numbers (use 'this statement period').\n"
-            f"4. Do not use numbered lists (1., 2.); use bullet dashes (-) if needed.\n"
-            f"5. Do not use number words (e.g. write 5,000, not 'five thousand')."
+            f"- Use ONLY exact verbatim numbers and currency/percent units returned by the executed tools (never round decimals).\n"
+            f"- Remove or rephrase qualitatively any flagged hypothetical numbers, benchmarks, or sample percentages.\n"
+            f"- Do not include calendar years or numeric dates (use month names or 'this statement period').\n"
+            f"- Use dash bullets ('-') instead of numbered lists.\n"
+            f"- Replace every English number word (such as 'one', 'one-off', 'one-third', 'two', 'three', 'three-month') with non-numeric phrasing ('single', 'standalone', 'a fraction', 'multi-month') or exact tool digits."
         )
+        if current_text.strip():
+            retry_messages = [
+                {
+                    "role": "system",
+                    "content": (
+                        "Rewrite the draft financial report to fix ONLY the listed Number Guard issues. "
+                        "Preserve all Markdown tables, headings, and exact verified tool numbers. "
+                        "Replace every flagged English number word (including hyphenated compounds like 'one-off' or 'three-month') with non-numeric phrasing such as 'single', 'standalone', or 'multi-month'. "
+                        "Write 'per month' instead of '/month', replace numbered lists with '-', and remove any flagged rounded/hypothetical number or benchmark."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": f"{corrective_prompt}\n\nDraft to fix:\n{current_text}",
+                },
+            ]
+        else:
+            retry_messages = list(conversation) + [
+                {"role": "user", "content": corrective_prompt}
+            ]
+
+        retry_response = await llm.generate(
+            messages=retry_messages, temperature=0.1, timeout=60.0
+        )
+        if retry_response.content and retry_response.content.strip():
+            current_text = retry_response.content
         conversation.append({"role": "assistant", "content": current_text})
         conversation.append({"role": "user", "content": corrective_prompt})
-
-        retry_response = await llm.generate(messages=conversation, temperature=0.0)
-        current_text = retry_response.content or ""
 
     return current_text
 

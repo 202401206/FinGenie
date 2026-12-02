@@ -3,7 +3,7 @@
 from typing import Any
 
 from app.ai.guard_retry import generate_verified_claims, verify_and_retry_text
-from app.ai.providers.groq_provider import GroqProvider
+from app.ai.providers import GeminiProvider, GroqProvider, LLMProvider
 from app.ai.tools import ToolResult, execute_tool, merge_source_refs
 from app.core.config import get_settings
 from app.schemas.responses import SummaryResponse
@@ -18,7 +18,7 @@ SYSTEM_SUMMARY_PROMPT = (
 
 async def generate_summary(
     workspace_data: dict[str, Any],
-    provider: GroqProvider | None = None,
+    provider: LLMProvider | None = None,
 ) -> SummaryResponse:
     """Calculates key financial metrics and synthesizes a validated natural language summary."""
     if "transactions" in workspace_data:
@@ -34,11 +34,23 @@ async def generate_summary(
     return await generate(workspace_data, provider)
 
 
+def _default_provider() -> LLMProvider:
+    cfg = get_settings()
+    choice = (getattr(cfg, "llm_provider", "auto") or "auto").strip().lower()
+    if choice == "gemini":
+        return GeminiProvider(settings=cfg)
+    groq = GroqProvider()
+    if choice == "groq" or groq.is_configured:
+        return groq
+    gemini = GeminiProvider(settings=cfg)
+    return gemini if gemini.is_configured else groq
+
+
 async def _strict_summary(
-    results: list[ToolResult], data: dict[str, Any], provider: GroqProvider | None
+    results: list[ToolResult], data: dict[str, Any], provider: LLMProvider | None
 ) -> SummaryResponse:
     text, shown = await generate_verified_claims(
-        results, data, provider or GroqProvider()
+        results, data, provider or _default_provider()
     )
     return SummaryResponse(
         text=text,
@@ -49,7 +61,7 @@ async def _strict_summary(
 
 async def _generate_bank_summary(
     data: dict[str, Any],
-    provider: GroqProvider | None,
+    provider: LLMProvider | None,
 ) -> SummaryResponse:
     # 1. Execute deterministic tools
     credit_res = execute_tool("bank_total_credit", {}, data)
@@ -71,7 +83,7 @@ async def _generate_bank_summary(
     closing_val = closing_res.value
 
     # 2. Try online LLM synthesis if provider is configured
-    llm = provider or GroqProvider()
+    llm = provider or _default_provider()
     if llm.is_configured:
         prompt = (
             f"Verified Bank Metrics:\n"
@@ -111,7 +123,7 @@ async def _generate_bank_summary(
 
 async def _generate_balance_sheet_summary(
     data: dict[str, Any],
-    provider: GroqProvider | None,
+    provider: LLMProvider | None,
 ) -> SummaryResponse:
     # 1. Execute deterministic tools
     recon_res = execute_tool("balance_sheet_verify_reconciliation", {}, data)
@@ -145,7 +157,7 @@ async def _generate_balance_sheet_summary(
         )
 
     # 2. Try online LLM synthesis if provider is configured
-    llm = provider or GroqProvider()
+    llm = provider or _default_provider()
     if llm.is_configured:
         prompt = (
             f"Verified Balance Sheet Metrics:\n"
