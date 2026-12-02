@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AssistantPage } from "../src/features/assistant/AssistantPage.jsx";
+import { ConversationHistory } from "../src/features/assistant/ConversationHistory.jsx";
 import {
   CALCULATIONS,
   SUGGESTIONS,
+  suggestedFollowUps,
 } from "../src/features/assistant/catalog.js";
 import {
   describeChatError,
@@ -14,7 +16,11 @@ import {
   requestAssistantReply,
   retryDeadline,
 } from "../src/features/assistant/chatService.js";
-import { createConversation } from "../src/features/assistant/conversation.js";
+import {
+  activeTurns,
+  chatTitle,
+  createConversation,
+} from "../src/features/assistant/conversation.js";
 import {
   buildDemoReply,
   DEMO_DOCUMENTS,
@@ -133,16 +139,19 @@ test("a conversation survives subscriber navigation and accepts one independent 
   assert.equal(conversation.send("What was my cash flow?", ask), true);
   assert.equal(conversation.send("What was my cash flow?", ask), false);
   assert.equal(conversation.send("A different question", ask), false);
-  assert.equal(conversation.getSnapshot().pending, true);
+  assert.equal(
+    conversation.getSnapshot().pendingChatId,
+    conversation.getSnapshot().activeId,
+  );
   unsubscribe();
   reply.resolve(REPLY);
   await reply.promise;
-  assert.equal(conversation.getSnapshot().turns[0].response, REPLY);
+  assert.equal(activeTurns(conversation.getSnapshot())[0].response, REPLY);
 
   assert.equal(conversation.send("How much went out?", ask), true);
   await reply.promise;
   assert.deepEqual(requests, ["What was my cash flow?", "How much went out?"]);
-  assert.equal(conversation.getSnapshot().turns.length, 2);
+  assert.equal(activeTurns(conversation.getSnapshot()).length, 2);
 });
 
 test("clearing aborts requests and ignores late successes and failures", async () => {
@@ -166,14 +175,17 @@ test("clearing aborts requests and ignores late successes and failures", async (
 
   oldReply.resolve(REPLY);
   await oldReply.promise;
-  assert.equal(conversation.getSnapshot().turns[0].message, "New question");
-  assert.equal(conversation.getSnapshot().turns[0].status, "pending");
+  assert.equal(
+    activeTurns(conversation.getSnapshot())[0].message,
+    "New question",
+  );
+  assert.equal(activeTurns(conversation.getSnapshot())[0].status, "pending");
 
   conversation.clear();
   newReply.reject({ status: 429, retryAfter: "60" });
   await newReply.promise.catch(() => {});
   assert.equal(conversation.getSnapshot().retryAt, 0);
-  assert.equal(conversation.getSnapshot().turns.length, 0);
+  assert.equal(activeTurns(conversation.getSnapshot()).length, 0);
 });
 
 test("retry reuses the original turn and cooldown survives clear and workspace switches", async (t) => {
@@ -187,12 +199,12 @@ test("retry reuses the original turn and cooldown survives clear and workspace s
     true,
   );
   await Promise.resolve();
-  const [failed] = conversation.getSnapshot().turns;
+  const [failed] = activeTurns(conversation.getSnapshot());
   assert.equal(failed.status, "failed");
   assert.equal(conversation.getSnapshot().retryAt, 6000);
 
   const switched = createConversation(rateLimit, "second");
-  assert.deepEqual(switched.getSnapshot().turns, []);
+  assert.deepEqual(activeTurns(switched.getSnapshot()), []);
   assert.equal(
     conversation.retry(failed.id, async () => REPLY),
     false,
@@ -217,7 +229,7 @@ test("retry reuses the original turn and cooldown survives clear and workspace s
     true,
   );
   await Promise.resolve();
-  assert.deepEqual(conversation.getSnapshot().turns, [
+  assert.deepEqual(activeTurns(conversation.getSnapshot()), [
     {
       id: failed.id,
       message: "My question",
@@ -240,7 +252,7 @@ test("loss of workspace or account access clears turns and blocks further sends"
       throw { status };
     });
     await Promise.resolve();
-    assert.deepEqual(conversation.getSnapshot().turns, []);
+    assert.deepEqual(activeTurns(conversation.getSnapshot()), []);
     assert.equal(conversation.getSnapshot().blocked.block, block);
     assert.equal(
       conversation.send("Question", async () => REPLY),
@@ -345,6 +357,11 @@ test("assistant renders document-specific questions, escaped answers and expanda
   assert.doesNotMatch(empty, /What was my net cash flow/);
   assert.match(empty, /Questions are processed independently/);
   assert.match(
+    empty,
+    /<details class="fg-chat-demo-settings"><summary>Demo settings/,
+  );
+  assert.match(empty, /aria-expanded="false" aria-controls="fg-chat-history"/);
+  assert.match(
     render({ workspaceId: null, document: null }),
     /Start with a document/,
   );
@@ -363,9 +380,248 @@ test("assistant renders document-specific questions, escaped answers and expanda
   assert.match(answered, /<li>2\.00×<\/li>/);
   assert.match(answered, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(answered, /<img/);
-  assert.match(answered, /<details[^>]*>.*Source references/);
-  assert.match(answered, /<details[^>]*>.*Calculation methodology/);
+  assert.match(
+    answered,
+    /<details[^>]*>.*Answer evidence.*Source references.*Calculation methodology/,
+  );
+  assert.match(answered, /Regenerate answer/);
+  assert.match(answered, /Suggested follow-up questions/);
+  assert.match(answered, /aria-label="Edit question"/);
   assert.match(answered, /Rows 8, 15/);
   assert.match(answered, /balance_sheet\.current_ratio\.v1/);
   assert.match(answered, /Sample data for demonstration/);
+});
+
+test("chat switching preserves each transcript and routes pending answers to their originating chat", async () => {
+  const conversation = newConversation();
+  const reply = deferred();
+  assert.equal(
+    conversation.send("First question", async () => REPLY),
+    true,
+  );
+  await Promise.resolve();
+  const firstId = conversation.getSnapshot().activeId;
+
+  conversation.newChat();
+  assert.deepEqual(activeTurns(conversation.getSnapshot()), []);
+  assert.equal(
+    conversation.send("Second question", () => reply.promise),
+    true,
+  );
+  const secondId = conversation.getSnapshot().activeId;
+  assert.notEqual(firstId, secondId);
+  assert.equal(conversation.getSnapshot().chats.length, 2);
+
+  assert.equal(conversation.switchChat(firstId), true);
+  assert.deepEqual(
+    activeTurns(conversation.getSnapshot()).map((turn) => turn.message),
+    ["First question"],
+  );
+  assert.equal(conversation.getSnapshot().pendingChatId, secondId);
+  assert.equal(
+    conversation.send("Another first question", async () => REPLY),
+    false,
+  );
+
+  const secondReply = { ...REPLY, text: "Second answer" };
+  reply.resolve(secondReply);
+  await reply.promise;
+  assert.equal(activeTurns(conversation.getSnapshot())[0].response, REPLY);
+  assert.equal(conversation.switchChat(secondId), true);
+  assert.equal(
+    activeTurns(conversation.getSnapshot())[0].response,
+    secondReply,
+  );
+});
+
+test("chat names can be changed independently and deleting a pending chat aborts its work", async () => {
+  const conversation = newConversation();
+  conversation.send("Bank statement questions", async () => REPLY);
+  await Promise.resolve();
+  const firstId = conversation.getSnapshot().activeId;
+  assert.equal(
+    chatTitle(conversation.getSnapshot().chats[0]),
+    "Bank statement questions",
+  );
+  assert.equal(conversation.renameChat(firstId, "  "), false);
+  assert.equal(conversation.renameChat(firstId, "x".repeat(81)), false);
+  assert.equal(
+    conversation.renameChat(firstId, "  November statement  "),
+    true,
+  );
+
+  const reply = deferred();
+  let signal;
+  conversation.newChat();
+  conversation.send("Delete this chat", (_message, abortSignal) => {
+    signal = abortSignal;
+    return reply.promise;
+  });
+  const secondId = conversation.getSnapshot().activeId;
+  assert.equal(conversation.deleteChat(secondId), true);
+  assert.equal(signal.aborted, true);
+  reply.resolve(REPLY);
+  await reply.promise;
+  const snapshot = conversation.getSnapshot();
+  assert.equal(snapshot.pendingChatId, null);
+  assert.equal(snapshot.activeId, firstId);
+  assert.deepEqual(snapshot.chats.map(chatTitle), ["November statement"]);
+  assert.equal(conversation.switchChat(secondId), false);
+  assert.equal(conversation.deleteChat(firstId), true);
+  assert.deepEqual(conversation.getSnapshot().chats, []);
+});
+
+test("editing an earlier question resends only the changed text and preserves later turns", async () => {
+  const conversation = newConversation();
+  const requests = [];
+  async function ask(message) {
+    requests.push(message);
+    return { ...REPLY, text: message };
+  }
+  conversation.send("My deposits?", ask);
+  await Promise.resolve();
+  conversation.send("My closing balance?", ask);
+  await Promise.resolve();
+  const [first, second] = activeTurns(conversation.getSnapshot());
+  assert.equal(conversation.edit(first.id, first.message, ask), false);
+  assert.equal(conversation.edit(first.id, "   ", ask), false);
+  assert.equal(
+    conversation.edit(first.id, "What were my total deposits?", ask),
+    true,
+  );
+  assert.equal(conversation.edit(first.id, "Duplicate send", ask), false);
+  await Promise.resolve();
+
+  const [edited, later] = activeTurns(conversation.getSnapshot());
+  assert.equal(edited.id, first.id);
+  assert.equal(edited.response.text, "What were my total deposits?");
+  assert.equal(later, second);
+  assert.deepEqual(requests, [
+    "My deposits?",
+    "My closing balance?",
+    "What were my total deposits?",
+  ]);
+});
+
+test("regeneration reuses the latest answered question and preserves its previous answer on failure", async () => {
+  const conversation = newConversation();
+  conversation.send("My deposits?", async () => REPLY);
+  await Promise.resolve();
+  conversation.send("My cash flow?", async () => REPLY);
+  await Promise.resolve();
+  const [earlier, latest] = activeTurns(conversation.getSnapshot());
+  let regeneratedQuestion;
+  conversation.regenerate(async (message) => {
+    regeneratedQuestion = message;
+    throw { status: 503, code: "provider_unavailable" };
+  });
+  assert.equal(
+    activeTurns(conversation.getSnapshot()).at(-1).response,
+    latest.response,
+  );
+  await Promise.resolve();
+
+  assert.equal(regeneratedQuestion, latest.message);
+  assert.equal(
+    activeTurns(conversation.getSnapshot()).at(-1).response,
+    latest.response,
+  );
+  assert.equal(activeTurns(conversation.getSnapshot()).at(-1).status, "failed");
+  assert.equal(
+    conversation.regenerate(async () => REPLY),
+    false,
+  );
+
+  const newReply = { ...REPLY, text: "Regenerated result" };
+  assert.equal(
+    conversation.retry(latest.id, async () => newReply),
+    true,
+  );
+  await Promise.resolve();
+  assert.equal(activeTurns(conversation.getSnapshot()).length, 2);
+  assert.equal(activeTurns(conversation.getSnapshot())[0], earlier);
+  assert.equal(
+    activeTurns(conversation.getSnapshot()).at(-1).response,
+    newReply,
+  );
+});
+
+test("workspace invalidation clears every chat, including inactive history", async () => {
+  const conversation = newConversation();
+  conversation.send("First", async () => REPLY);
+  await Promise.resolve();
+  conversation.newChat();
+  conversation.send("Second", async () => REPLY);
+  await Promise.resolve();
+  conversation.newChat();
+  assert.equal(conversation.getSnapshot().chats.length, 2);
+  conversation.send("Lost workspace access", async () => {
+    throw { status: 404 };
+  });
+  await Promise.resolve();
+  assert.deepEqual(conversation.getSnapshot().chats, []);
+  assert.equal(conversation.getSnapshot().activeId, null);
+  assert.equal(
+    conversation.send("Try again", async () => REPLY),
+    false,
+  );
+});
+
+test("follow-up questions rank related calculations and omit questions already covered", () => {
+  const deposit = buildDemoReply(
+    "bank_statement",
+    "What are my total deposits?",
+  );
+  const flow = buildDemoReply("bank_statement", "What is my net cash flow?");
+  const turns = [
+    {
+      message: "What are my total deposits?",
+      status: "answered",
+      response: deposit,
+    },
+    {
+      message: "What is my net cash flow?",
+      status: "answered",
+      response: {
+        ...flow,
+        text: "Current ratio 500",
+        calculation_ids: [
+          ...flow.calculation_ids,
+          "balance_sheet.current_ratio.v1",
+          "unknown",
+        ],
+      },
+    },
+  ];
+  assert.deepEqual(
+    suggestedFollowUps("bank_statement", turns).map(({ title }) => title),
+    ["Total spending", "Closing balance"],
+  );
+  assert.deepEqual(
+    suggestedFollowUps("bank_statement", [
+      { message: "Question", status: "pending" },
+    ]),
+    [],
+  );
+  assert.deepEqual(suggestedFollowUps("invalid", turns), []);
+});
+
+test("chat history marks the selected and pending chats and includes management controls", () => {
+  const list = [
+    { id: 1, title: "Monthly spending", turns: [] },
+    { id: 2, title: "Business statement", turns: [] },
+  ];
+  const history = renderToStaticMarkup(
+    createElement(ConversationHistory, {
+      open: true,
+      chats: list,
+      activeId: 1,
+      pendingChatId: 2,
+    }),
+  );
+  assert.match(history, /aria-current="true" title="Monthly spending"/);
+  assert.match(history, /Business statement<\/strong><small>Answering…/);
+  assert.match(history, /aria-label="Rename Monthly spending"/);
+  assert.match(history, /aria-label="Delete Business statement"/);
+  assert.match(history, /New chat/);
 });

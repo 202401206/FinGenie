@@ -16,12 +16,16 @@ const PATHS = {
   down: "M12 5v14m-6-6 6 6 6-6",
   chevron: "m6 9 6 6 6-6",
   copy: "M8 8h11v12H8zM5 16H4V4h11v1",
+  chat: "M4 4h16v12H9l-5 4V4Z",
+  history: "M3 4h18v16H3zm6 0v16M5.5 8h1m-1 4h1",
+  plus: "M12 5v14M5 12h14",
+  edit: "m16 4 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z",
+  close: "m6 6 12 12M18 6 6 18",
   trash: "M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5",
   retry:
     "M20 7v5h-5M4 17v-5h5m10.5 0a7.5 7.5 0 0 0-13-5m-2 5a7.5 7.5 0 0 0 13 5",
   info: "M12 11v5m0-8v.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z",
   sources: "M4 3h7v16H4zM13 5l5-1 3 15-5 1zM4 15h7",
-  formula: "M18 6h-6l-3 13m-3-8h9m3 3 4 4m0-4-4 4",
 };
 
 export function AssistantIcon({ name, size = 20 }) {

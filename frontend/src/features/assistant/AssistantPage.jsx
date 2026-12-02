@@ -7,7 +7,14 @@ import React, {
 } from "react";
 import { AssistantIcon } from "./AssistantIcon.jsx";
 import { AssistantTurn } from "./AssistantTurn.jsx";
-import { CALCULATIONS, DOCUMENT_LABELS, SUGGESTIONS } from "./catalog.js";
+import { ConversationHistory } from "./ConversationHistory.jsx";
+import { chatTitle, activeTurns } from "./conversation.js";
+import {
+  CALCULATIONS,
+  DOCUMENT_LABELS,
+  SUGGESTIONS,
+  suggestedFollowUps,
+} from "./catalog.js";
 import {
   describeChatError,
   isValidQuestion,
@@ -203,16 +210,23 @@ export function AssistantPage({
   onChooseDocument,
   onRetryDocument,
 }) {
-  const { turns, pending, blocked, retryAt } = useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     conversation.subscribe,
     conversation.getSnapshot,
     conversation.getSnapshot,
   );
+  const { chats, activeId, pendingChatId, blocked, retryAt } = snapshot;
+  const turns = activeTurns(snapshot);
+  const currentChat = chats.find((chat) => chat.id === activeId);
   const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
   const [scenario, setScenario] = useState("");
   const [atLatest, setAtLatest] = useState(true);
   const viewportRef = useRef(null);
   const composerRef = useRef(null);
+  const historyToggleRef = useRef(null);
+  const historyCloseRef = useRef(null);
   const followLatest = useRef(true);
   const seconds = useRetrySeconds(retryAt);
   const status = documentStatus({
@@ -225,12 +239,25 @@ export function AssistantPage({
   });
   const activeDocument = blocked ? null : document;
   const available = !status && (demo || Boolean(token));
-  const canAsk = available && !pending && seconds === 0;
+  const historyOpen = available && showHistory;
+  const canAsk = available && pendingChatId === null && seconds === 0;
+  const latestAnswer = turns.findLast((turn) => turn.response);
+  const followUps = suggestedFollowUps(documentType, turns);
+  const validDraft =
+    isValidQuestion(draft) && (!editing || draft !== editing.message);
   const length = messageLength(draft);
 
   useEffect(() => {
-    if (blocked) setDraft("");
-  }, [blocked]);
+    if (available) return;
+    setDraft("");
+    setEditing(null);
+    setShowHistory(false);
+    setScenario("");
+  }, [available]);
+
+  useLayoutEffect(() => {
+    if (historyOpen) historyCloseRef.current?.focus();
+  }, [historyOpen]);
 
   useLayoutEffect(() => {
     const composer = composerRef.current;
@@ -277,241 +304,403 @@ export function AssistantPage({
       : requestAssistantReply({ workspaceId, token, message, signal });
   }
 
-  function send(message, focusComposer = false) {
-    if (!canAsk || !conversation.send(message, ask)) return;
-    setDraft("");
+  function completeAction(accepted, focusComposer) {
+    if (!accepted) return;
     setScenario("");
     if (focusComposer) composerRef.current.focus({ preventScroll: true });
   }
 
-  function retry(id, focusComposer) {
-    if (!canAsk || !conversation.retry(id, ask)) return;
-    setScenario("");
-    if (focusComposer) composerRef.current.focus({ preventScroll: true });
+  function sendDraft() {
+    if (!canAsk || !validDraft) return;
+    const accepted = editing
+      ? conversation.edit(editing.id, draft, ask)
+      : conversation.send(draft, ask);
+    if (!accepted) return;
+    setDraft(editing?.previousDraft ?? "");
+    setEditing(null);
+    completeAction(true, true);
   }
 
-  function clear() {
+  function sendSuggestion(message, focusComposer) {
+    if (!canAsk || editing) return;
+    completeAction(conversation.send(message, ask), focusComposer);
+  }
+
+  function editQuestion(turn) {
+    setEditing({
+      id: turn.id,
+      message: turn.message,
+      previousDraft: editing?.previousDraft ?? draft,
+    });
+    setDraft(turn.message);
+    composerRef.current.focus({ preventScroll: true });
+  }
+
+  function cancelEdit() {
+    setDraft(editing.previousDraft);
+    setEditing(null);
+    composerRef.current.focus({ preventScroll: true });
+  }
+
+  function resetThread() {
     followLatest.current = true;
     setAtLatest(true);
-    conversation.clear();
     setDraft("");
-    setScenario("");
-    if (available) composerRef.current.focus({ preventScroll: true });
+    setEditing(null);
+  }
+
+  function newChat() {
+    conversation.newChat();
+    resetThread();
+    composerRef.current.focus({ preventScroll: true });
+  }
+
+  function selectChat(id) {
+    if (conversation.switchChat(id)) resetThread();
+  }
+
+  function deleteChat(id) {
+    if (conversation.deleteChat(id) && id === activeId) resetThread();
+  }
+
+  function closeHistory() {
+    setShowHistory(false);
+    historyToggleRef.current?.focus({ preventScroll: true });
   }
 
   function handleComposerKey(event) {
-    if (
-      event.key !== "Enter" ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing
-    )
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape" && editing) {
+      event.preventDefault();
+      cancelEdit();
       return;
+    }
+    if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
-    if (!event.repeat) send(draft);
+    if (!event.repeat) sendDraft();
   }
 
   return (
     <section className="fg-chat" aria-labelledby="fg-chat-title">
-      <header className="fg-chat-header">
-        <div className="fg-chat-header-inner">
-          <div className="fg-chat-header-top">
-            <span className="fg-chat-brand">
-              <AssistantIcon name="sparkle" />
-            </span>
-            <h1 id="fg-chat-title">AI Financial Assistant</h1>
-            {turns.length > 0 && (
-              <button
-                className="fg-chat-quiet fg-chat-clear"
-                type="button"
-                onClick={clear}
-                aria-label="Clear conversation"
-                title="Clear conversation"
-              >
-                <AssistantIcon name="trash" size={17} />
-                <span>
-                  Clear<span className="fg-chat-clear-long"> conversation</span>
-                </span>
-              </button>
-            )}
-          </div>
-          <div className="fg-chat-context">
-            <div className="fg-chat-context-file">
-              <AssistantIcon name="document" size={19} />
-              <div className="fg-chat-context-name">
-                <strong title={activeDocument?.original_filename}>
-                  {activeDocument?.original_filename ??
-                    (loading ? "Loading document…" : "No active document")}
-                </strong>
-                {activeDocument && (
-                  <span>
-                    {[DOCUMENT_LABELS[documentType], activeDocument.currency]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </span>
+      <ConversationHistory
+        open={historyOpen}
+        closeRef={historyCloseRef}
+        chats={chats}
+        activeId={activeId}
+        pendingChatId={pendingChatId}
+        onClose={closeHistory}
+        onNew={newChat}
+        onSelect={selectChat}
+        onRename={conversation.renameChat}
+        onDelete={deleteChat}
+      />
+      <div className="fg-chat-main">
+        <header className="fg-chat-header">
+          <div className="fg-chat-header-inner">
+            <div className="fg-chat-header-top">
+              <span className="fg-chat-brand">
+                <AssistantIcon name="sparkle" />
+              </span>
+              <div className="fg-chat-heading">
+                <h1 id="fg-chat-title">AI Financial Assistant</h1>
+                {currentChat && (
+                  <p title={chatTitle(currentChat)}>{chatTitle(currentChat)}</p>
                 )}
               </div>
+              {available && (
+                <div className="fg-chat-header-actions">
+                  <button
+                    ref={historyToggleRef}
+                    className="fg-chat-quiet fg-chat-icon-button"
+                    type="button"
+                    onClick={
+                      historyOpen ? closeHistory : () => setShowHistory(true)
+                    }
+                    aria-expanded={historyOpen}
+                    aria-controls="fg-chat-history"
+                    aria-label={
+                      historyOpen
+                        ? "Collapse chat history"
+                        : "Open chat history"
+                    }
+                    title="Chat history"
+                  >
+                    <AssistantIcon name="history" size={19} />
+                  </button>
+                  {!historyOpen && (
+                    <button
+                      className="fg-chat-quiet fg-chat-start"
+                      type="button"
+                      onClick={newChat}
+                      aria-label="New chat"
+                      title="New chat"
+                    >
+                      <AssistantIcon name="plus" size={19} />
+                      <span>New chat</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-            {!demo && activeDocument && (
+            <div className="fg-chat-context">
+              <div className="fg-chat-context-file">
+                <AssistantIcon name="document" size={19} />
+                <div className="fg-chat-context-name">
+                  <strong title={activeDocument?.original_filename}>
+                    {activeDocument?.original_filename ??
+                      (loading ? "Loading document…" : "No active document")}
+                  </strong>
+                  {activeDocument && (
+                    <span>
+                      {[DOCUMENT_LABELS[documentType], activeDocument.currency]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {!demo && activeDocument && (
+                <button
+                  type="button"
+                  className="fg-chat-quiet fg-chat-change"
+                  onClick={onChooseDocument}
+                >
+                  Change<span className="fg-chat-change-long"> document</span>
+                </button>
+              )}
+              {demo && (
+                <span className="fg-chat-sample">Demo · Sample data</span>
+              )}
+            </div>
+            {demo && (
+              <details className="fg-chat-demo-settings">
+                <summary>
+                  Demo settings <AssistantIcon name="chevron" size={14} />
+                </summary>
+                <div className="fg-chat-demo-controls">
+                  <label>
+                    Sample document
+                    <select
+                      value={documentType}
+                      onChange={(event) =>
+                        onDemoDocumentChange(event.target.value)
+                      }
+                    >
+                      {Object.entries(DOCUMENT_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Next demo response
+                    <select
+                      value={scenario}
+                      onChange={(event) => setScenario(event.target.value)}
+                    >
+                      <option value="">Normal answer</option>
+                      {DEMO_ERRORS.map(({ code, label }) => (
+                        <option key={code} value={code}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </details>
+            )}
+          </div>
+        </header>
+
+        <div
+          className="fg-chat-viewport"
+          ref={viewportRef}
+          onScroll={handleScroll}
+          tabIndex={0}
+          aria-label="Conversation"
+        >
+          {turns.length === 0 || !available ? (
+            <AssistantEmptyState
+              status={status}
+              documentType={documentType}
+              disabled={!canAsk}
+              onSuggestion={sendSuggestion}
+              onChooseDocument={onChooseDocument}
+              onRetryDocument={onRetryDocument}
+            />
+          ) : (
+            <div
+              className="fg-chat-transcript"
+              role="log"
+              aria-label={
+                currentChat
+                  ? `Messages in ${chatTitle(currentChat)}`
+                  : "Messages"
+              }
+              aria-relevant="additions text"
+            >
+              {turns.map((turn) => (
+                <AssistantTurn
+                  key={turn.id}
+                  turn={turn}
+                  document={activeDocument}
+                  editing={editing?.id === turn.id}
+                  editDisabled={!available || pendingChatId !== null}
+                  onEdit={() => editQuestion(turn)}
+                  retryDisabled={!canAsk}
+                  onRetry={(event) => {
+                    if (canAsk)
+                      completeAction(
+                        conversation.retry(turn.id, ask),
+                        event.detail === 0,
+                      );
+                  }}
+                  onRegenerate={
+                    latestAnswer?.id === turn.id && turn.status === "answered"
+                      ? (event) => {
+                          if (canAsk)
+                            completeAction(
+                              conversation.regenerate(ask),
+                              event.detail === 0,
+                            );
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+              {available && followUps.length > 0 && (
+                <section
+                  className="fg-chat-followups"
+                  aria-label="Suggested follow-up questions"
+                >
+                  <h2>Explore next</h2>
+                  <div>
+                    {followUps.map(({ title, question }) => (
+                      <button
+                        key={question}
+                        type="button"
+                        className="fg-chat-quiet fg-chat-followup"
+                        title={question}
+                        aria-label={question}
+                        disabled={!canAsk || Boolean(editing)}
+                        onClick={(event) =>
+                          sendSuggestion(question, event.detail === 0)
+                        }
+                      >
+                        {title}
+                        <AssistantIcon name="diagonal" size={14} />
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+        </div>
+
+        <footer className="fg-chat-footer">
+          <div className="fg-chat-footer-inner">
+            {!atLatest && turns.length > 0 && (
               <button
                 type="button"
-                className="fg-chat-quiet fg-chat-change"
-                onClick={onChooseDocument}
+                className="fg-chat-jump"
+                onClick={jumpToLatest}
               >
-                Change<span className="fg-chat-clear-long"> document</span>
+                <AssistantIcon name="down" size={16} /> Jump to latest
               </button>
             )}
-            {demo && <span className="fg-chat-sample">Demo · Sample data</span>}
-          </div>
-          {demo && (
-            <div className="fg-chat-demo-controls">
-              <label>
-                Sample document
-                <select
-                  value={documentType}
-                  onChange={(event) => onDemoDocumentChange(event.target.value)}
-                >
-                  {Object.entries(DOCUMENT_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Next demo response
-                <select
-                  value={scenario}
-                  onChange={(event) => setScenario(event.target.value)}
-                >
-                  <option value="">Normal answer</option>
-                  {DEMO_ERRORS.map(({ code, label }) => (
-                    <option key={code} value={code}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
-        </div>
-      </header>
-
-      <div
-        className="fg-chat-viewport"
-        ref={viewportRef}
-        onScroll={handleScroll}
-        tabIndex={0}
-        aria-label="Conversation"
-      >
-        {turns.length === 0 ? (
-          <AssistantEmptyState
-            status={status}
-            documentType={documentType}
-            disabled={!canAsk}
-            onSuggestion={send}
-            onChooseDocument={onChooseDocument}
-            onRetryDocument={onRetryDocument}
-          />
-        ) : (
-          <div
-            className="fg-chat-transcript"
-            role="log"
-            aria-label="Messages"
-            aria-relevant="additions text"
-          >
-            {turns.map((turn) => (
-              <AssistantTurn
-                key={turn.id}
-                turn={turn}
-                document={activeDocument}
-                retryDisabled={!canAsk}
-                onRetry={(event) => retry(turn.id, event.detail === 0)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <footer className="fg-chat-footer">
-        <div className="fg-chat-footer-inner">
-          {!atLatest && turns.length > 0 && (
-            <button
-              type="button"
-              className="fg-chat-jump"
-              onClick={jumpToLatest}
+            {seconds > 0 && (
+              <p className="fg-chat-cooldown">
+                <AssistantIcon name="info" size={16} />
+                <span>
+                  <span role="status">Requests paused.</span> Try again in{" "}
+                  {seconds >= 60
+                    ? `${Math.ceil(seconds / 60)} min`
+                    : `${seconds}s`}
+                  .
+                </span>
+              </p>
+            )}
+            {pendingChatId !== null && pendingChatId !== activeId && (
+              <p className="fg-chat-note" role="status">
+                FinGenie is answering a question in another chat.
+              </p>
+            )}
+            <form
+              className="fg-chat-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                sendDraft();
+              }}
             >
-              <AssistantIcon name="down" size={16} /> Jump to latest
-            </button>
-          )}
-          {seconds > 0 && (
-            <p className="fg-chat-cooldown">
-              <AssistantIcon name="info" size={16} />
-              <span>
-                <span role="status">Requests paused.</span> Try again in{" "}
-                {seconds >= 60
-                  ? `${Math.ceil(seconds / 60)} min`
-                  : `${seconds}s`}
-                .
-              </span>
+              {editing && (
+                <div className="fg-chat-editing">
+                  <span>
+                    <AssistantIcon name="edit" size={14} /> Editing a question
+                  </span>
+                  <button
+                    type="button"
+                    className="fg-chat-quiet"
+                    onClick={cancelEdit}
+                  >
+                    Cancel edit
+                  </button>
+                </div>
+              )}
+              <div className="fg-chat-compose">
+                <label htmlFor="fg-chat-message" className="fg-chat-sr-only">
+                  {editing ? "Edit question" : "Your question"}
+                </label>
+                <textarea
+                  id="fg-chat-message"
+                  ref={composerRef}
+                  rows={1}
+                  placeholder={
+                    available
+                      ? "Ask about your document…"
+                      : "An active, processed document is required"
+                  }
+                  aria-describedby="fg-chat-context-note fg-chat-length"
+                  aria-invalid={length > MESSAGE_LIMIT || undefined}
+                  enterKeyHint="send"
+                  value={available ? draft : ""}
+                  disabled={!available}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={handleComposerKey}
+                />
+                <button
+                  className="fg-chat-send"
+                  type="submit"
+                  disabled={!canAsk || !validDraft}
+                  aria-label={
+                    editing ? "Resend edited question" : "Send question"
+                  }
+                  title={editing ? "Resend edited question" : "Send question"}
+                >
+                  <AssistantIcon name="send" size={21} />
+                </button>
+              </div>
+              <div className="fg-chat-compose-meta">
+                <span>Enter to send · Shift+Enter for a new line</span>
+                <span
+                  id="fg-chat-length"
+                  className={
+                    length > MESSAGE_LIMIT ? "fg-chat-over-limit" : undefined
+                  }
+                >
+                  {length.toLocaleString("en-IN")} / 2,000
+                </span>
+              </div>
+            </form>
+            <p id="fg-chat-context-note" className="fg-chat-note">
+              <AssistantIcon name="info" size={14} />
+              Questions are processed independently. Include the full context in
+              each question.
             </p>
-          )}
-          <form
-            className="fg-chat-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              send(draft);
-            }}
-          >
-            <div className="fg-chat-compose">
-              <label htmlFor="fg-chat-message" className="fg-chat-sr-only">
-                Your question
-              </label>
-              <textarea
-                id="fg-chat-message"
-                ref={composerRef}
-                rows={1}
-                placeholder={
-                  available
-                    ? "Ask about your document…"
-                    : "An active, processed document is required"
-                }
-                aria-describedby="fg-chat-context-note fg-chat-length"
-                aria-invalid={length > MESSAGE_LIMIT || undefined}
-                enterKeyHint="send"
-                value={blocked ? "" : draft}
-                disabled={!available}
-                onChange={(event) => setDraft(event.target.value)}
-                onKeyDown={handleComposerKey}
-              />
-              <button
-                className="fg-chat-send"
-                type="submit"
-                disabled={!canAsk || !isValidQuestion(draft)}
-                aria-label="Send question"
-                title="Send question"
-              >
-                <AssistantIcon name="send" size={21} />
-              </button>
-            </div>
-            <div className="fg-chat-compose-meta">
-              <span>Enter to send · Shift+Enter for a new line</span>
-              <span
-                id="fg-chat-length"
-                className={
-                  length > MESSAGE_LIMIT ? "fg-chat-over-limit" : undefined
-                }
-              >
-                {length.toLocaleString("en-IN")} / 2,000
-              </span>
-            </div>
-          </form>
-          <p id="fg-chat-context-note" className="fg-chat-note">
-            <AssistantIcon name="info" size={14} />
-            Questions are processed independently. Include the full context in
-            each question.
-          </p>
-        </div>
-      </footer>
+          </div>
+        </footer>
+      </div>
     </section>
   );
 }

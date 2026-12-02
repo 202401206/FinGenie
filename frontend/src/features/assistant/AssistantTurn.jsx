@@ -58,12 +58,8 @@ function AnswerText({ text }) {
 
 function SourceReferences({ sourceRefs, document }) {
   return (
-    <details className="fg-chat-details">
-      <summary>
-        <AssistantIcon name="sources" size={16} />
-        Source references
-        <AssistantIcon name="chevron" size={14} />
-      </summary>
+    <div>
+      <h4>Source references</h4>
       <ul className="fg-chat-evidence">
         {sourceRefs.map((source, index) => (
           <li key={index}>
@@ -87,18 +83,14 @@ function SourceReferences({ sourceRefs, document }) {
           </li>
         ))}
       </ul>
-    </details>
+    </div>
   );
 }
 
 function CalculationMethods({ calculationIds }) {
   return (
-    <details className="fg-chat-details">
-      <summary>
-        <AssistantIcon name="formula" size={16} />
-        Calculation methodology
-        <AssistantIcon name="chevron" size={14} />
-      </summary>
+    <div>
+      <h4>Calculation methodology</h4>
       <ul className="fg-chat-evidence">
         {[...new Set(calculationIds)].map((id) => {
           const calculation = Object.hasOwn(CALCULATIONS, id)
@@ -113,21 +105,26 @@ function CalculationMethods({ calculationIds }) {
           );
         })}
       </ul>
-    </details>
+    </div>
   );
 }
 
-function Answer({ response, document }) {
-  const [copyStatus, setCopyStatus] = useState("");
+function Answer({ response, document, onRegenerate, regenerateDisabled }) {
+  const [copyResult, setCopyResult] = useState(null);
+  const copyStatus =
+    copyResult?.response === response ? copyResult.message : "";
 
   async function copyResponse() {
     try {
       await navigator.clipboard.writeText(
         [response.text, response.disclaimer].filter(Boolean).join("\n\n"),
       );
-      setCopyStatus("Copied");
+      setCopyResult({ response, message: "Copied" });
     } catch {
-      setCopyStatus("Copy unavailable. Select the response text to copy it.");
+      setCopyResult({
+        response,
+        message: "Copy unavailable. Select the response text to copy it.",
+      });
     }
   }
 
@@ -139,19 +136,26 @@ function Answer({ response, document }) {
       )}
       {(response.source_refs.length > 0 ||
         response.calculation_ids.length > 0) && (
-        <div className="fg-chat-provenance">
-          {response.source_refs.length > 0 && (
-            <SourceReferences
-              sourceRefs={response.source_refs}
-              document={document}
-            />
-          )}
-          {response.calculation_ids.length > 0 && (
-            <CalculationMethods calculationIds={response.calculation_ids} />
-          )}
-        </div>
+        <details className="fg-chat-details">
+          <summary>
+            <AssistantIcon name="sources" size={15} />
+            Answer evidence
+            <AssistantIcon name="chevron" size={14} />
+          </summary>
+          <div className="fg-chat-provenance">
+            {response.source_refs.length > 0 && (
+              <SourceReferences
+                sourceRefs={response.source_refs}
+                document={document}
+              />
+            )}
+            {response.calculation_ids.length > 0 && (
+              <CalculationMethods calculationIds={response.calculation_ids} />
+            )}
+          </div>
+        </details>
       )}
-      <div className="fg-chat-copy">
+      <div className="fg-chat-answer-actions">
         <button type="button" className="fg-chat-quiet" onClick={copyResponse}>
           <AssistantIcon
             name={copyStatus === "Copied" ? "check" : "copy"}
@@ -159,18 +163,51 @@ function Answer({ response, document }) {
           />
           Copy response
         </button>
+        {onRegenerate && (
+          <button
+            type="button"
+            className="fg-chat-quiet"
+            disabled={regenerateDisabled}
+            onClick={onRegenerate}
+          >
+            <AssistantIcon name="retry" size={15} />
+            Regenerate answer
+          </button>
+        )}
         <span role="status">{copyStatus}</span>
       </div>
     </>
   );
 }
 
-export function AssistantTurn({ turn, document, retryDisabled, onRetry }) {
+export function AssistantTurn({
+  turn,
+  document,
+  editing,
+  editDisabled,
+  onEdit,
+  retryDisabled,
+  onRetry,
+  onRegenerate,
+}) {
   return (
     <article className="fg-chat-turn">
       <div className="fg-chat-user-message">
-        <div className="fg-chat-message-label">You</div>
-        <p>{turn.message}</p>
+        <div className="fg-chat-user-label">
+          <span className="fg-chat-message-label">You</span>
+          <button
+            type="button"
+            className="fg-chat-quiet fg-chat-icon-button"
+            aria-label="Edit question"
+            title="Edit question"
+            aria-pressed={editing}
+            disabled={editDisabled}
+            onClick={onEdit}
+          >
+            <AssistantIcon name="edit" size={15} />
+          </button>
+        </div>
+        <p className="fg-chat-user-bubble">{turn.message}</p>
       </div>
       <div className="fg-chat-assistant-message">
         <span className="fg-chat-avatar">
@@ -178,6 +215,14 @@ export function AssistantTurn({ turn, document, retryDisabled, onRetry }) {
         </span>
         <div className="fg-chat-reply">
           <div className="fg-chat-message-label">FinGenie</div>
+          {turn.response && (
+            <Answer
+              response={turn.response}
+              document={document}
+              onRegenerate={onRegenerate}
+              regenerateDisabled={retryDisabled}
+            />
+          )}
           {turn.status === "pending" && (
             <div className="fg-chat-pending" role="status">
               <span className="fg-chat-dots" aria-hidden="true">
@@ -185,7 +230,9 @@ export function AssistantTurn({ turn, document, retryDisabled, onRetry }) {
                 <i />
                 <i />
               </span>
-              Preparing your answer…
+              {turn.response
+                ? "Regenerating your answer…"
+                : "Preparing your answer…"}
             </div>
           )}
           {turn.status === "failed" && (
@@ -199,13 +246,10 @@ export function AssistantTurn({ turn, document, retryDisabled, onRetry }) {
                   onClick={onRetry}
                 >
                   <AssistantIcon name="retry" size={16} />
-                  Retry question
+                  {turn.response ? "Retry regeneration" : "Retry question"}
                 </button>
               )}
             </div>
-          )}
-          {turn.status === "answered" && (
-            <Answer response={turn.response} document={document} />
           )}
         </div>
       </div>

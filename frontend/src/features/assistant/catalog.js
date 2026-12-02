@@ -64,3 +64,40 @@ export const SUGGESTIONS = {
     "balance_sheet.balance_difference.v1",
   ],
 };
+
+// Prefer related tools after verified calculations, then fill from the active
+// document's catalog. Every proposed question is usable on its own.
+const RELATED_CALCULATIONS = {
+  "bank.net_cash_flow.v1": ["bank.total_credit.v1", "bank.total_debit.v1"],
+  "bank.total_credit.v1": ["bank.total_debit.v1", "bank.net_cash_flow.v1"],
+  "bank.total_debit.v1": ["bank.total_credit.v1", "bank.net_cash_flow.v1"],
+  "bank.closing_balance.v1": ["bank.net_cash_flow.v1"],
+  "balance_sheet.working_capital.v1": ["balance_sheet.current_ratio.v1"],
+  "balance_sheet.current_ratio.v1": ["balance_sheet.working_capital.v1"],
+  "balance_sheet.balance_difference.v1": ["balance_sheet.working_capital.v1"],
+};
+
+export function suggestedFollowUps(documentType, turns) {
+  if (!Object.hasOwn(SUGGESTIONS, documentType)) return [];
+  const latest = turns.at(-1);
+  if (latest?.status !== "answered") return [];
+
+  const supported = SUGGESTIONS[documentType];
+  const used = new Set(
+    turns.flatMap((turn) => turn.response?.calculation_ids ?? []),
+  );
+  const asked = new Set(turns.map((turn) => turn.message.trim().toLowerCase()));
+  const related = latest.response.calculation_ids.flatMap((id) =>
+    Object.hasOwn(RELATED_CALCULATIONS, id) ? RELATED_CALCULATIONS[id] : [],
+  );
+
+  return [...new Set([...related, ...supported])]
+    .filter(
+      (id) =>
+        supported.includes(id) &&
+        !used.has(id) &&
+        !asked.has(CALCULATIONS[id].question.toLowerCase()),
+    )
+    .slice(0, 3)
+    .map((id) => CALCULATIONS[id]);
+}
