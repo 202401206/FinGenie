@@ -134,7 +134,7 @@ class GroqProvider:
             data = response.json()
             choice = data["choices"][0]
             message = choice["message"]
-            finish_reason = choice.get("finish_reason", "stop")
+            finish_reason = choice.get("finish_reason") or ""
             model = data.get("model", "")
 
             tool_calls: list[ToolCall] = []

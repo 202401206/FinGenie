@@ -1,11 +1,17 @@
 """Conversational assistant: multi-turn tool calling loop for interactive financial Q&A."""
 
 import json
+import re
 from typing import Any
 
-from app.ai.guard_retry import AIValidationError, verify_and_retry_text
+from app.ai.guard_retry import (
+    AIValidationError,
+    generate_verified_claims,
+    verify_and_retry_text,
+)
 from app.ai.providers.groq_provider import GroqProvider
 from app.ai.tools import FINANCIAL_TOOLS, ToolResult, execute_tool, merge_source_refs
+from app.core.config import get_settings
 from app.schemas.responses import ChatResponse
 
 __all__ = ["AIValidationError", "SYSTEM_CHAT_PROMPT", "chat_with_workspace"]
@@ -54,6 +60,9 @@ async def chat_with_workspace(
     if "transactions" not in workspace_data and "assets" not in workspace_data:
         raise ValueError("Unsupported or unrecognized workspace data format.")
 
+    if get_settings().number_guard_strict:
+        return await _strict_chat(cleaned_msg, workspace_data)
+
     llm = provider or GroqProvider()
 
     # If provider is not configured (e.g. offline dev/testing), use deterministic offline fallback
@@ -67,6 +76,7 @@ async def chat_with_workspace(
 
     executed_tools: list[ToolResult] = []
     final_text = ""
+    response = None
 
     for turn in range(1, max_turns + 1):
         response = await llm.generate(
@@ -134,19 +144,16 @@ async def chat_with_workspace(
             )
     else:
         final_text = (
-            response.content
-            or "I could not complete the calculation within the allowed reasoning turns."
-        )
+            response.content if response else None
+        ) or "I could not complete the calculation within the allowed reasoning turns."
 
-    # Numeric verification & bounded retry loop (Leader Point 2)
-    if llm.is_configured:
-        final_text = await verify_and_retry_text(
-            initial_text=final_text,
-            tool_results=executed_tools,
-            messages=messages,
-            llm=llm,
-            max_retries=2,
-        )
+    final_text = await verify_and_retry_text(
+        initial_text=final_text,
+        tool_results=executed_tools,
+        messages=messages,
+        llm=llm,
+        max_retries=2,
+    )
 
     calculation_ids = [res.calculation_id for res in executed_tools]
     source_refs = merge_source_refs(executed_tools)
@@ -156,6 +163,55 @@ async def chat_with_workspace(
         calculation_ids=calculation_ids,
         source_refs=source_refs,
         disclaimer="This is not financial advice.",
+    )
+
+
+# Match the entire request so qualifiers such as "last month" or instructions
+# appended to a question cannot silently change the meaning of a calculation.
+_STRICT_QUESTION = re.compile(
+    r"(?:(?:what (?:is|was|are|were)|(?:show|give|tell) me) (?:the |my )?)?"
+    r"(?P<metric>.+?)(?: (?:for|in|on) this (?:statement|balance sheet|document))?"
+)
+_STRICT_BANK_METRICS = {
+    "total credits": "bank_total_credit",
+    "total deposits": "bank_total_credit",
+    "how much was credited": "bank_total_credit",
+    "total debits": "bank_total_debit",
+    "total withdrawals": "bank_total_debit",
+    "how much was debited": "bank_total_debit",
+    "net cash flow": "bank_net_cash_flow",
+    "closing balance": "bank_closing_balance",
+}
+_STRICT_BALANCE_METRICS = {
+    "working capital": "balance_sheet_working_capital",
+    "current ratio": "balance_sheet_current_ratio",
+    "balance difference": "balance_sheet_verify_reconciliation",
+    "balance sheet reconciliation": "balance_sheet_verify_reconciliation",
+}
+
+
+async def _strict_chat(message: str, data: dict[str, Any]) -> ChatResponse:
+    question = " ".join(message.casefold().split()).rstrip("?.!").strip()
+    is_bank = "transactions" in data
+    supported = _STRICT_BANK_METRICS if is_bank else _STRICT_BALANCE_METRICS
+    match = _STRICT_QUESTION.fullmatch(question)
+    tool = supported.get(match["metric"]) if match else None
+    if tool is None:
+        options = (
+            "total credits, total debits, net cash flow, or closing balance"
+            if is_bank
+            else "working capital, current ratio, or balance difference"
+        )
+        return ChatResponse(
+            text=f"Which figure would you like for this document? Ask for {options}."
+        )
+
+    result = execute_tool(tool, {}, data)
+    text, shown = await generate_verified_claims([result], data)
+    return ChatResponse(
+        text=text,
+        calculation_ids=[item.calculation_id for item in shown],
+        source_refs=merge_source_refs(shown),
     )
 
 

@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     # Base URL for Groq's OpenAI-compatible chat completions API
     groq_base_url: str = "https://api.groq.com/openai/v1"
 
+    number_guard_strict: bool = False
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_prefix="FINGENIE_",

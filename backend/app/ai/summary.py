@@ -2,9 +2,10 @@
 
 from typing import Any
 
-from app.ai.guard_retry import verify_and_retry_text
+from app.ai.guard_retry import generate_verified_claims, verify_and_retry_text
 from app.ai.providers.groq_provider import GroqProvider
-from app.ai.tools import execute_tool, merge_source_refs
+from app.ai.tools import ToolResult, execute_tool, merge_source_refs
+from app.core.config import get_settings
 from app.schemas.responses import SummaryResponse
 
 SYSTEM_SUMMARY_PROMPT = (
@@ -33,6 +34,19 @@ async def generate_summary(
     return await generate(workspace_data, provider)
 
 
+async def _strict_summary(
+    results: list[ToolResult], data: dict[str, Any], provider: GroqProvider | None
+) -> SummaryResponse:
+    text, shown = await generate_verified_claims(
+        results, data, provider or GroqProvider()
+    )
+    return SummaryResponse(
+        text=text,
+        calculation_ids=[result.calculation_id for result in shown],
+        source_refs=merge_source_refs(shown),
+    )
+
+
 async def _generate_bank_summary(
     data: dict[str, Any],
     provider: GroqProvider | None,
@@ -44,6 +58,9 @@ async def _generate_bank_summary(
     closing_res = execute_tool("bank_closing_balance", {}, data)
 
     tool_results = [credit_res, debit_res, net_res, closing_res]
+    if get_settings().number_guard_strict:
+        return await _strict_summary(tool_results, data, provider)
+
     calculation_ids = [res.calculation_id for res in tool_results]
     source_refs = merge_source_refs(tool_results)
 
@@ -102,6 +119,13 @@ async def _generate_balance_sheet_summary(
     cr_res = execute_tool("balance_sheet_current_ratio", {}, data)
 
     tool_results = [recon_res, wc_res, cr_res]
+    if get_settings().number_guard_strict:
+        if recon_res.status != "available" or recon_res.value != 0:
+            return SummaryResponse(
+                text="This balance sheet could not be verified by reconciliation."
+            )
+        return await _strict_summary(tool_results, data, provider)
+
     calculation_ids = [res.calculation_id for res in tool_results]
     source_refs = merge_source_refs(tool_results)
 
