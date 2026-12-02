@@ -1,0 +1,49 @@
+sequenceDiagram
+    autonumber
+    actor User as Client / Browser
+    participant RL as rate_limits.limit_ai_requests
+    participant Route as routes/ai.py (POST /chat)
+    participant Gate as get_ready_workspace_data
+    participant Chat as ai/chatbot.py: chat_with_workspace
+    participant Tools as ai/tools.py: execute_tool
+    participant Pure as app/analysis/* (Pure Calculators)
+    participant LLM as GroqProvider / GeminiProvider
+    participant Guard as ai/number_guard & ai/claim_guard
+
+    User->>RL: POST /api/workspaces/{id}/chat {"message": "..."}
+    RL->>RL: Check RequestRateLimiter ("ai": 10 per 60s)
+    alt Quota Exceeded
+        RL-->>User: 429 rate_limit_exceeded (+ Retry-After)
+    else Quota Available
+        RL->>Route: Proceed to body & readiness validation
+        Route->>Gate: read_owned_document + build_workspace_analysis
+        alt Document Not Parsed
+            Gate-->>User: 409 document_not_ready
+        else Missing Currency or Unreliable Metrics
+            Gate-->>User: 409 analysis_not_ready
+        else Ready Workspace Data
+            Gate-->>Route: Validated statement dict
+            Route->>Chat: chat_with_workspace(message, data)
+            Chat->>Tools: Execute deterministic financial tools
+            Tools->>Pure: Invoke bank/balance/detector functions
+            Pure-->>Tools: Decimal results + calculation_ids + source_refs
+            Tools-->>Chat: list[ToolResult]
+            alt Provider Configured (Groq or Gemini)
+                Chat->>LLM: generate_with_tools / commentary
+                LLM-->>Chat: Candidate natural-language text
+                Chat->>Guard: verify_tool_results_text() + verify_analysis_claims_response()
+                alt Persistent Guard Failure After Retries
+                    Guard-->>Route: AIValidationError
+                    Route-->>User: 502 ai_validation_failed
+                else Verified Numeric & Claim Grounding
+                    Guard-->>Chat: Valid
+                    Chat-->>Route: ChatResponse(text, calculation_ids, source_refs, disclaimer)
+                    Route-->>User: 200 OK
+                end
+            else Provider Unconfigured
+                Chat->>Chat: _offline_chat_fallback(tool_results)
+                Chat-->>Route: ChatResponse(deterministic grounded answer + disclaimer)
+                Route-->>User: 200 OK
+            end
+        end
+    end

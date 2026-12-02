@@ -1,0 +1,102 @@
+{
+  "checked_at": "2026-12-02T22:37:52.607528+00:00",
+  "scope": "sprint3_local_and_api_prerequisites",
+  "local_checks": [
+    {
+      "check": "Backend tests",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "Ruff lint",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "Ruff format",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "Python dependencies",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "SQL behavioral suites",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "SQL catalog security audit",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "Parser and owned-analysis acceptance",
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "check": "Complete test reports without skips",
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "api_prerequisites": [
+    {
+      "check": "Owned analysis route",
+      "passed": true,
+      "detail": "Route and verified-owner dependency present; behavior still needs integration tests."
+    },
+    {
+      "check": "Owned summary route",
+      "passed": true,
+      "detail": "Route and verified-owner dependency present; behavior still needs integration tests."
+    },
+    {
+      "check": "Owned attempt listing",
+      "passed": true,
+      "detail": "Route and verified-owner dependency present; behavior still needs integration tests."
+    },
+    {
+      "check": "Owned attempt detail",
+      "passed": true,
+      "detail": "Route and verified-owner dependency present; behavior still needs integration tests."
+    },
+    {
+      "check": "Owned manual recovery",
+      "passed": true,
+      "detail": "Route and verified-owner dependency present; behavior still needs integration tests."
+    },
+    {
+      "check": "Balance parser entry point installed",
+      "passed": true,
+      "detail": "Integrate balance sheet parser without a fixture fallback."
+    },
+    {
+      "check": "Balance upload advertised",
+      "passed": true,
+      "detail": "Enable only after real parser, save and recovery are connected and tested."
+    },
+    {
+      "check": "Owned dashboard route",
+      "passed": true,
+      "detail": "Mounted route with verified owned-reader dependencies."
+    },
+    {
+      "check": "Owned chat route",
+      "passed": true,
+      "detail": "Mounted route with verified owned-reader dependencies."
+    },
+    {
+      "check": "Owned projections route",
+      "passed": true,
+      "detail": "Mounted route with verified owned-reader dependencies."
+    }
+  ],
+  "hosted_checks": "not_run",
+  "live_provider_checks": "not_run",
+  "release_approved": false,
+  "commit_sha": "e08b026"
+}
