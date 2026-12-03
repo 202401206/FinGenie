@@ -1,13 +1,15 @@
+import { useAmountDisplay } from "../../hooks/useAmountDisplay.js";
 import React from "react";
 import { Modal } from "../../components/layout/Modal.jsx";
-import {
-  formatCurrency,
-  formatBalance,
-  formatDate,
-} from "../../utils/formatters.js";
+import { formatDate } from "../../utils/formatters.js";
 import "./Transactions.css";
 
 export function TransactionDetailDrawer({ transaction, isOpen, onClose }) {
+  const {
+    privacy,
+    currency: showCurrency,
+    balance: showBalance,
+  } = useAmountDisplay();
   if (!isOpen || !transaction) return null;
 
   const isCredit = transaction.type === "credit";
@@ -33,8 +35,8 @@ export function TransactionDetailDrawer({ transaction, isOpen, onClose }) {
       <div className={`fg-record-amount ${isCredit ? "credit" : "debit"}`}>
         <span>{isCredit ? "Credit / Inflow" : "Debit / Outflow"}</span>
         <strong>
-          {isCredit ? "+" : "-"}
-          {formatCurrency(transaction.amount, transaction.currency)}
+          {!privacy && (isCredit ? "+" : "-")}
+          {showCurrency(transaction.amount, transaction.currency)}
         </strong>
         <time>{formatDate(transaction.date)}</time>
       </div>
@@ -44,13 +46,17 @@ export function TransactionDetailDrawer({ transaction, isOpen, onClose }) {
         aria-labelledby="fg-record-narration"
       >
         <h3 id="fg-record-narration">Raw narration</h3>
-        <p>{String(transaction.description || "")}</p>
+        <p>
+          {privacy
+            ? "Narration hidden in Privacy mode"
+            : String(transaction.description || "")}
+        </p>
       </section>
 
       <dl className="fg-record-source">
         <div>
           <dt>Source file</dt>
-          <dd>{String(transaction.source_file || "")}</dd>
+          <dd>{privacy ? "Hidden" : String(transaction.source_file || "")}</dd>
         </div>
         <div>
           <dt>Source row</dt>
@@ -58,7 +64,7 @@ export function TransactionDetailDrawer({ transaction, isOpen, onClose }) {
         </div>
         <div>
           <dt>Closing balance</dt>
-          <dd>{formatBalance(transaction.balance, transaction.currency)}</dd>
+          <dd>{showBalance(transaction.balance, transaction.currency)}</dd>
         </div>
       </dl>
     </Modal>

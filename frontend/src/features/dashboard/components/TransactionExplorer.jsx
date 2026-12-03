@@ -1,9 +1,6 @@
+import { useAmountDisplay } from "../../../hooks/useAmountDisplay.js";
 import React, { useState, useEffect } from "react";
-import {
-  formatCurrency,
-  formatBalance,
-  formatDate,
-} from "../../../utils/formatters.js";
+import { formatDate } from "../../../utils/formatters.js";
 
 /**
  * Bank Transaction Explorer
@@ -24,6 +21,11 @@ export function TransactionExplorer({
   onPageChange = null,
   onRetry = null,
 }) {
+  const {
+    privacy,
+    currency: showCurrency,
+    balance: showBalance,
+  } = useAmountDisplay();
   const [selectedTx, setSelectedTx] = useState(null);
 
   // Close and reset drawer selection if active transaction is no longer in current page
@@ -114,7 +116,7 @@ export function TransactionExplorer({
       {/* Error state */}
       {error && !loading && (
         <div className="fg-explorer-error" role="alert">
-          <p>⚠️ {error}</p>
+          <p>{privacy ? "Transactions could not be loaded." : error}</p>
           {onRetry && (
             <button
               type="button"
@@ -207,17 +209,20 @@ export function TransactionExplorer({
                         </span>
                       </td>
                       <td className="fg-cell-date">{formatDate(tx.date)}</td>
-                      <td className="fg-cell-desc" title={tx.description}>
-                        {tx.description || "—"}
+                      <td
+                        className="fg-cell-desc"
+                        title={privacy ? undefined : tx.description}
+                      >
+                        {privacy ? "Narration hidden" : tx.description || "—"}
                       </td>
                       <td className="fg-cell-debit">
-                        {hasDebit ? formatCurrency(tx.debit, currency) : "—"}
+                        {hasDebit ? showCurrency(tx.debit, currency) : "—"}
                       </td>
                       <td className="fg-cell-credit">
-                        {hasCredit ? formatCurrency(tx.credit, currency) : "—"}
+                        {hasCredit ? showCurrency(tx.credit, currency) : "—"}
                       </td>
                       <td className="fg-cell-balance">
-                        {formatBalance(tx.balance, currency)}
+                        {showBalance(tx.balance, currency)}
                       </td>
                     </tr>
                   );
@@ -269,7 +274,7 @@ export function TransactionExplorer({
             <div className="fg-drawer-item full">
               <span className="fg-drawer-label">Raw Description</span>
               <span className="fg-drawer-value mono">
-                {selectedTx.description || "—"}
+                {privacy ? "Narration hidden" : selectedTx.description || "—"}
               </span>
             </div>
             <div className="fg-drawer-item">
@@ -278,7 +283,7 @@ export function TransactionExplorer({
                 {selectedTx.debit !== null &&
                 selectedTx.debit !== undefined &&
                 selectedTx.debit !== ""
-                  ? formatCurrency(selectedTx.debit, currency)
+                  ? showCurrency(selectedTx.debit, currency)
                   : "—"}
               </span>
             </div>
@@ -288,14 +293,14 @@ export function TransactionExplorer({
                 {selectedTx.credit !== null &&
                 selectedTx.credit !== undefined &&
                 selectedTx.credit !== ""
-                  ? formatCurrency(selectedTx.credit, currency)
+                  ? showCurrency(selectedTx.credit, currency)
                   : "—"}
               </span>
             </div>
             <div className="fg-drawer-item">
               <span className="fg-drawer-label">Resulting Balance</span>
               <span className="fg-drawer-value">
-                {formatBalance(selectedTx.balance, currency)}
+                {showBalance(selectedTx.balance, currency)}
               </span>
             </div>
           </div>

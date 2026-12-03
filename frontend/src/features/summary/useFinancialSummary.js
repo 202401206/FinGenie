@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   createSummarySession,
   getReportAnalysis,
@@ -69,6 +69,7 @@ export function useFinancialSummary({
   documentId,
   visible,
   ready,
+  token,
 }) {
   const key =
     userId && workspaceId && documentId && ready
@@ -78,7 +79,17 @@ export function useFinancialSummary({
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const [analysisState, setAnalysisState] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const analysisKey = visible ? key : null;
+  const [requestedKey, setRequestedKey] = useState(null);
+  const currentToken = useRef(token);
+
+  useLayoutEffect(() => {
+    currentToken.current = token;
+  }, [token]);
+  const analysisKey = visible || requestedKey === key ? key : null;
+
+  useEffect(() => {
+    if (visible || !key) setRequestedKey(key);
+  }, [key, visible]);
 
   useEffect(() => {
     session.setContext(key, userId);
@@ -102,7 +113,7 @@ export function useFinancialSummary({
     }
 
     const controller = new AbortController();
-    getReportAnalysis(workspaceId, documentId, controller.signal).then(
+    getReportAnalysis(workspaceId, documentId, controller.signal, currentToken.current).then(
       (data) => {
         if (!controller.signal.aborted)
           setAnalysisState({

@@ -1,4 +1,8 @@
 import { apiRequest } from "../services/api.js";
+import {
+  changeInterfacePreference,
+  readInterfacePreferences,
+} from "./interfacePreferences.js";
 
 const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "AUD", "CAD", "JPY"];
 export const PAINT_THEME_KEY = "fingenie:paint-theme";
@@ -48,7 +52,7 @@ export function createPreferencesStore(scope, request = apiRequest) {
     saving: "",
     error: "",
     errorField: "",
-    notice: "",
+    interface: readInterfacePreferences(scope),
   };
   const listeners = new Set();
 
@@ -86,6 +90,26 @@ export function createPreferencesStore(scope, request = apiRequest) {
     }
   }
 
+  function updateInterface(name, value) {
+    if (!active) return;
+    const next = changeInterfacePreference(
+      scope,
+      snapshot.interface,
+      name,
+      value,
+    );
+    if (next !== snapshot.interface) publish({ interface: next });
+  }
+
+  function explicitTheme() {
+    return changeInterfacePreference(
+      scope,
+      snapshot.interface,
+      "followSystem",
+      false,
+    );
+  }
+
   async function update(field, value, token) {
     if (!active) return;
     const valid =
@@ -96,20 +120,22 @@ export function createPreferencesStore(scope, request = apiRequest) {
 
     if (demo && field === "theme") {
       cacheTheme(scope, value);
-      publish({ cachedTheme: value });
-      return;
+      publish({ cachedTheme: value, interface: explicitTheme() });
+      return "saved";
     }
 
     if (!token || snapshot.status !== "ready" || snapshot.saving) return;
     const previous = snapshot.settings;
-    if (previous[field] === value) return;
+    if (previous[field] === value) {
+      if (field === "theme") updateInterface("followSystem", false);
+      return;
+    }
     const generation = lifetime;
     publish({
       settings: { ...previous, [field]: value },
       saving: field,
       error: "",
       errorField: "",
-      notice: "",
     });
 
     try {
@@ -131,11 +157,9 @@ export function createPreferencesStore(scope, request = apiRequest) {
         settings,
         cachedTheme: settings.theme,
         saving: "",
-        notice:
-          field === "theme"
-            ? "Theme preference saved to your account."
-            : "Default currency saved to your account.",
+        interface: field === "theme" ? explicitTheme() : snapshot.interface,
       });
+      return "saved";
     } catch (error) {
       if (!active || lifetime !== generation) return;
       publish({
@@ -144,6 +168,7 @@ export function createPreferencesStore(scope, request = apiRequest) {
         error: error.message || "Unable to save your preference.",
         errorField: field,
       });
+      return "failed";
     }
   }
 
@@ -163,6 +188,6 @@ export function createPreferencesStore(scope, request = apiRequest) {
     },
     load,
     update,
-    dismissNotice: () => publish({ notice: "" }),
+    updateInterface,
   };
 }

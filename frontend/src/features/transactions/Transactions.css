@@ -194,7 +194,7 @@
 }
 
 .fg-ledger-table :is(th, td) {
-  padding: 11px clamp(9px, 2vw, 18px);
+  padding: var(--fg-row-pad, 11px) clamp(9px, 2vw, 18px);
   border-bottom: 1px solid var(--fg-divider);
 }
 
@@ -260,6 +260,7 @@
 }
 
 .fg-record-drawer.fg-modal {
+  --modal-enter: 16px 0;
   inset: 0 0 0 auto;
   width: min(100%, 31rem);
   max-width: 100%;

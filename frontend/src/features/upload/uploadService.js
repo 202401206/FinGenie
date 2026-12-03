@@ -14,7 +14,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MiB
  * - Multipart request
  * - Backend error handling
  */
-export async function uploadBankStatement({ userType, file }) {
+export async function uploadBankStatement({ userType, file, token = null }) {
   if (!["personal", "business"].includes(userType)) {
     throw new Error("Please select Personal or Business account type.");
   }
@@ -38,7 +38,7 @@ export async function uploadBankStatement({ userType, file }) {
   }
 
   // The shared API client handles the actual authenticated upload.
-  return uploadStatementRequest(file, userType);
+  return uploadStatementRequest(file, userType, token);
 }
 
 /**
@@ -46,7 +46,7 @@ export async function uploadBankStatement({ userType, file }) {
  *
  * Backend supports limit 1-100 and offset >= 0.
  */
-export async function getWorkspaces({ limit = 50, offset = 0 } = {}) {
+export async function getWorkspaces({ limit = 50, offset = 0, token = null } = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
     throw new Error("Workspace limit must be between 1 and 100.");
   }
@@ -55,5 +55,5 @@ export async function getWorkspaces({ limit = 50, offset = 0 } = {}) {
     throw new Error("Workspace offset cannot be negative.");
   }
 
-  return getWorkspacesRequest(limit, offset);
+  return getWorkspacesRequest(limit, offset, token);
 }

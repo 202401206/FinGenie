@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef } from "react";
 
 export function Modal({
   id,
+  open = true,
+  initialFocus,
   className,
   label,
   labelledBy,
@@ -13,9 +15,11 @@ export function Modal({
   const backdropPointer = useRef(false);
 
   useLayoutEffect(() => {
+    if (!open) return;
     const dialog = dialogRef.current;
     const previouslyFocused = document.activeElement;
     dialog.showModal();
+    initialFocus?.current?.focus({ preventScroll: true });
     return () => {
       dialog.close();
       if (
@@ -25,7 +29,7 @@ export function Modal({
         previouslyFocused.focus({ preventScroll: true });
       }
     };
-  }, []);
+  }, [open, initialFocus]);
 
   return (
     <dialog

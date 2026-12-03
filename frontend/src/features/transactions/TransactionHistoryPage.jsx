@@ -1,10 +1,6 @@
+import { useAmountDisplay } from "../../hooks/useAmountDisplay.js";
 import React, { useState, useMemo } from "react";
-import {
-  formatCurrency,
-  formatBalance,
-  formatDate,
-  formatCurrencyLabel,
-} from "../../utils/formatters.js";
+import { formatDate, formatCurrencyLabel } from "../../utils/formatters.js";
 import "./Transactions.css";
 
 export function TransactionHistoryPage({
@@ -21,6 +17,11 @@ export function TransactionHistoryPage({
   onSelectTransaction,
   onNavigateUpload,
 }) {
+  const {
+    privacy,
+    currency: showCurrency,
+    balance: showBalance,
+  } = useAmountDisplay();
   const [pageSearchTerm, setPageSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState("all");
   const filename =
@@ -29,14 +30,14 @@ export function TransactionHistoryPage({
   const status = documentMetadata?.status;
 
   const filteredPageTransactions = useMemo(() => {
-    const query = pageSearchTerm.toLowerCase();
+    const query = privacy ? "" : pageSearchTerm.toLowerCase();
     return transactions.filter(
       (transaction) =>
         (selectedType === "all" || transaction.type === selectedType) &&
         (!query ||
           (transaction.description || "").toLowerCase().includes(query)),
     );
-  }, [transactions, pageSearchTerm, selectedType]);
+  }, [transactions, pageSearchTerm, selectedType, privacy]);
 
   const currentPage = Math.floor(offset / limit) + 1;
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -49,7 +50,7 @@ export function TransactionHistoryPage({
           <div className="fg-ledger-meta">
             {filename && (
               <span>
-                Document: <strong>{filename}</strong>
+                Document: <strong>{privacy ? "Hidden" : filename}</strong>
               </span>
             )}
             <span>
@@ -80,18 +81,18 @@ export function TransactionHistoryPage({
         <dl className="fg-ledger-kpis">
           <div className="fg-card fg-ledger-lead">
             <dt>Closing balance (demo)</dt>
-            <dd>{formatBalance(analysisKpis.closing_balance, currency)}</dd>
+            <dd>{showBalance(analysisKpis.closing_balance, currency)}</dd>
           </div>
           <div className="fg-card">
             <dt>Total inflows (demo)</dt>
             <dd className="fg-ledger-credit">
-              {formatCurrency(analysisKpis.total_inflow, currency)}
+              {showCurrency(analysisKpis.total_inflow, currency)}
             </dd>
           </div>
           <div className="fg-card">
             <dt>Total outflows (demo)</dt>
             <dd className="fg-ledger-debit">
-              {formatCurrency(analysisKpis.total_outflow, currency)}
+              {showCurrency(analysisKpis.total_outflow, currency)}
             </dd>
           </div>
         </dl>
@@ -111,7 +112,7 @@ export function TransactionHistoryPage({
       {!loading && error && (
         <div className="fg-ledger-error" role="alert">
           <strong>Unable to load transactions</strong>
-          <p>{error}</p>
+          <p>{privacy ? "Try loading the transactions again." : error}</p>
           {onRetry && (
             <button
               type="button"
@@ -129,12 +130,17 @@ export function TransactionHistoryPage({
           <div className="fg-ledger-filters">
             <div className="fg-ledger-search">
               <input
-                value={pageSearchTerm}
+                value={privacy ? "" : pageSearchTerm}
+                disabled={privacy}
                 onChange={(event) => setPageSearchTerm(event.target.value)}
                 aria-label="Search transactions on this page"
                 placeholder="Search within this page…"
               />
-              <small>Filters only the currently loaded page of records</small>
+              <small>
+                {privacy
+                  ? "Description search is hidden in Privacy mode."
+                  : "Filters only the currently loaded page of records"}
+              </small>
             </div>
             <select
               aria-label="Filter by movement type"
@@ -196,27 +202,36 @@ export function TransactionHistoryPage({
                               type="button"
                               className="fg-ledger-detail-button"
                             >
-                              {tx.description || "View transaction"}
+                              {privacy
+                                ? `Transaction row ${tx.source_row}`
+                                : tx.description || "View transaction"}
                             </button>
                           ) : (
-                            <strong>{tx.description}</strong>
+                            <strong>
+                              {privacy
+                                ? `Transaction row ${tx.source_row}`
+                                : tx.description}
+                            </strong>
                           )}
                           <small>
-                            Row #{tx.source_row} • {tx.source_file}
+                            Row #{tx.source_row}
+                            {!privacy &&
+                              tx.source_file &&
+                              ` • ${tx.source_file}`}
                           </small>
                         </td>
                         <td className="fg-ledger-debit">
                           {tx.debit !== null && tx.debit > 0
-                            ? formatCurrency(tx.debit, tx.currency)
+                            ? showCurrency(tx.debit, tx.currency)
                             : "—"}
                         </td>
                         <td className="fg-ledger-credit">
                           {tx.credit !== null && tx.credit > 0
-                            ? formatCurrency(tx.credit, tx.currency)
+                            ? showCurrency(tx.credit, tx.currency)
                             : "—"}
                         </td>
                         <td className="fg-ledger-balance">
-                          {formatBalance(tx.balance, tx.currency)}
+                          {showBalance(tx.balance, tx.currency)}
                         </td>
                       </tr>
                     ))}

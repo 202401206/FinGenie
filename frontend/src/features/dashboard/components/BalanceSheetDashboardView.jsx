@@ -8,6 +8,7 @@ import { DashboardOverview } from "./DashboardOverview.jsx";
  */
 export function BalanceSheetDashboardView({
   metrics = [],
+  chartMotion,
   currency = null,
   onInspectEvidence,
   children,
@@ -17,6 +18,7 @@ export function BalanceSheetDashboardView({
       <DashboardOverview
         documentType="balance_sheet"
         metrics={metrics}
+        chartMotion={chartMotion}
         currency={currency}
         onInspectEvidence={onInspectEvidence}
       />

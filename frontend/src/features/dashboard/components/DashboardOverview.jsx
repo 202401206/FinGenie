@@ -15,6 +15,7 @@ const OVERVIEWS = {
 export function DashboardOverview({
   documentType,
   metrics,
+  chartMotion,
   currency,
   onInspectEvidence,
 }) {
@@ -33,6 +34,7 @@ export function DashboardOverview({
         {lead && <MetricCard lead metric={lead} {...cardProps} />}
         <FinancialMetricsChart
           metrics={metrics}
+          chartMotion={chartMotion}
           documentType={documentType}
           currency={currency}
         />

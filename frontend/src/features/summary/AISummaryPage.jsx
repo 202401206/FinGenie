@@ -1,3 +1,6 @@
+import { useToast } from "../../hooks/useToast.js";
+import { HIDDEN_AMOUNT } from "../../hooks/useAmountDisplay.js";
+import { usePreferences } from "../../hooks/usePreferences.js";
 import React, { useState } from "react";
 import { formatDate } from "../../utils/formatters.js";
 import {
@@ -48,7 +51,9 @@ function timestamp(time) {
 }
 
 function MetricAmount({ metric, currency }) {
+  const privacy = usePreferences()?.interface?.privacy;
   if (!isAvailable(metric)) return "—";
+  if (privacy) return HIDDEN_AMOUNT;
   const unit = metric.unit === "unknown" ? currency : metric.unit || currency;
   const full =
     unit === "ratio"
@@ -87,6 +92,7 @@ function MetricStrip({ analysis, isBalanceSheet, demo }) {
   );
   const entries = Object.entries(definitions);
   const [[leadKey, [leadLabel, leadMethod]], ...remaining] = entries;
+  const privacy = usePreferences()?.interface?.privacy;
   const lead = metrics.get(leadKey);
   const reliable = analysis.reliability === "valid";
   const observation = reliable ? describeLead(lead, isBalanceSheet) : null;
@@ -126,7 +132,9 @@ function MetricStrip({ analysis, isBalanceSheet, demo }) {
             <MetricAmount metric={lead} currency={analysis.currency} />
           </dd>
           <dd className="fg-report-observation">
-            {observation || (!isAvailable(lead) && lead?.reason) || leadMethod}
+            {observation ||
+              (!privacy && !isAvailable(lead) && lead?.reason) ||
+              leadMethod}
           </dd>
         </div>
         {remaining.map(([key, [label, method]]) => {
@@ -138,13 +146,13 @@ function MetricStrip({ analysis, isBalanceSheet, demo }) {
                 <MetricAmount metric={metric} currency={analysis.currency} />
               </dd>
               <dd className="fg-report-observation">
-                {(!isAvailable(metric) && metric?.reason) || method}
+                {(!privacy && !isAvailable(metric) && metric?.reason) || method}
               </dd>
             </div>
           );
         })}
       </dl>
-      {analysis.warnings?.length > 0 && (
+      {!privacy && analysis.warnings?.length > 0 && (
         <details className="fg-report-analysis-notes" open={!reliable}>
           <summary>Analysis notes ({analysis.warnings.length})</summary>
           <ul>
@@ -367,17 +375,20 @@ function Evidence({ result, analysis, isBalanceSheet, onNavigate }) {
 }
 
 function CopyReport({ result }) {
+  const notify = useToast();
   const [feedback, setFeedback] = useState("");
   async function copy() {
     try {
       await navigator.clipboard.writeText(
         `${result.text}\n\n${result.disclaimer}`,
       );
-      setFeedback("Report copied.");
+      setFeedback("");
+      notify("Summary copied.");
     } catch {
       setFeedback(
         "Copy unavailable. Select the narrative to copy it manually.",
       );
+      notify("Could not copy the summary.", "error");
     }
   }
   return (
@@ -421,6 +432,7 @@ function ReportNotice({ title, children, action, onClick, busy = false }) {
 }
 
 function ExecutiveReport({ summary, isDemoMode, isBalanceSheet, onNavigate }) {
+  const privacy = usePreferences()?.interface?.privacy;
   const result = summary.report;
   const loading = summary.status === "loading";
   const analysis = summary.analysis.data?.analysis;
@@ -464,7 +476,11 @@ function ExecutiveReport({ summary, isDemoMode, isBalanceSheet, onNavigate }) {
             )}
         </div>
         <div className="fg-report-narrative-copy">
-          {result ? (
+          {result && privacy ? (
+            <p className="fg-private-note">
+              The narrative is hidden in Privacy mode.
+            </p>
+          ) : result ? (
             <>
               <p className="fg-report-prose">{result.text}</p>
               <CopyReport key={summary.generatedAt} result={result} />
@@ -496,13 +512,15 @@ function ExecutiveReport({ summary, isDemoMode, isBalanceSheet, onNavigate }) {
           )}
         </div>
       </article>
-      <Evidence
-        result={result}
-        analysis={analysis}
-        isBalanceSheet={isBalanceSheet}
-        onNavigate={onNavigate}
-      />
-      {result && (
+      {!privacy && (
+        <Evidence
+          result={result}
+          analysis={analysis}
+          isBalanceSheet={isBalanceSheet}
+          onNavigate={onNavigate}
+        />
+      )}
+      {result && !privacy && (
         <footer className="fg-report-disclaimer">{result.disclaimer}</footer>
       )}
     </div>
@@ -521,6 +539,7 @@ export function FinancialSummary({
   isDemoMode = false,
   embedded = false,
 }) {
+  const privacy = usePreferences()?.interface?.privacy;
   const selected = isDemoMode || Boolean(workspaceId);
   const data = summary?.analysis.data;
   const isBalanceSheet =
@@ -559,7 +578,9 @@ export function FinancialSummary({
           <div>
             <dt>Source document</dt>
             <dd>
-              {documentMetadata.original_filename || "Filename unavailable"}
+              {privacy
+                ? "Hidden"
+                : documentMetadata.original_filename || "Filename unavailable"}
             </dd>
           </div>
           {period && (
@@ -599,7 +620,10 @@ export function FinancialSummary({
           action="Reload document"
           onClick={onRetryWorkspace}
         >
-          {workspaceError || "The selected document is still being processed."}
+          {privacy
+            ? "The selected document could not be opened."
+            : workspaceError ||
+              "The selected document is still being processed."}
         </ReportNotice>
       ) : summary.analysis.error ? (
         <ReportNotice
@@ -607,7 +631,9 @@ export function FinancialSummary({
           action={summary.analysis.error.retryable ? "Retry analysis" : null}
           onClick={summary.retryAnalysis}
         >
-          {summary.analysis.error.message}
+          {privacy
+            ? "The financial analysis could not be loaded."
+            : summary.analysis.error.message}
         </ReportNotice>
       ) : !data ? (
         <ReportNotice title="Loading verified calculations" busy />
@@ -618,7 +644,7 @@ export function FinancialSummary({
             isBalanceSheet={isBalanceSheet}
             demo={isDemoMode}
           />
-          {!embedded && <ReportInsights data={data} />}
+          {!embedded && !privacy && <ReportInsights data={data} />}
           <ExecutiveReport
             summary={summary}
             isBalanceSheet={isBalanceSheet}

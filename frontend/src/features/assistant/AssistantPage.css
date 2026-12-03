@@ -857,15 +857,10 @@ button.fg-chat-suggestion {
   .fg-chat-header-top {
     min-height: 44px;
     gap: 4px;
-    padding-inline-start: 52px;
   }
 
   .fg-chat-brand {
     display: none;
-  }
-
-  .fg-chat:has(.fg-chat-history:not([hidden])) .fg-chat-header-top {
-    padding-inline-start: 0;
   }
 
   .fg-chat button.fg-chat-icon-button,

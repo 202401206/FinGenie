@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useToast } from "../hooks/useToast.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { PreferencesContext } from "../hooks/usePreferences.js";
 import {
@@ -22,6 +23,7 @@ function systemTheme() {
 
 export function PreferencesProvider({ demo, children }) {
   const { session, user, loading } = useAuth();
+  const notify = useToast();
   const token = session?.user?.id === user?.id ? session?.access_token : null;
   const scope = loading
     ? "loading"
@@ -41,12 +43,30 @@ export function PreferencesProvider({ demo, children }) {
   const initialPaint = useRef(
     globalThis.document?.documentElement.dataset.theme,
   );
+  const { followSystem, density, animations } = preferences.interface;
   const theme =
-    preferences.settings?.theme ??
-    preferences.cachedTheme ??
-    (loading && isTheme(initialPaint.current)
-      ? initialPaint.current
-      : fallback);
+    followSystem && preferences.saving !== "theme"
+      ? fallback
+      : (preferences.settings?.theme ??
+        preferences.cachedTheme ??
+        (loading && isTheme(initialPaint.current)
+          ? initialPaint.current
+          : fallback));
+
+  async function updateSetting(field, value) {
+    const outcome = await store.update(field, value, token);
+    if (outcome === "saved")
+      notify(
+        field === "theme" ? "Appearance updated." : "Default currency saved.",
+      );
+    if (outcome === "failed")
+      notify(
+        field === "theme"
+          ? "Could not save appearance."
+          : "Could not save default currency.",
+        "error",
+      );
+  }
 
   useLayoutEffect(() => {
     tokenRef.current = token;
@@ -74,15 +94,22 @@ export function PreferencesProvider({ demo, children }) {
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    const { dataset } = document.documentElement;
+    dataset.theme = theme;
+    dataset.density = density;
+    dataset.motion = animations ? "on" : "off";
+  }, [theme, density, animations]);
 
   useLayoutEffect(() => {
     if (loading) return;
     // A tab-local, confirmed theme can paint the authentication splash on reload.
     // Once authentication resolves, only the current scope determines the theme.
     try {
-      if (scope.startsWith("account:") && preferences.cachedTheme) {
+      if (
+        scope.startsWith("account:") &&
+        preferences.cachedTheme &&
+        !followSystem
+      ) {
         window.sessionStorage.setItem(PAINT_THEME_KEY, preferences.cachedTheme);
       } else {
         window.sessionStorage.removeItem(PAINT_THEME_KEY);
@@ -90,16 +117,21 @@ export function PreferencesProvider({ demo, children }) {
     } catch {
       // The OS theme remains available as the first-paint fallback.
     }
-  }, [loading, scope, preferences.cachedTheme]);
+  }, [loading, scope, preferences.cachedTheme, followSystem]);
 
   return (
     <PreferencesContext.Provider
       value={{
         ...preferences,
         theme,
-        updateSetting: (field, value) => store.update(field, value, token),
+        scope,
+        updateSetting,
+        updateInterface: store.updateInterface,
+        setAppearance(value) {
+          if (value === "system") store.updateInterface("followSystem", true);
+          else updateSetting("theme", value);
+        },
         retryPreferences: () => store.load(token),
-        dismissPreferenceNotice: store.dismissNotice,
       }}
     >
       {children}

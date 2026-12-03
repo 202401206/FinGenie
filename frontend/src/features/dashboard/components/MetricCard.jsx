@@ -1,5 +1,8 @@
+import {
+  useAmountDisplay,
+  HIDDEN_AMOUNT,
+} from "../../../hooks/useAmountDisplay.js";
 import React, { useState } from "react";
-import { formatCurrency } from "../../../utils/formatters.js";
 
 const METRIC_LABELS = {
   total_credit: {
@@ -38,6 +41,7 @@ export function MetricCard({
   onInspectEvidence,
   lead = false,
 }) {
+  const { privacy, currency: showCurrency } = useAmountDisplay();
   const [showEvidence, setShowEvidence] = useState(false);
 
   if (!metric) return null;
@@ -66,12 +70,14 @@ export function MetricCard({
   let displayValue;
   if (!isAvailable) {
     displayValue = "—";
+  } else if (privacy) {
+    displayValue = HIDDEN_AMOUNT;
   } else if (unit === "ratio") {
     displayValue = Number(value).toFixed(2);
   } else {
     // Preserve confirmed currency or null without defaulting to INR
     const effectiveCurrency = unit || currency || null;
-    displayValue = formatCurrency(value, effectiveCurrency);
+    displayValue = showCurrency(value, effectiveCurrency);
   }
 
   const isNegative = isAvailable && unit !== "ratio" && Number(value) < 0;
@@ -92,7 +98,7 @@ export function MetricCard({
           {displayValue}
         </div>
 
-        {!isAvailable && reason && (
+        {!privacy && !isAvailable && reason && (
           <p className="fg-kpi-unavailable-reason" role="note">
             {reason}
           </p>
@@ -155,7 +161,10 @@ export function MetricCard({
                 )}
                 {ref.field_paths && ref.field_paths.length > 0 && (
                   <div className="fg-evidence-fields">
-                    Fields: {ref.field_paths.join(", ")}
+                    Fields:{" "}
+                    {privacy
+                      ? "Hidden in Privacy mode"
+                      : ref.field_paths.join(", ")}
                   </div>
                 )}
               </li>

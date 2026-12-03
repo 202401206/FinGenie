@@ -8,6 +8,15 @@ import {
   createPreferencesStore,
   readCachedTheme,
 } from "../src/context/preferences.js";
+import { landingPage } from "../src/context/interfacePreferences.js";
+import { FinancialMetricsChart } from "../src/features/dashboard/components/FinancialMetricsChart.jsx";
+import { AssistantPage } from "../src/features/assistant/AssistantPage.jsx";
+import { DEMO_DOCUMENTS } from "../src/features/assistant/demoChat.js";
+import { FinancialSummary } from "../src/features/summary/AISummaryPage.jsx";
+import {
+  DEMO_ANALYSIS,
+  DEMO_SUMMARY,
+} from "../src/features/summary/summaryMock.js";
 import AppLayout from "../src/components/layout/AppLayout.jsx";
 import { AuthContext } from "../src/context/authContextDefinition.js";
 import { PreferencesContext } from "../src/hooks/usePreferences.js";
@@ -272,7 +281,9 @@ test("demo Settings renders both previews, enables appearance, and disables acco
   assert.match(markup, /class="theme-preview" data-theme="dark"/);
   assert.match(markup, /class="settings-save-button" disabled="">Save changes/);
   assert.match(markup, /class="delete-button" disabled="">Delete all data/);
-  assert.doesNotMatch(markup, /<select/);
+  assert.doesNotMatch(markup, /id="default-currency"/);
+  assert.match(markup, /Follow system appearance/);
+  assert.match(markup, /Privacy mode/);
 });
 
 test("the application shell exposes the current page and a mobile navigation control", () => {
@@ -301,7 +312,11 @@ test("the application shell exposes the current page and a mobile navigation con
       markup,
       new RegExp(`aria-label="${label}" title="${label}" aria-current="page"`),
     );
-    assert.equal(markup.match(/aria-current="page"/g).length, 1);
+    assert.equal(
+      markup.split("<dialog")[0].match(/aria-current="page"/g).length,
+      1,
+    );
+    assert.match(markup, /aria-label="Search commands"/);
     assert.doesNotMatch(markup, /aria-label="Chat History"/);
     assert.match(markup, /<main[^>]*class="fg-page-content"/);
   }
@@ -349,6 +364,163 @@ test("ledger exposes a keyboard-scrollable region and retains debit, credit and 
   );
   assert.match(drawer, /<dialog[^>]*aria-labelledby="fg-record-title"/);
   assert.match(drawer, /aria-label="Close transaction detail"/);
+});
+
+test("system appearance stays local and a failed explicit theme save keeps the override", async (t) => {
+  storage(t);
+  const request = t.mock.fn(async (_path, options) => {
+    if (options.method === "GET")
+      return { theme: "dark", default_currency: "USD" };
+    throw new Error("Offline");
+  });
+  const account = createPreferencesStore("account:a", request);
+  account.activate();
+  await account.load("token");
+  account.updateInterface("followSystem", true);
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(await account.update("theme", "light", "token"), "failed");
+  assert.equal(account.getSnapshot().interface.followSystem, true);
+  assert.equal(account.getSnapshot().settings.theme, "dark");
+  await account.update("theme", "dark", "token");
+  assert.equal(account.getSnapshot().interface.followSystem, false);
+  assert.equal(request.mock.callCount(), 2);
+});
+
+test("sidebar and privacy preferences are account scoped and only persist supported fields", (t) => {
+  const cache = storage(t);
+  const account = createPreferencesStore("account:a");
+  account.activate();
+  account.updateInterface("rememberSidebar", false);
+  account.updateInterface("sidebarCollapsed", true);
+  account.updateInterface("privacy", true);
+  account.updateInterface("density", "compact");
+  account.updateInterface("chat", "a private transcript");
+  const saved = JSON.parse(cache.get("fingenie:interface:account:a"));
+  assert.equal(saved.sidebarCollapsed, undefined);
+  assert.equal(saved.chat, undefined);
+  assert.equal(saved.privacy, true);
+  assert.equal(saved.density, "compact");
+  assert.equal(account.getSnapshot().interface.sidebarCollapsed, true);
+  assert.equal(
+    createPreferencesStore("account:a").getSnapshot().interface
+      .sidebarCollapsed,
+    null,
+  );
+  assert.equal(
+    createPreferencesStore("account:b").getSnapshot().interface.privacy,
+    false,
+  );
+  assert.equal(
+    createPreferencesStore("demo").getSnapshot().interface.privacy,
+    false,
+  );
+});
+
+test("the landing page safely resolves missing and incompatible documents", () => {
+  assert.equal(landingPage("summary", false), "home");
+  assert.equal(landingPage("settings", false), "settings");
+  assert.equal(landingPage("transactions", true, "balance_sheet"), "dashboard");
+  assert.equal(landingPage("assistant", true, "bank_statement"), "assistant");
+  assert.equal(landingPage("unrecognized", true), "home");
+});
+
+test("Privacy mode omits amounts, narration and chart geometry from rendered markup", () => {
+  const tx = {
+    id: "tx-1",
+    description: "Private transfer 1234.56",
+    source_file: "private.csv",
+    amount: 1234.56,
+    credit: 1234.56,
+    debit: null,
+    balance: 9876.54,
+    currency: "USD",
+    source_row: 3,
+    type: "credit",
+  };
+  const renderPrivate = (component, props) =>
+    renderToStaticMarkup(
+      createElement(
+        PreferencesContext.Provider,
+        { value: { interface: { privacy: true } } },
+        createElement(component, props),
+      ),
+    );
+  const ledger = renderPrivate(TransactionHistoryPage, {
+    transactions: [tx],
+    documentMetadata: { currency: "USD", filename: "private.csv" },
+  });
+  const drawer = renderPrivate(TransactionDetailDrawer, {
+    transaction: tx,
+    isOpen: true,
+  });
+  for (const markup of [ledger, drawer]) {
+    assert.match(markup, /••••/);
+    assert.doesNotMatch(
+      markup,
+      /(?:1,?234|9,?876|Private transfer|private\.csv)/,
+    );
+  }
+  const chart = renderPrivate(FinancialMetricsChart, {
+    metrics: [{ key: "total_credit", status: "available", value: 1234.56 }],
+    currency: "USD",
+  });
+  assert.match(chart, /Chart hidden/);
+  assert.doesNotMatch(chart, /aria-valuenow|fg-bar-fill|1,?234/);
+});
+
+test("Privacy mode suppresses generated report prose, chat titles and message text", () => {
+  const wrap = (element) =>
+    renderToStaticMarkup(
+      createElement(
+        PreferencesContext.Provider,
+        { value: { interface: { privacy: true } } },
+        element,
+      ),
+    );
+  const report = wrap(
+    createElement(FinancialSummary, {
+      isDemoMode: true,
+      summary: {
+        status: "success",
+        report: DEMO_SUMMARY,
+        analysis: { data: DEMO_ANALYSIS },
+      },
+    }),
+  );
+  assert.match(report, /The narrative is hidden in Privacy mode/);
+  assert.doesNotMatch(report, /Copy summary|fg-report-prose/);
+
+  const snapshot = {
+    chats: [
+      {
+        id: "play",
+        name: "Sensitive title 98765",
+        turns: [
+          {
+            id: "turn",
+            message: "Sensitive question 123456",
+            status: "pending",
+          },
+        ],
+      },
+    ],
+    activeId: "play",
+    pendingChatId: "play",
+  };
+  const chat = wrap(
+    createElement(AssistantPage, {
+      workspaceId: "workspace",
+      demo: true,
+      document: DEMO_DOCUMENTS.bank_statement,
+      documentType: "bank_statement",
+      conversation: { getSnapshot: () => snapshot, subscribe: () => () => {} },
+    }),
+  );
+  assert.match(chat, /Conversation hidden/);
+  assert.doesNotMatch(
+    chat,
+    /Sensitive title|Sensitive question|Open chat history/,
+  );
 });
 
 test("key text, focus and chart colors meet contrast targets in light and dark", () => {

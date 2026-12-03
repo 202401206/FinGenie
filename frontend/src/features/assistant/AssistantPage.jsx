@@ -1,3 +1,4 @@
+import { usePreferences } from "../../hooks/usePreferences.js";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -210,6 +211,7 @@ export function AssistantPage({
   onChooseDocument,
   onRetryDocument,
 }) {
+  const privacy = Boolean(usePreferences()?.interface?.privacy);
   const snapshot = useSyncExternalStore(
     conversation.subscribe,
     conversation.getSnapshot,
@@ -239,8 +241,9 @@ export function AssistantPage({
   });
   const activeDocument = blocked ? null : document;
   const available = !status && (demo || Boolean(token));
-  const historyOpen = available && showHistory;
-  const canAsk = available && pendingChatId === null && seconds === 0;
+  const historyOpen = available && showHistory && !privacy;
+  const canAsk =
+    !privacy && available && pendingChatId === null && seconds === 0;
   const latestAnswer = turns.findLast((turn) => turn.response);
   const followUps = suggestedFollowUps(documentType, turns);
   const validDraft =
@@ -263,7 +266,7 @@ export function AssistantPage({
     const composer = composerRef.current;
     composer.style.height = "0px";
     composer.style.height = `${Math.min(composer.scrollHeight, 144)}px`;
-  }, [draft]);
+  }, [draft, privacy]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -279,7 +282,7 @@ export function AssistantPage({
     const observer = new ResizeObserver(follow);
     observer.observe(viewport);
     return () => observer.disconnect();
-  }, [turns]);
+  }, [turns, privacy]);
 
   function handleScroll() {
     if (turns.length === 0) return;
@@ -382,18 +385,20 @@ export function AssistantPage({
 
   return (
     <section className="fg-chat" aria-labelledby="fg-chat-title">
-      <ConversationHistory
-        open={historyOpen}
-        closeRef={historyCloseRef}
-        chats={chats}
-        activeId={activeId}
-        pendingChatId={pendingChatId}
-        onClose={closeHistory}
-        onNew={newChat}
-        onSelect={selectChat}
-        onRename={conversation.renameChat}
-        onDelete={deleteChat}
-      />
+      {!privacy && (
+        <ConversationHistory
+          open={historyOpen}
+          closeRef={historyCloseRef}
+          chats={chats}
+          activeId={activeId}
+          pendingChatId={pendingChatId}
+          onClose={closeHistory}
+          onNew={newChat}
+          onSelect={selectChat}
+          onRename={conversation.renameChat}
+          onDelete={deleteChat}
+        />
+      )}
       <div className="fg-chat-main">
         <header className="fg-chat-header">
           <div className="fg-chat-header-inner">
@@ -403,11 +408,11 @@ export function AssistantPage({
               </span>
               <div className="fg-chat-heading">
                 <h1 id="fg-chat-title">AI Financial Assistant</h1>
-                {currentChat && (
+                {currentChat && !privacy && (
                   <p title={chatTitle(currentChat)}>{chatTitle(currentChat)}</p>
                 )}
               </div>
-              {available && (
+              {available && !privacy && (
                 <div className="fg-chat-header-actions">
                   <button
                     ref={historyToggleRef}
@@ -446,9 +451,15 @@ export function AssistantPage({
               <div className="fg-chat-context-file">
                 <AssistantIcon name="document" size={19} />
                 <div className="fg-chat-context-name">
-                  <strong title={activeDocument?.original_filename}>
-                    {activeDocument?.original_filename ??
-                      (loading ? "Loading document…" : "No active document")}
+                  <strong
+                    title={
+                      privacy ? undefined : activeDocument?.original_filename
+                    }
+                  >
+                    {privacy
+                      ? "Document hidden"
+                      : (activeDocument?.original_filename ??
+                        (loading ? "Loading document…" : "No active document"))}
                   </strong>
                   {activeDocument && (
                     <span>
@@ -520,7 +531,15 @@ export function AssistantPage({
           tabIndex={0}
           aria-label="Conversation"
         >
-          {turns.length === 0 || !available ? (
+          {privacy ? (
+            <div className="fg-chat-empty">
+              <h2>Conversation hidden</h2>
+              <p>
+                Turn off Privacy mode to read messages and continue the
+                conversation.
+              </p>
+            </div>
+          ) : turns.length === 0 || !available ? (
             <AssistantEmptyState
               status={status}
               documentType={documentType}
@@ -601,7 +620,7 @@ export function AssistantPage({
 
         <footer className="fg-chat-footer">
           <div className="fg-chat-footer-inner">
-            {!atLatest && turns.length > 0 && (
+            {!privacy && !atLatest && turns.length > 0 && (
               <button
                 type="button"
                 className="fg-chat-jump"
@@ -634,7 +653,7 @@ export function AssistantPage({
                 sendDraft();
               }}
             >
-              {editing && (
+              {editing && !privacy && (
                 <div className="fg-chat-editing">
                   <span>
                     <AssistantIcon name="edit" size={14} /> Editing a question
@@ -657,15 +676,19 @@ export function AssistantPage({
                   ref={composerRef}
                   rows={1}
                   placeholder={
-                    available
-                      ? "Ask about your document…"
-                      : "An active, processed document is required"
+                    privacy
+                      ? "Privacy mode is on"
+                      : available
+                        ? "Ask about your document…"
+                        : "An active, processed document is required"
                   }
                   aria-describedby="fg-chat-context-note fg-chat-length"
-                  aria-invalid={length > MESSAGE_LIMIT || undefined}
+                  aria-invalid={
+                    (!privacy && length > MESSAGE_LIMIT) || undefined
+                  }
                   enterKeyHint="send"
-                  value={available ? draft : ""}
-                  disabled={!available}
+                  value={available && !privacy ? draft : ""}
+                  disabled={!available || privacy}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleComposerKey}
                 />
@@ -689,7 +712,7 @@ export function AssistantPage({
                     length > MESSAGE_LIMIT ? "fg-chat-over-limit" : undefined
                   }
                 >
-                  {length.toLocaleString("en-IN")} / 2,000
+                  {(privacy ? 0 : length).toLocaleString("en-IN")} / 2,000
                 </span>
               </div>
             </form>

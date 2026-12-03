@@ -159,25 +159,264 @@ body:has(.fg-modal[open]) {
   height: 12px;
   border-radius: var(--radius-sm);
   background: var(--fg-divider);
-  animation: fg-skeleton-pulse 1.55s ease-in-out infinite alternate;
-}
-
-@keyframes fg-skeleton-pulse {
-  from {
-    opacity: 0.62;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  dialog::backdrop {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Interaction controls share the application palette and motion preference. */
+.fg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fg-icon-button,
+.fg-utility-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--fg-border);
+  border-radius: var(--radius-md);
+  background: var(--fg-surface);
+  color: var(--fg-text);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background var(--transition-fast),
+    scale var(--transition-fast);
+}
+
+.fg-icon-button {
+  min-width: 40px;
+  padding: 0;
+}
+
+:is(.fg-icon-button, .fg-utility-button):not(:disabled):hover {
+  background: var(--fg-hover);
+}
+
+:is(.fg-icon-button, .fg-utility-button):not(:disabled):active {
+  scale: 0.97;
+}
+
+.fg-icon-button:disabled {
+  color: var(--fg-disabled);
+}
+
+.fg-modal {
+  --modal-enter: 0 8px;
+  --modal-duration: 165ms;
+  opacity: 0;
+  translate: var(--modal-enter);
+  transition:
+    opacity var(--modal-duration) ease,
+    translate var(--modal-duration) ease,
+    display var(--modal-duration) allow-discrete,
+    overlay var(--modal-duration) allow-discrete;
+}
+
+.fg-modal[open] {
+  opacity: 1;
+  translate: 0 0;
+  animation: fg-modal-open var(--modal-duration) ease both;
+}
+
+@keyframes fg-modal-open {
+  from {
+    opacity: 0;
+    translate: var(--modal-enter);
+  }
+}
+
+.fg-modal::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--modal-duration) ease,
+    display var(--modal-duration) allow-discrete,
+    overlay var(--modal-duration) allow-discrete;
+}
+
+.fg-modal[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .fg-modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.fg-toast-stack {
+  position: fixed;
+  z-index: 90;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(23rem, calc(100% - 24px));
+  pointer-events: none;
+}
+
+body:has(.fg-app-layout--assistant) .fg-toast-stack {
+  bottom: max(124px, calc(env(safe-area-inset-bottom) + 100px));
+}
+
+.fg-toast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 7px 5px 13px;
+  border: 1px solid var(--fg-border);
+  border-inline-start: 3px solid var(--fg-positive);
+  border-radius: var(--radius-md);
+  background: var(--fg-elevated);
+  color: var(--fg-text);
+  box-shadow: var(--shadow-floating);
+  font-size: 13px;
+  font-weight: 600;
+  animation: fg-toast-in 150ms ease both;
+  pointer-events: auto;
+}
+
+.fg-toast--error {
+  border-inline-start-color: var(--fg-negative);
+}
+
+.fg-toast button {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 20px;
+}
+
+.fg-toast button:hover {
+  background: var(--fg-hover);
+}
+
+@keyframes fg-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+
+.fg-private-note {
+  color: var(--fg-muted);
+}
+
+.fg-skeleton {
+  position: relative;
+  overflow: hidden;
+}
+
+.fg-skeleton::after {
+  position: absolute;
+  inset: 0;
+  background: var(--fg-surface);
+  opacity: 0.36;
+  content: "";
+  animation: fg-skeleton-sweep 1.45s ease-in-out 2 both;
+}
+
+@keyframes fg-skeleton-sweep {
+  from {
+    translate: -105% 0;
+  }
+  to {
+    translate: 105% 0;
+  }
+}
+
+:root[data-density="compact"] {
+  --fg-row-pad: 7px;
+  --fg-nav-height: 38px;
+  --fg-page-pad: clamp(12px, 2vw, 28px);
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+:root[data-motion="off"] dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.fg-ledger-filters input:disabled {
+  background: var(--fg-disabled-bg);
+}
+
+:is(.fg-report, .fg-chat, .fg-kpi-card) summary {
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+:is(.fg-report, .fg-chat, .fg-kpi-card) summary:hover {
+  color: var(--fg-primary);
+}
+
+:is(.fg-report, .fg-chat) details[open] > :not(summary) {
+  animation: fg-disclosure-in 145ms ease-out both;
+}
+
+@keyframes fg-disclosure-in {
+  from {
+    opacity: 0.55;
+    translate: 0 -2px;
+  }
+}
+
+@supports selector(details::details-content) and
+  (interpolate-size: allow-keywords) {
+  :is(.fg-report, .fg-chat) details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    interpolate-size: allow-keywords;
+    transition:
+      block-size 150ms ease,
+      opacity 130ms ease,
+      content-visibility 150ms allow-discrete;
+  }
+
+  :is(.fg-report, .fg-chat) details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  :is(.fg-report, .fg-chat) details[open] > :not(summary) {
+    animation: none;
+  }
+
+  :root[data-motion="off"] details::details-content {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content {
+      transition: none !important;
+    }
   }
 }

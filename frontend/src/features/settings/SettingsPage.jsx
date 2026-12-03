@@ -5,6 +5,11 @@ import { apiRequest } from "../../services/api.js";
 import { supabase } from "../../services/supabase.js";
 import { useAuth } from "../../hooks/useAuth.js";
 import { usePreferences } from "../../hooks/usePreferences.js";
+import { useToast } from "../../hooks/useToast.js";
+import {
+  INTERFACE_DEFAULTS,
+  PAGES,
+} from "../../context/interfacePreferences.js";
 import { Modal } from "../../components/layout/Modal.jsx";
 
 function ThemePreview({ theme }) {
@@ -53,10 +58,11 @@ export default function SettingsPage({
     error: preferencesError,
     errorField,
     saving: savingSetting,
-    notice: preferenceNotice,
     updateSetting,
     retryPreferences,
-    dismissPreferenceNotice,
+    interface: local = INTERFACE_DEFAULTS,
+    updateInterface,
+    setAppearance,
   } = usePreferences();
 
   const [fullName, setFullName] = useState(
@@ -70,7 +76,10 @@ export default function SettingsPage({
   const [deleteError, setDeleteError] = useState("");
   const [pendingDeletionKey, setPendingDeletionKey] = useState("");
   const [resumeWithoutKey, setResumeWithoutKey] = useState(false);
-  const [notice, setNotice] = useState("");
+  const notify = useToast();
+  const appearance =
+    local.followSystem && savingSetting !== "theme" ? "system" : theme;
+  const privacy = local.privacy;
 
   const deletionStorageKey = userId
     ? `fingenie:delete-financial-data:${userId}`
@@ -86,7 +95,6 @@ export default function SettingsPage({
   useLayoutEffect(() => {
     setAccountSaving(false);
     setShowDeleteConfirmation(false);
-    setNotice("");
     setDeleting(false);
     setDeleteError("");
     if (!deletionStorageKey) {
@@ -120,14 +128,13 @@ export default function SettingsPage({
 
     if (newName === currentName) {
       setAccountError("");
-      setNotice("Your name is already up to date.");
+      notify("Your name is already up to date.");
       return;
     }
 
     const accountId = userId;
     setAccountSaving(true);
     setAccountError("");
-    setNotice("");
 
     try {
       const { data, error } = await supabase.auth.updateUser({
@@ -141,10 +148,11 @@ export default function SettingsPage({
       if (error) throw error;
 
       setFullName(data.user?.user_metadata?.full_name || newName);
-      setNotice("Your name was updated successfully.");
+      notify("Your name was updated.");
     } catch (error) {
       if (currentUserIdRef.current !== accountId) return;
       setAccountError(error.message || "Unable to update your name.");
+      notify("Could not save your profile.", "error");
     } finally {
       if (currentUserIdRef.current === accountId) setAccountSaving(false);
     }
@@ -187,7 +195,6 @@ export default function SettingsPage({
       setDeleting(true);
       onDeletionState?.(accountId, omitKey ? "resume" : "pending");
       setDeleteError("");
-      setNotice("");
 
       const headers = deletionKey ? { "Idempotency-Key": deletionKey } : {};
 
@@ -214,7 +221,7 @@ export default function SettingsPage({
       setPendingDeletionKey("");
       setResumeWithoutKey(false);
       setShowDeleteConfirmation(false);
-      setNotice("Your financial data was deleted successfully.");
+      notify("Your financial data was deleted.");
 
       // Notify other screens after confirmed deletion.
       window.dispatchEvent(
@@ -253,6 +260,7 @@ export default function SettingsPage({
       setDeleteError(
         error.message || "Unable to confirm data deletion. Please try again.",
       );
+      notify("Financial data deletion needs attention.", "error");
     } finally {
       if (currentUserIdRef.current === accountId) {
         setDeleting(false);
@@ -278,22 +286,6 @@ export default function SettingsPage({
       <header className="settings-page-header">
         <h1>Settings</h1>
       </header>
-      {(notice || preferenceNotice) && (
-        <div className="settings-notice" role="status">
-          <span>{notice || preferenceNotice}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setNotice("");
-              dismissPreferenceNotice();
-            }}
-            aria-label="Dismiss message"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
       <div className="settings-layout">
         <section className="settings-card settings-card--appearance">
           <div className="settings-card-heading">
@@ -312,15 +304,12 @@ export default function SettingsPage({
                 key={option}
                 type="button"
                 className="theme-option"
-                aria-pressed={theme === option}
+                aria-pressed={appearance === option}
                 disabled={
                   !["ready", "demo"].includes(preferencesStatus) ||
                   Boolean(savingSetting)
                 }
-                onClick={() => {
-                  setNotice("");
-                  updateSetting("theme", option);
-                }}
+                onClick={() => setAppearance?.(option)}
               >
                 <ThemePreview theme={option} />
                 <span className="theme-option-label">
@@ -329,6 +318,40 @@ export default function SettingsPage({
                 </span>
               </button>
             ))}
+          </div>
+
+          <div className="settings-option-list">
+            <label className="settings-option">
+              <span>
+                <strong>Follow system appearance</strong>
+                <small>
+                  Use your device’s light or dark setting in this browser.
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                checked={local.followSystem}
+                onChange={(event) =>
+                  updateInterface("followSystem", event.target.checked)
+                }
+              />
+            </label>
+            <label className="settings-option">
+              <span>
+                <strong>Interface animations</strong>
+                <small>
+                  Animate navigation and feedback when your device allows
+                  motion.
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                checked={local.animations}
+                onChange={(event) =>
+                  updateInterface("animations", event.target.checked)
+                }
+              />
+            </label>
           </div>
 
           {savingSetting === "theme" && (
@@ -356,7 +379,7 @@ export default function SettingsPage({
               <span aria-hidden="true">◎</span>
             </div>
             <div>
-              <h2>Account information</h2>
+              <h2>Account</h2>
               <p>Manage the name on your account.</p>
             </div>
           </div>
@@ -388,7 +411,7 @@ export default function SettingsPage({
 
           {accountError && (
             <p className="settings-action-error" role="alert">
-              {accountError}
+              {privacy ? "Check the name or try saving again." : accountError}
             </p>
           )}
 
@@ -407,6 +430,50 @@ export default function SettingsPage({
             Your name can be updated at any time. Your email address is linked
             to your account and cannot be changed from Settings.
           </p>
+        </section>
+
+        <section className="settings-card settings-card--workspace">
+          <div className="settings-card-heading">
+            <div>
+              <h2>Workspace</h2>
+              <p>Set how FinGenie opens in this browser.</p>
+            </div>
+          </div>
+          <label className="settings-field">
+            <span>Default landing page</span>
+            <select
+              value={local.landingPage}
+              onChange={(event) =>
+                updateInterface("landingPage", event.target.value)
+              }
+            >
+              {PAGES.map(({ id, title }) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="settings-helper">
+            If the page needs a document, FinGenie opens Documents first.
+          </p>
+          <div className="settings-option-list">
+            <label className="settings-option">
+              <span>
+                <strong>Remember sidebar state</strong>
+                <small>
+                  Keep the desktop sidebar expanded or collapsed between visits.
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                checked={local.rememberSidebar}
+                onChange={(event) =>
+                  updateInterface("rememberSidebar", event.target.checked)
+                }
+              />
+            </label>
+          </div>
         </section>
 
         <section className="settings-card settings-card--currency">
@@ -459,7 +526,6 @@ export default function SettingsPage({
                     value={settings.currency}
                     disabled={Boolean(savingSetting)}
                     onChange={(event) => {
-                      setNotice("");
                       updateSetting("currency", event.target.value);
                     }}
                   >
@@ -489,6 +555,76 @@ export default function SettingsPage({
 
           <p className="settings-helper">
             Uploaded statements keep their original currencies.
+          </p>
+
+          <div className="settings-option-list">
+            <label className="settings-field">
+              <span>Interface density</span>
+              <select
+                value={local.density}
+                onChange={(event) =>
+                  updateInterface("density", event.target.value)
+                }
+              >
+                <option value="comfortable">Comfortable</option>
+                <option value="compact">Compact</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section className="settings-card">
+          <div className="settings-card-heading">
+            <div>
+              <h2>Privacy</h2>
+            </div>
+          </div>
+          <label className="settings-option">
+            <span>
+              <strong>Privacy mode</strong>
+              <small>
+                Hide financial amounts, charts, and financial text such as
+                reports and Assistant conversations while sharing your screen.
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              checked={privacy}
+              onChange={(event) =>
+                updateInterface("privacy", event.target.checked)
+              }
+            />
+          </label>
+        </section>
+
+        <section className="settings-card">
+          <div className="settings-card-heading">
+            <div>
+              <h2>Keyboard shortcuts</h2>
+            </div>
+          </div>
+          <dl className="settings-shortcuts">
+            <div>
+              <dt>Search pages and actions</dt>
+              <dd>
+                <kbd>⌘ or Ctrl</kbd> <kbd>K</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>Collapse or expand the sidebar</dt>
+              <dd>
+                <kbd>Alt / Option</kbd> <kbd>Shift</kbd> <kbd>B</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>Close a dialog or drawer</dt>
+              <dd>
+                <kbd>Esc</kbd>
+              </dd>
+            </div>
+          </dl>
+          <p className="settings-helper">
+            The sidebar shortcut is disabled while editing text.
           </p>
         </section>
 
@@ -532,7 +668,9 @@ export default function SettingsPage({
 
           {deleteError && (
             <p className="settings-action-error" role="alert">
-              {deleteError}
+              {privacy
+                ? "Review the deletion status below and resume any pending operation."
+                : deleteError}
             </p>
           )}
 
@@ -559,40 +697,39 @@ export default function SettingsPage({
             </div>
           )}
 
-          {showDeleteConfirmation && (
-            <Modal
-              className="settings-delete-dialog"
-              role="alertdialog"
-              labelledBy="delete-title"
-              onDismiss={() => setShowDeleteConfirmation(false)}
-            >
-              <h3 id="delete-title">Are you sure?</h3>
-              <p>
-                This action permanently deletes your financial data and cannot
-                be undone. Your login account, name, email and saved preferences
-                will remain unchanged.
-              </p>
-              <div className="confirmation-actions">
-                <button
-                  type="button"
-                  className="cancel-button"
-                  autoFocus
-                  onClick={() => setShowDeleteConfirmation(false)}
-                  disabled={deleting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="delete-button"
-                  onClick={handleDeleteAllData}
-                  disabled={deleting}
-                >
-                  {deleting ? "Deleting..." : "Confirm deletion"}
-                </button>
-              </div>
-            </Modal>
-          )}
+          <Modal
+            open={showDeleteConfirmation}
+            className="settings-delete-dialog"
+            role="alertdialog"
+            labelledBy="delete-title"
+            onDismiss={() => setShowDeleteConfirmation(false)}
+          >
+            <h3 id="delete-title">Are you sure?</h3>
+            <p>
+              This action permanently deletes your financial data and cannot be
+              undone. Your login account, name, email and saved preferences will
+              remain unchanged.
+            </p>
+            <div className="confirmation-actions">
+              <button
+                type="button"
+                className="cancel-button"
+                autoFocus
+                onClick={() => setShowDeleteConfirmation(false)}
+                disabled={deleting}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="delete-button"
+                onClick={handleDeleteAllData}
+                disabled={deleting}
+              >
+                {deleting ? "Deleting..." : "Confirm deletion"}
+              </button>
+            </div>
+          </Modal>
         </section>
       </div>
     </div>

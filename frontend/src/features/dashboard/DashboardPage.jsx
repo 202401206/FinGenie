@@ -1,3 +1,4 @@
+import { usePreferences } from "../../hooks/usePreferences.js";
 import React, { useState, useEffect } from "react";
 import ReliabilityBanner from "./components/ReliabilityBanner.jsx";
 import EvidenceFocusBanner from "./components/EvidenceFocusBanner.jsx";
@@ -23,6 +24,8 @@ export function DashboardPage({
   isDemoMode = false,
   workspaceId = null,
   analysis = null,
+  analysisRequest = null,
+  chartMotion,
   documentMetadata = null,
   transactions = [],
   total = 0,
@@ -45,11 +48,16 @@ export function DashboardPage({
   onInspectEvidence = null,
   children = null,
 }) {
+  const privacy = Boolean(usePreferences()?.interface?.privacy);
   // Use custom hook if analysis is not explicitly injected as a prop
   const hookResult = useDashboardAnalysis(workspaceId, {
     userId,
     financialEpoch,
-    skip: isDemoMode || Boolean(analysis) || !workspaceId || deletionPending,
+    skip:
+      isDemoMode ||
+      Boolean(analysis || analysisRequest) ||
+      !workspaceId ||
+      deletionPending,
   });
 
   // Evidence query handling: read ?documentId=...&sourceRow=...
@@ -94,9 +102,15 @@ export function DashboardPage({
   }, [highlightSourceRow, highlightDocumentId, workspaceId]);
 
   const activeLoading =
-    loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
-  const activeError = error || (!analysis && hookResult.error);
-  const handleRetryAction = error && onRetry ? onRetry : hookResult.reload;
+    loading ||
+    (Boolean(workspaceId) &&
+      !analysis &&
+      (analysisRequest?.loading ?? hookResult.loading));
+  const activeError =
+    error ||
+    (!analysis && (analysisRequest?.error?.message ?? hookResult.error));
+  const handleRetryAction =
+    error && onRetry ? onRetry : (analysisRequest?.retry ?? hookResult.reload);
 
   if (deletionPending) {
     return (
@@ -120,7 +134,11 @@ export function DashboardPage({
     return (
       <div className="fg-dashboard-page">
         <DashboardErrorState
-          error={activeError}
+          error={
+            privacy
+              ? "Could not load the selected financial analysis."
+              : activeError
+          }
           onRetry={handleRetryAction}
           onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
@@ -129,7 +147,8 @@ export function DashboardPage({
   }
 
   // Determine active analysis: injected analysis or fetched analysis (NO automatic fixture fallback)
-  const activeAnalysis = analysis || hookResult.analysis;
+  const activeAnalysis =
+    analysis || analysisRequest?.data?.analysis || hookResult.analysis;
 
   // 4. Empty State: No workspace selected, or no analysis and no document metadata
   if ((!isDemoMode && !workspaceId) || (!activeAnalysis && !documentMetadata)) {
@@ -154,7 +173,7 @@ export function DashboardPage({
   const reliability =
     activeAnalysis?.reliability ||
     (activeAnalysis ? "unreliable" : "insufficient_data");
-  const warnings = activeAnalysis?.warnings || [];
+  const warnings = privacy ? [] : activeAnalysis?.warnings || [];
   const metrics = activeAnalysis?.metrics || [];
 
   const isBalanceSheet = docType === "balance_sheet";
@@ -185,7 +204,7 @@ export function DashboardPage({
             )}
             {filename && (
               <span>
-                Source: <strong>{filename}</strong>
+                Source: <strong>{privacy ? "Hidden" : filename}</strong>
               </span>
             )}
             <span>
@@ -236,6 +255,7 @@ export function DashboardPage({
       {isBalanceSheet ? (
         <BalanceSheetDashboardView
           metrics={metrics}
+          chartMotion={chartMotion}
           currency={currency}
           onInspectEvidence={onInspectEvidence}
         >
@@ -244,6 +264,7 @@ export function DashboardPage({
       ) : (
         <BankDashboardView
           metrics={metrics}
+          chartMotion={chartMotion}
           transactions={transactions}
           total={total}
           offset={offset}

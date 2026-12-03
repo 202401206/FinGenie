@@ -1,10 +1,11 @@
 import { apiRequest } from "../../services/api.js";
 import { isValidAnalysisPayload } from "../dashboard/dashboardService.js";
 
-export async function getReportAnalysis(workspaceId, documentId, signal) {
+export async function getReportAnalysis(workspaceId, documentId, signal, token = null) {
   const data = await apiRequest(
     `/workspaces/${encodeURIComponent(workspaceId)}/dashboard`,
     { signal },
+    token,
   );
   if (
     data?.workspace_id !== workspaceId ||

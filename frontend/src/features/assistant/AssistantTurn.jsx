@@ -1,3 +1,4 @@
+import { useToast } from "../../hooks/useToast.js";
 import React, { useState } from "react";
 import { AssistantIcon } from "./AssistantIcon.jsx";
 import { CALCULATIONS } from "./catalog.js";
@@ -111,6 +112,7 @@ function CalculationMethods({ calculationIds }) {
 
 function Answer({ response, document, onRegenerate, regenerateDisabled }) {
   const [copyResult, setCopyResult] = useState(null);
+  const notify = useToast();
   const copyStatus =
     copyResult?.response === response ? copyResult.message : "";
 
@@ -120,11 +122,13 @@ function Answer({ response, document, onRegenerate, regenerateDisabled }) {
         [response.text, response.disclaimer].filter(Boolean).join("\n\n"),
       );
       setCopyResult({ response, message: "Copied" });
+      notify("Response copied.");
     } catch {
       setCopyResult({
         response,
         message: "Copy unavailable. Select the response text to copy it.",
       });
+      notify("Could not copy the response.", "error");
     }
   }
 

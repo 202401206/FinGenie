@@ -1,5 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import { PreferencesProvider } from "./context/PreferencesProvider.jsx";
+import { ToastProvider } from "./components/layout/ToastProvider.jsx";
+import { usePreferences } from "./hooks/usePreferences.js";
+import { landingPage } from "./context/interfacePreferences.js";
+import { useWorkspaceList } from "./features/upload/useWorkspaceList.js";
 import { useAuth } from "./hooks/useAuth.js";
 import { LoginPage } from "./features/auth/LoginPage.jsx";
 import { SignUpPage } from "./features/auth/SignUpPage.jsx";
@@ -58,14 +62,21 @@ export function App() {
   const isDemoMode = demoRequested && !session && !user;
 
   return (
-    <PreferencesProvider demo={isDemoMode}>
-      <AppContent isDemoMode={isDemoMode} setDemoRequested={setDemoRequested} />
-    </PreferencesProvider>
+    <ToastProvider scope={user?.id ?? (isDemoMode ? "demo" : "signed-out")}>
+      <PreferencesProvider demo={isDemoMode}>
+        <AppContent isDemoMode={isDemoMode} setDemoRequested={setDemoRequested} />
+      </PreferencesProvider>
+    </ToastProvider>
   );
 }
 
 function AppContent({ isDemoMode, setDemoRequested }) {
   const { session, user, loading, signOut } = useAuth();
+  const { interface: interfaceSettings, scope } = usePreferences();
+  const landingScope = useRef(null);
+  const pendingLanding = useRef(null);
+  const chartAppearances = useRef(new Set());
+  const [workspacePickerScope, setWorkspacePickerScope] = useState(null);
   const [authView, setAuthView] = useState("login");
   const [activePage, setActivePage] = useState("home");
   const [demoDocumentType, setDemoDocumentType] = useState("bank_statement");
@@ -76,7 +87,7 @@ function AppContent({ isDemoMode, setDemoRequested }) {
   const [ledgerCtxId, setLedgerCtxId] = useState(null); // workspace context the drawer belongs to
 
   // Single atomic ledger state — never partially updated across workspaces
-  const [ledger, setLedger] = useState(EMPTY_LEDGER);
+  const [storedLedger, setLedger] = useState(EMPTY_LEDGER);
   const [selectedDocument, setSelectedDocument] = useState(EMPTY_DOCUMENT);
   const [deletionByUser, setDeletionByUser] = useState({});
 
@@ -89,6 +100,10 @@ function AppContent({ isDemoMode, setDemoRequested }) {
   // When the authenticated user ID changes (login, logout, account switch),
   // invalidate all in-flight requests and clear all workspace/ledger state.
   const currentUserId = user?.id ?? null;
+  const ledger = storedLedger.accountId === currentUserId ? storedLedger : EMPTY_LEDGER;
+  const accessToken = session?.user?.id === currentUserId ? session?.access_token : null;
+  const tokenRef = useRef(accessToken);
+  useLayoutEffect(() => { tokenRef.current = accessToken; }, [accessToken]);
   const assistantDemo = isDemoMode && !session;
   const assistantLedger =
     currentUserId &&
@@ -110,6 +125,7 @@ function AppContent({ isDemoMode, setDemoRequested }) {
 
   const clearWorkspace = useCallback(() => {
     requestGenRef.current += 1;
+    chartAppearances.current.clear();
     setLedger(EMPTY_LEDGER);
     setSelectedDocument(EMPTY_DOCUMENT);
     setSelectedTx(null);
@@ -117,16 +133,25 @@ function AppContent({ isDemoMode, setDemoRequested }) {
     setDemoDocumentType("bank_statement");
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     clearWorkspace();
     setDemoRequested(false);
   }, [currentUserId, clearWorkspace, setDemoRequested]);
+
+  useLayoutEffect(() => {
+    if (loading || landingScope.current === scope) return;
+    landingScope.current = scope;
+    const requested = interfaceSettings.landingPage;
+    const page = landingPage(requested, isDemoMode, "bank_statement");
+    pendingLanding.current = requested !== page ? requested : null;
+    setActivePage(page);
+  }, [loading, scope, isDemoMode, interfaceSettings.landingPage]);
 
   const handleDeletionState = useCallback((userId, state) => {
     setDeletionByUser(previous => ({ ...previous, [userId]: state }));
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!currentUserId) return;
     const storageKey = `fingenie:delete-financial-data:${currentUserId}`;
     try {
@@ -155,13 +180,19 @@ function AppContent({ isDemoMode, setDemoRequested }) {
   }, [currentUserId, clearWorkspace, handleDeletionState]);
 
   const deletionState = currentUserId ? deletionByUser[currentUserId] : null;
+  const workspaceList = useWorkspaceList({
+    accountId: accessToken && !deletionState ? currentUserId : null,
+    token: accessToken,
+    enabled: activePage === "home" || activePage === "upload" || workspacePickerScope === scope,
+  });
   const docContext =
     selectedDocument.userId === currentUserId ? selectedDocument : EMPTY_DOCUMENT;
   const summary = useFinancialSummary({
     userId: currentUserId,
     workspaceId: docContext.workspaceId,
     documentId: docContext.metadata?.id,
-    ready: !isDemoMode && !deletionState && docContext.metadata?.status === "parsed",
+    ready: Boolean(accessToken) && !isDemoMode && !deletionState && docContext.metadata?.status === "parsed",
+    token: accessToken,
     visible: activePage === "summary" || activePage === "dashboard",
   });
   const demoSummary = useDemoSummary(isDemoMode);
@@ -191,7 +222,8 @@ function AppContent({ isDemoMode, setDemoRequested }) {
   // ── Core ledger loader ───────────────────────────────────────────────────────
   const loadWorkspaceLedger = useCallback(
     async (workspaceId, offset = 0, selecting = false) => {
-      if (!workspaceId) return;
+      if (!workspaceId || !currentUserId || !tokenRef.current) return;
+      const token = tokenRef.current;
 
       // Stamp this request so stale responses can be discarded
       const gen = ++requestGenRef.current;
@@ -228,7 +260,7 @@ function AppContent({ isDemoMode, setDemoRequested }) {
       let documentMetadata = null;
       try {
         // ── Step 1: workspace detail + document metadata ──────────────────────
-        const details = await getWorkspaceDetail(workspaceId);
+        const details = await getWorkspaceDetail(workspaceId, token);
 
         // Drop if a newer request has started (account change or different workspace)
         if (requestGenRef.current !== gen) return;
@@ -327,6 +359,7 @@ function AppContent({ isDemoMode, setDemoRequested }) {
           workspaceId,
           transactionsLimit,
           offset,
+          token,
         );
 
         if (requestGenRef.current !== gen) return;
@@ -400,13 +433,21 @@ function AppContent({ isDemoMode, setDemoRequested }) {
 
   // ── Workspace selection ─────────────────────────────────────────────────────
   const handleSelectWorkspace = useCallback(
-    (workspaceId, workspace) => {
-      setActivePage(
-        workspace?.document_type === "balance_sheet" ? "dashboard" : "transactions",
-      );
-      loadWorkspaceLedger(workspaceId, 0, true);
+    (workspaceId, workspace, keepPage = false) => {
+      if (!workspaceId || !accessToken || deletionState) return;
+      const documentType = workspace?.document_type;
+      const fallback = documentType === "balance_sheet" ? "dashboard" : "transactions";
+      const requested = pendingLanding.current ?? (keepPage ? activePage : fallback);
+      pendingLanding.current = null;
+      const destination = requested === "home" || requested === "upload"
+        ? fallback
+        : landingPage(requested, true, documentType);
+      setActivePage(destination);
+      if (workspaceId !== ledger.workspaceId || ledger.error) {
+        loadWorkspaceLedger(workspaceId, 0, true);
+      }
     },
-    [loadWorkspaceLedger],
+    [accessToken, activePage, deletionState, ledger.workspaceId, ledger.error, loadWorkspaceLedger],
   );
 
   // ── Page navigation — clears the drawer when leaving Transactions ───────────
@@ -511,7 +552,7 @@ function AppContent({ isDemoMode, setDemoRequested }) {
     switch (activePage) {
       case "home":
       case "upload":
-        return <UploadPage onSelectWorkspace={handleSelectWorkspace} />;
+        return <UploadPage onSelectWorkspace={handleSelectWorkspace} workspaceList={workspaceList} deletionPending={Boolean(deletionState)} />;
 
       case "transactions":
         if (deletionState) {
@@ -611,6 +652,8 @@ function AppContent({ isDemoMode, setDemoRequested }) {
             isDemoMode={isDemoMode}
             workspaceId={isDemoMode ? null : docContext.workspaceId}
             analysis={isDemoMode ? demoDashboardAnalysis : null}
+            analysisRequest={isDemoMode ? null : { ...summary.analysis, retry: summary.retryAnalysis }}
+            chartMotion={{ seen: chartAppearances.current, key: isDemoMode ? "demo" : docContext.workspaceId }}
             documentMetadata={
               isDemoMode ? demoDocMeta : docContext.metadata
             }
@@ -668,7 +711,7 @@ function AppContent({ isDemoMode, setDemoRequested }) {
         );
 
       default:
-        return <UploadPage onSelectWorkspace={handleSelectWorkspace} />;
+        return <UploadPage onSelectWorkspace={handleSelectWorkspace} workspaceList={workspaceList} deletionPending={Boolean(deletionState)} />;
     }
   }
 
@@ -692,6 +735,11 @@ function AppContent({ isDemoMode, setDemoRequested }) {
         onNavigate={handleNavigate}
         user={user || (isDemoMode ? { email: "Demo Mode (Preview)" } : null)}
         onLogout={handleLogout}
+        workspaceList={workspaceList}
+        selectedWorkspaceId={docContext.workspaceId}
+        workspaceLabel={ledger.workspace?.name || docContext.metadata?.original_filename}
+        onPrepareWorkspaces={() => setWorkspacePickerScope(scope)}
+        onSelectWorkspace={accessToken && !deletionState ? (id, workspace) => handleSelectWorkspace(id, workspace, true) : undefined}
       >
         {renderPageContent()}
       </AppLayout>

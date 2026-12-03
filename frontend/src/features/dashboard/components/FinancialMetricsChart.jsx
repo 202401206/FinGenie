@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { usePreferences } from "../../../hooks/usePreferences.js";
 import {
   formatCurrency,
   formatCurrencyLabel,
@@ -34,8 +35,69 @@ export function FinancialMetricsChart({
   metrics = [],
   documentType = "bank_statement",
   currency = null,
+  chartMotion,
 }) {
+  const settings = usePreferences()?.interface;
+  const panelRef = useRef(null);
+  const played = useRef(false);
+  const seen = chartMotion?.seen;
+  const key = chartMotion?.key ? `${chartMotion.key}:${documentType}` : null;
+  const chartKeys =
+    documentType === "balance_sheet"
+      ? ["working_capital", "current_ratio", "balance_difference"]
+      : ["total_credit", "total_debit", "net_cash_flow"];
+  const hasData = metrics?.some(
+    (metric) =>
+      chartKeys.includes(metric.key) &&
+      metric.status === "available" &&
+      metric.value != null,
+  );
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (
+      !panel ||
+      settings?.privacy ||
+      !hasData ||
+      (key ? seen?.has(key) : played.current)
+    )
+      return;
+    function reveal() {
+      if (key) seen?.add(key);
+      else played.current = true;
+      if (
+        settings?.animations !== false &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        panel.classList.add("fg-chart-appear");
+      }
+    }
+    if (typeof IntersectionObserver !== "function") {
+      reveal();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        reveal();
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [hasData, key, seen, settings?.privacy, settings?.animations]);
+
   if (!metrics || metrics.length === 0) return null;
+  if (settings?.privacy)
+    return (
+      <section className="fg-metrics-chart-panel" aria-label="Financial chart">
+        <h3 className="fg-chart-title">Chart hidden</h3>
+        <p className="fg-private-note">
+          Privacy mode hides financial figures and chart values.
+        </p>
+      </section>
+    );
 
   const displayCurrency = formatCurrencyLabel(currency);
 
@@ -67,6 +129,7 @@ export function FinancialMetricsChart({
     return (
       <section
         className="fg-metrics-chart-panel"
+        ref={panelRef}
         aria-label="Balance Sheet Liquidity Analysis"
       >
         <div className="fg-chart-header">
@@ -221,6 +284,7 @@ export function FinancialMetricsChart({
   return (
     <section
       className="fg-metrics-chart-panel"
+      ref={panelRef}
       aria-label="Statement Cash Flow Distribution Chart"
     >
       <div className="fg-chart-header">

@@ -854,7 +854,6 @@
 .fg-bar-fill {
   height: 100%;
   border-radius: 6px;
-  transition: width var(--transition-normal);
 }
 
 .fg-bar-fill.credit,
@@ -1128,4 +1127,19 @@
   .fg-dashboard-overview .fg-chart-grid-balance {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Reveal the plotted marks at their verified dimensions. */
+.fg-chart-appear .fg-bar-fill {
+  animation: fg-chart-reveal 220ms ease-out both;
+}
+
+@keyframes fg-chart-reveal {
+  from {
+    opacity: 0.4;
+  }
+}
+
+:root[data-density="compact"] .fg-transactions-table :is(td, th) {
+  padding-block: var(--fg-row-pad);
 }

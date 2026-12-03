@@ -8,6 +8,7 @@ import TransactionExplorer from "./TransactionExplorer.jsx";
  */
 export function BankDashboardView({
   metrics = [],
+  chartMotion,
   transactions = [],
   total = 0,
   offset = 0,
@@ -27,6 +28,7 @@ export function BankDashboardView({
       <DashboardOverview
         documentType="bank_statement"
         metrics={metrics}
+        chartMotion={chartMotion}
         currency={currency}
         onInspectEvidence={onInspectEvidence}
       />

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
-import { uploadBankStatement, getWorkspaces } from "./uploadService.js";
+import { uploadBankStatement } from "./uploadService.js";
+import { usePreferences } from "../../hooks/usePreferences.js";
+import { useToast } from "../../hooks/useToast.js";
 import { isRecoveryPending } from "../../services/api.js";
 import { Modal } from "../../components/layout/Modal.jsx";
 import "./UploadPage.css";
@@ -62,9 +64,21 @@ function formatWorkspaceDate(dateValue) {
   });
 }
 
-export default function UploadPage({ onSelectWorkspace }) {
+export default function UploadPage({
+  onSelectWorkspace,
+  workspaceList,
+  deletionPending,
+}) {
   const { session, user, loading: authLoading } = useAuth();
   const fileInputRef = useRef(null);
+  const notify = useToast();
+  const privacy = usePreferences()?.interface?.privacy;
+  const {
+    items: workspaces = [],
+    status: workspaceStatus = "signed-out",
+    error: workspaceError,
+    refresh: handleRefreshWorkspaces,
+  } = workspaceList ?? {};
 
   // Track the authenticated user ID so we can detect account switches.
   // A routine access-token refresh for the SAME user does not change this value.
@@ -83,13 +97,11 @@ export default function UploadPage({ onSelectWorkspace }) {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
 
-  // Recent Documents state.
-  const [workspaces, setWorkspaces] = useState([]);
-  const [workspaceStatus, setWorkspaceStatus] = useState("loading");
-  const [workspaceError, setWorkspaceError] = useState("");
-  const [workspaceRefreshKey, setWorkspaceRefreshKey] = useState(0);
-
-  const hasSession = Boolean(session?.access_token);
+  const hasSession = Boolean(
+    currentUserId &&
+    session?.user?.id === currentUserId &&
+    session.access_token,
+  );
 
   /**
    * When the authenticated user ID changes (login, logout, account switch),
@@ -98,7 +110,7 @@ export default function UploadPage({ onSelectWorkspace }) {
    * A same-user token refresh keeps currentUserId unchanged, so this effect
    * does NOT fire and the form state is preserved.
    */
-  useEffect(() => {
+  useLayoutEffect(() => {
     // Invalidate any in-flight upload for the previous account
     uploadGenRef.current += 1;
 
@@ -111,64 +123,10 @@ export default function UploadPage({ onSelectWorkspace }) {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-  }, [currentUserId]);
-
-  /**
-   * Fetch recent workspaces whenever:
-   * - Authentication finishes loading.
-   * - The logged-in user/session changes.
-   * - A new upload succeeds and requests a refresh.
-   */
-  useEffect(() => {
-    let isActive = true;
-
-    async function loadWorkspaces() {
-      if (authLoading) {
-        setWorkspaceStatus("loading");
-        return;
-      }
-
-      if (!hasSession) {
-        setWorkspaces([]);
-        setWorkspaceError("");
-        setWorkspaceStatus("signed-out");
-        return;
-      }
-
-      setWorkspaceStatus("loading");
-      setWorkspaceError("");
-
-      try {
-        const response = await getWorkspaces({
-          limit: 50,
-          offset: 0,
-        });
-
-        if (!isActive) return;
-
-        const items = Array.isArray(response?.items) ? response.items : [];
-
-        setWorkspaces(items);
-        setWorkspaceStatus(items.length > 0 ? "loaded" : "empty");
-      } catch (loadError) {
-        if (!isActive) return;
-
-        setWorkspaceError(
-          loadError instanceof Error
-            ? loadError.message
-            : "Unable to load your recent documents.",
-        );
-
-        setWorkspaceStatus(loadError.status === 401 ? "signed-out" : "error");
-      }
-    }
-
-    loadWorkspaces();
-
     return () => {
-      isActive = false;
+      uploadGenRef.current += 1;
     };
-  }, [authLoading, session?.access_token, hasSession, workspaceRefreshKey]);
+  }, [currentUserId]);
 
   function resetMessages() {
     setError("");
@@ -232,7 +190,7 @@ export default function UploadPage({ onSelectWorkspace }) {
    * response from a previous account or stale request is silently discarded.
    */
   async function handleImportStatement() {
-    if (status === "uploading") {
+    if (status === "uploading" || deletionPending) {
       return;
     }
 
@@ -259,6 +217,7 @@ export default function UploadPage({ onSelectWorkspace }) {
       const response = await uploadBankStatement({
         userType,
         file,
+        token: session.access_token,
       });
 
       // Discard if account changed or component unmounted while upload was in flight
@@ -267,9 +226,10 @@ export default function UploadPage({ onSelectWorkspace }) {
       // The backend has successfully created the workspace.
       setResult(response);
       setStatus("success");
+      notify("Statement uploaded.");
 
       // Refresh Recent Documents after successful upload.
-      setWorkspaceRefreshKey((current) => current + 1);
+      handleRefreshWorkspaces?.({ supersede: true });
     } catch (uploadError) {
       // Discard late error responses from a previous account/request
       if (uploadGenRef.current !== uploadGen) return;
@@ -283,16 +243,18 @@ export default function UploadPage({ onSelectWorkspace }) {
           `Upload outcome could not be confirmed immediately (${uploadError.code}). The backend may still be processing or recovering this upload. Please refresh Recent Documents below to inspect your workspace details before attempting another upload. If the outcome remains unclear, contact the backend lead.`,
         );
         // Refresh workspaces to check whether the backend saved the file.
-        setWorkspaceRefreshKey((current) => current + 1);
+        handleRefreshWorkspaces?.({ supersede: true });
         setStatus("uncertain");
+        notify("Upload status is uncertain. Check Recent documents.", "error");
       } else if (isNetworkError) {
         setError(
           "The connection was interrupted. Your upload may have reached the backend. Check Recent Documents before attempting another upload.",
         );
 
         // Refresh workspaces to check whether the backend saved the file.
-        setWorkspaceRefreshKey((current) => current + 1);
+        handleRefreshWorkspaces?.({ supersede: true });
         setStatus("uncertain");
+        notify("Upload status is uncertain. Check Recent documents.", "error");
       } else {
         setError(
           uploadError instanceof Error
@@ -301,6 +263,7 @@ export default function UploadPage({ onSelectWorkspace }) {
         );
 
         setStatus("error");
+        notify("Could not upload the statement.", "error");
       }
     }
   }
@@ -312,10 +275,6 @@ export default function UploadPage({ onSelectWorkspace }) {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-  }
-
-  function handleRefreshWorkspaces() {
-    setWorkspaceRefreshKey((current) => current + 1);
   }
 
   return (
@@ -434,7 +393,11 @@ export default function UploadPage({ onSelectWorkspace }) {
             {error && status === "error" && (
               <div className="fg-message fg-message-error" role="alert">
                 <strong>Upload issue</strong>
-                <span>{error}</span>
+                <span>
+                  {privacy
+                    ? "Review the selected file and try again when ready."
+                    : error}
+                </span>
               </div>
             )}
 
@@ -460,7 +423,7 @@ export default function UploadPage({ onSelectWorkspace }) {
                 <strong>Statement uploaded</strong>
 
                 <span>
-                  {result.workspace?.name
+                  {!privacy && result.workspace?.name
                     ? `Your workspace "${result.workspace.name}" has been created.`
                     : "Your statement has been saved successfully."}
                 </span>
@@ -494,7 +457,7 @@ export default function UploadPage({ onSelectWorkspace }) {
                 <button
                   type="submit"
                   className="fg-button fg-button--primary fg-submit-button"
-                  disabled={!file}
+                  disabled={!file || deletionPending}
                 >
                   Review upload <span aria-hidden="true">→</span>
                 </button>
@@ -581,7 +544,10 @@ export default function UploadPage({ onSelectWorkspace }) {
               type="button"
               className="fg-button fg-refresh-button"
               onClick={handleRefreshWorkspaces}
-              disabled={workspaceStatus === "loading"}
+              disabled={
+                deletionPending ||
+                ["idle", "loading", "signed-out"].includes(workspaceStatus)
+              }
               title="Refresh workspaces"
             >
               ↻ Refresh
@@ -589,7 +555,7 @@ export default function UploadPage({ onSelectWorkspace }) {
           </div>
 
           <div className="fg-recent-list">
-            {workspaceStatus === "loading" && (
+            {["idle", "loading"].includes(workspaceStatus) && (
               <div className="fg-recent-loading" role="status">
                 <span>Loading recent documents…</span>
                 <div className="fg-recent-skeleton" aria-hidden="true">
@@ -600,7 +566,12 @@ export default function UploadPage({ onSelectWorkspace }) {
               </div>
             )}
 
-            {workspaceStatus === "signed-out" && (
+            {deletionPending && (
+              <p className="fg-recent-note">
+                Documents and uploads are paused during financial data deletion.
+              </p>
+            )}
+            {!deletionPending && workspaceStatus === "signed-out" && (
               <p className="fg-recent-note">
                 Sign in to view your saved financial workspaces.
               </p>
@@ -616,7 +587,11 @@ export default function UploadPage({ onSelectWorkspace }) {
             {workspaceStatus === "error" && (
               <div className="fg-message fg-message-error" role="alert">
                 <strong>Unable to load recent documents</strong>
-                <span>{workspaceError}</span>
+                <span>
+                  {privacy
+                    ? "Try reloading the document list."
+                    : workspaceError}
+                </span>
 
                 <button
                   type="button"
@@ -629,7 +604,7 @@ export default function UploadPage({ onSelectWorkspace }) {
             )}
 
             {workspaceStatus === "loaded" &&
-              workspaces.map((workspace) => (
+              workspaces.map((workspace, index) => (
                 <article className="fg-analysis-card" key={workspace.id}>
                   <div className="fg-analysis-icon" aria-hidden="true">
                     <svg
@@ -644,7 +619,9 @@ export default function UploadPage({ onSelectWorkspace }) {
                   </div>
 
                   <div className="fg-analysis-details">
-                    <strong>{workspace.name}</strong>
+                    <strong>
+                      {privacy ? `Workspace ${index + 1}` : workspace.name}
+                    </strong>
 
                     <span>
                       {workspace.user_type === "business"

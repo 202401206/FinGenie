@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import "./Sidebar.css";
 
 const NAV_GROUPS = [
@@ -122,17 +123,57 @@ export function Sidebar({
   user,
   onLogout,
   onDismiss,
+  onToggle,
+  collapsed,
 }) {
+  const [tooltip, setTooltip] = useState(null);
+  function showTooltip(event, label) {
+    if (!collapsed) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 14,
+    });
+  }
+
   const page = activePage || activeTab || "home";
   const currentTab = page === "upload" ? "home" : page;
 
   return (
-    <aside className="fg-sidebar">
+    <aside className="fg-sidebar" onScroll={() => setTooltip(null)}>
       <div className="fg-sidebar-brand">
         <span className="fg-sidebar-logo" aria-hidden="true">
           F
         </span>
         <span className="fg-sidebar-wordmark">FinGenie</span>
+        {onToggle && (
+          <button
+            type="button"
+            className="fg-sidebar-toggle"
+            onClick={onToggle}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={
+              collapsed
+                ? "Expand sidebar (Alt+Shift+B)"
+                : "Collapse sidebar (Alt+Shift+B)"
+            }
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <rect x="3.5" y="5" width="17" height="14" rx="2" />
+              <path d="M9 5v14" />
+            </svg>
+          </button>
+        )}
         {onDismiss && (
           <button
             type="button"
@@ -168,11 +209,18 @@ export function Sidebar({
                   className="fg-nav-item"
                   onClick={() => onNavigate(item.id)}
                   aria-label={item.label}
-                  title={item.label}
+                  title={collapsed ? undefined : item.label}
+                  onFocus={(event) => showTooltip(event, item.label)}
+                  onBlur={() => setTooltip(null)}
+                  onMouseEnter={(event) => showTooltip(event, item.label)}
+                  onMouseLeave={() => setTooltip(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setTooltip(null);
+                  }}
                   aria-current={isActive ? "page" : undefined}
                 >
                   <NavIcon name={item.icon} />
-                  <span>{item.label}</span>
+                  <span className="fg-nav-label">{item.label}</span>
                 </button>
               );
             })}
@@ -203,6 +251,18 @@ export function Sidebar({
           </button>
         )}
       </div>
+      {collapsed &&
+        tooltip &&
+        createPortal(
+          <span
+            className="fg-sidebar-tooltip"
+            aria-hidden="true"
+            style={{ top: tooltip.top, left: tooltip.left }}
+          >
+            {tooltip.label}
+          </span>,
+          document.body,
+        )}
     </aside>
   );
 }
