@@ -50,6 +50,9 @@ developer `.env`. Values shown below are examples, not real credentials.
 | `FINGENIE_GROQ_API_KEY`             | Optional, server-only; add manually for an authorized live-provider test           |
 | `FINGENIE_GROQ_MODEL`               | Optional reviewed model override; otherwise the existing app default applies       |
 | `FINGENIE_GROQ_BASE_URL`            | Normally leave the existing HTTPS Groq default                                     |
+| `FINGENIE_LLM_PROVIDER`             | `auto`, `groq` or `gemini`; `auto` prefers configured Groq, then Gemini              |
+| `FINGENIE_GEMINI_API_KEY`           | Optional, server-only Gemini credential                                            |
+| `FINGENIE_GEMINI_MODEL`             | Optional Gemini model override; otherwise the existing app default applies          |
 
 The three project/CORS values use `sync: false` in the Blueprint. Render prompts
 for them when creating the Blueprint; later changes must be entered in the
@@ -69,10 +72,37 @@ query, fragment or explicit default `:443` in a CORS origin. For example,
 `https://fingenie.example` is an origin; `https://fingenie.example/app` is not.
 Separate preview origins need explicit review and listing, not a wildcard.
 
-With no Groq key, existing deterministic offline summary/chat remains available.
+With neither provider key in `auto` mode, deterministic offline summary/chat remains available.
 That is an offline mode, not evidence that a live model is working. An invalid
 configured provider must report its normal sanitized error, not be presented
 as a successful live response.
+
+### Gemini rejects the host location
+
+If the backend log reports `Gemini API error (400): User location is not supported
+for the API use.`, Google is rejecting the hosted request. Uploading the file again
+does not change this provider restriction. Check Google's
+[available regions](https://ai.google.dev/gemini-api/docs/available-regions).
+
+To use the existing Groq integration, open **Render > fingenie-api > Environment**
+and set these backend variables:
+
+```text
+FINGENIE_LLM_PROVIDER=groq
+FINGENIE_GROQ_MODEL=openai/gpt-oss-120b
+FINGENIE_GROQ_BASE_URL=https://api.groq.com/openai/v1
+```
+
+Add `FINGENIE_GROQ_API_KEY` privately using a valid key from the
+[Groq console](https://console.groq.com/keys). Do not paste it into source files,
+chat or a `VITE_` variable. Select **Save and deploy**, wait for the API to become
+live, then request a summary for a disposable account's synthetic document.
+See [Render's environment-variable instructions](https://render.com/docs/configure-environment-variables).
+
+The code translates both Gemini and Groq errors into sanitized API responses.
+Provider failure logs contain the exception class and HTTP status, without the
+upstream body, key or financial prompt. This handling does not remove a provider's
+location restriction, fix its credentials or prove a live request succeeds.
 
 ## Entry point and health semantics
 
