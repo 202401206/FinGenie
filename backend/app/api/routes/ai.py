@@ -1,11 +1,17 @@
 """FastAPI routes for AI Summary and Conversational Assistant."""
 
+import logging
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
 from app.ai.chatbot import AIValidationError, chat_with_workspace
+from app.ai.providers.gemini_provider import (
+    GeminiAPIError,
+    GeminiConfigurationError,
+    GeminiError,
+)
 from app.ai.providers.groq_provider import (
     GroqAPIError,
     GroqConfigurationError,
@@ -21,6 +27,7 @@ from app.schemas.responses import ChatResponse, SummaryResponse
 from app.services.workspace_analysis import build_workspace_analysis
 
 router = APIRouter(prefix="/workspaces", tags=["ai"])
+logger = logging.getLogger(__name__)
 
 SUMMARY_METRICS = {
     DocumentType.BANK_STATEMENT: {
@@ -72,13 +79,20 @@ def _ai_validation_failed() -> HTTPException:
     )
 
 
-def _handle_provider_error(exc: GroqError) -> HTTPException:
+def _handle_provider_error(exc: GroqError | GeminiError) -> HTTPException:
     """Translates provider exceptions into contract-compliant FastAPI HTTPExceptions.
 
     Ensures no raw API keys, upstream response bodies, or private financial content
     leak into client errors.
     """
-    if isinstance(exc, GroqConfigurationError):
+    # Log only the exception kind and status, never provider bodies, credentials
+    # or financial prompts. These fields identify configuration/quota failures.
+    logger.warning(
+        "AI provider request failed: kind=%s status=%s",
+        type(exc).__name__,
+        getattr(exc, "status_code", None),
+    )
+    if isinstance(exc, (GroqConfigurationError, GeminiConfigurationError)):
         return HTTPException(
             status_code=503,
             detail={
@@ -86,7 +100,7 @@ def _handle_provider_error(exc: GroqError) -> HTTPException:
                 "message": "AI service is not configured. Please contact support.",
             },
         )
-    if isinstance(exc, GroqAPIError):
+    if isinstance(exc, (GroqAPIError, GeminiAPIError)):
         if exc.status_code == 429:
             return HTTPException(
                 status_code=429,
@@ -158,7 +172,7 @@ async def get_summary_endpoint(
                 "message": "The workspace cannot be summarized.",
             },
         ) from None
-    except GroqError as exc:
+    except (GroqError, GeminiError) as exc:
         raise _handle_provider_error(exc) from exc
 
 
@@ -220,5 +234,5 @@ async def chat_endpoint(
                 "message": "The chat response could not be completed.",
             },
         ) from None
-    except GroqError as exc:
+    except (GroqError, GeminiError) as exc:
         raise _handle_provider_error(exc) from exc

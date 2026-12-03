@@ -43,6 +43,7 @@ export function AuthProvider({ children }) {
   const activeTokenRef = useRef(null);
   const currentSessionRef = useRef(null);
   const currentUserIdRef = useRef(null);
+  const verifiedUserIdRef = useRef(null);
 
   // Intent tracking for in-flight asynchronous auth operations (signIn, signUp, retry).
   // Captures lifecycle and correlates the SDK's own SIGNED_IN notification to its active
@@ -95,6 +96,9 @@ export function AuthProvider({ children }) {
     currentSessionRef.current = newSession || null;
     currentUserIdRef.current = newUser?.id || null;
     activeTokenRef.current = newSession?.access_token || null;
+    if (!newUser?.id || newUser.id !== verifiedUserIdRef.current) {
+      verifiedUserIdRef.current = null;
+    }
   }, []);
 
   // Purge a stale session persisted by a cancelled operation only if we are still
@@ -159,6 +163,7 @@ export function AuthProvider({ children }) {
 
       const targetUserId = activeSession.user.id;
       const targetToken = activeSession.access_token;
+      verifiedUserIdRef.current = null;
 
       try {
         const meData = await getMe(targetToken);
@@ -181,6 +186,7 @@ export function AuthProvider({ children }) {
 
         // Successfully verified with backend
         syncRefs(activeSession, activeSession.user);
+        verifiedUserIdRef.current = targetUserId;
         setSession(activeSession);
         setUser(activeSession.user);
         setStatus("authenticated");
@@ -353,6 +359,23 @@ export function AuthProvider({ children }) {
             return;
           }
         }
+      }
+
+      // Supabase also emits SIGNED_IN when a visible tab recovers its session.
+      // Keep the verified account's page mounted, just as for TOKEN_REFRESHED.
+      // New logins, cancelled tokens and unverified sessions still use /me.
+      if (
+        event === "SIGNED_IN" &&
+        !activeIntent &&
+        newSession.access_token &&
+        verifiedUserIdRef.current &&
+        newSession.user?.id === verifiedUserIdRef.current &&
+        newSession.user.id === currentUserIdRef.current
+      ) {
+        syncRefs(newSession, newSession.user);
+        setSession(newSession);
+        setUser(newSession.user);
+        return;
       }
 
       // 4. Account transition / valid sign-in:
