@@ -1,0 +1,111 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="FinGenie approved hosted reads" enabled="true" />
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Paced disposable clients" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__P(users,1)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">stoptestnow</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">60</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" enabled="true">
+          <intProp name="LoopController.loops">-1</intProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET ${route}" enabled="true">
+          <stringProp name="HTTPSampler.domain">fingenie-api.onrender.com</stringProp>
+          <stringProp name="HTTPSampler.protocol">https</stringProp>
+          <stringProp name="HTTPSampler.method">GET</stringProp>
+          <stringProp name="HTTPSampler.path">/api/workspaces/${ws}/${route}${query}</stringProp>
+          <stringProp name="HTTPSampler.connect_timeout">3000</stringProp>
+          <stringProp name="HTTPSampler.response_timeout">5000</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Disposable Authorization" enabled="true">
+            <collectionProp name="HeaderManager.headers">
+              <elementProp name="" elementType="Header">
+                <stringProp name="Header.name">Authorization</stringProp>
+                <stringProp name="Header.value">Bearer ${token}</stringProp>
+              </elementProp>
+            </collectionProp>
+          </HeaderManager>
+          <hashTree />
+          <JSR223PreProcessor guiclass="JSR223PreProcessorGui" testclass="JSR223PreProcessor" testname="Assign owned workspace and pace dispatch" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script">
+import groovy.json.JsonSlurper
+if (vars.getObject('seed') == null) {
+    def data = new JsonSlurper().parse(new File(props.get('privateDir'), 'sessions.json'))
+    int n = ctx.getThreadNum()
+    // Alternating identities gives five clients per account in the 10-client phase.
+    vars.putObject('seed', data[n % 2])
+    vars.putObject('routeIndex', 0)
+    vars.putObject('last', 0L)
+}
+def seed = vars.getObject('seed')
+def routes = ['dashboard', 'analysis', 'transactions']
+int index = vars.getObject('routeIndex')
+String route = routes[(index + ctx.getThreadNum()) % 3]
+vars.putObject('routeIndex', index + 1)
+vars.put('route', route)
+vars.put('query', route == 'transactions' ? '?limit=50&amp;offset=0' : '')
+vars.put('ws', seed.workspace.toString())
+vars.put('token', seed.token.toString())
+vars.put('fixtureLabel', seed.label.toString())
+synchronized (props) {
+    long lastGlobal = (props.get('finLastDispatch') ?: '0') as long
+    long lastClient = vars.getObject('last') as long
+    long due = Math.max(lastGlobal + 210_000_000L, lastClient + 2_000_000_000L)
+    long remain = due - System.nanoTime()
+    while (remain &gt; 0L) {
+        java.util.concurrent.TimeUnit.NANOSECONDS.sleep(remain)
+        remain = due - System.nanoTime()
+    }
+    long now = System.nanoTime()
+    vars.putObject('last', now)
+    props.put('finLastDispatch', now.toString())
+}
+</stringProp>
+          </JSR223PreProcessor>
+          <hashTree />
+          <JSR223Assertion guiclass="JSR223AssertionGui" testclass="JSR223Assertion" testname="Verify response matches owned synthetic fixture" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script">
+import groovy.json.JsonSlurper
+if (prev.getResponseCode() != '200') {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('Unexpected HTTP status')
+    return
+}
+if (prev.getTime() &gt; 5000) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('Sample exceeded the five-second safety threshold')
+    return
+}
+try {
+    def parser = new JsonSlurper()
+    String name = vars.get('fixtureLabel') + '-' + vars.get('route') + '.json'
+    def expected = parser.parse(new File(props.get('privateDir'), name))
+    def actual = parser.parseText(prev.getResponseDataAsString())
+    if (actual != expected) {
+        AssertionResult.setFailure(true)
+        AssertionResult.setFailureMessage('Owned response differs from the preflight fixture')
+    }
+} catch (Exception ignored) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('Invalid or unavailable JSON')
+}
+</stringProp>
+          </JSR223Assertion>
+          <hashTree />
+        </hashTree>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

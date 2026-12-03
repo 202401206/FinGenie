@@ -2,15 +2,14 @@
 
 import json
 from pathlib import Path
+from unittest.mock import AsyncMock
 
-import httpx
 import pytest
 from pydantic import SecretStr
 
-from app.ai.guard_retry import AIValidationError
-from app.ai.providers.groq_provider import GroqProvider
+from app.ai.providers.groq_provider import GroqProvider, GroqResponse
 from app.ai.summary import generate_summary
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 
 
 def load_fixture(filename: str) -> dict:
@@ -42,46 +41,41 @@ async def test_bank_summary_offline_fallback() -> None:
 
 
 @pytest.mark.anyio
-async def test_bank_summary_with_mocked_groq() -> None:
-    data = load_fixture("bank-statement.json")
-    llm_generated_text = (
-        "During this statement period, total deposits reached INR 5000 against withdrawals of INR 2500, "
-        "yielding a positive cash flow of INR 2500."
-    )
-
-    def mock_handler(request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content.decode("utf-8"))
-        user_prompt = body["messages"][1]["content"]
-        assert "Total Deposits / Credits: 5000 INR" in user_prompt
-        assert "Total Withdrawals / Debits: 2500 INR" in user_prompt
-
-        mock_payload = {
-            "id": "chatcmpl-test-summary",
-            "model": "openai/gpt-oss-120b",
-            "choices": [
-                {
-                    "message": {
-                        "role": "assistant",
-                        "content": llm_generated_text,
-                    },
-                    "finish_reason": "stop",
-                }
+@pytest.mark.parametrize(
+    "fixture,draft,expected",
+    [
+        (
+            "bank-statement.json",
+            "Total credits were INR 2500 and total debits were INR 5000.",
+            [
+                "total credits were INR 5000",
+                "total debits were INR 2500",
+                "Net cash flow was INR 2500",
+                "closing balance was INR 12500",
             ],
-        }
-        return httpx.Response(200, json=mock_payload)
+        ),
+        (
+            "balance-sheet.json",
+            "The company has a strong balance sheet.",
+            ["Working capital was INR 7000000", "current ratio was 1.875"],
+        ),
+    ],
+)
+async def test_regular_summary_keeps_values_with_their_labels(
+    monkeypatch, fixture, draft, expected
+):
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
+    provider = GroqProvider(settings=Settings(groq_api_key=SecretStr("mock-key")))
+    generate = AsyncMock(return_value=GroqResponse(content=draft))
+    monkeypatch.setattr(provider, "generate", generate)
 
-    transport = httpx.MockTransport(mock_handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        settings = Settings(
-            groq_api_key=SecretStr("mock-key"),
-            groq_base_url="https://mock.groq.test/v1",
-        )
-        provider = GroqProvider(settings=settings, client=client)
-        summary = await generate_summary(data, provider=provider)
+    summary = await generate_summary(load_fixture(fixture), provider=provider)
 
-    assert summary.text == llm_generated_text
-    assert summary.disclaimer == "This is not financial advice."
-    assert "bank.net_cash_flow.v1" in summary.calculation_ids
+    for label_and_value in expected:
+        assert label_and_value in summary.text
+    assert summary.calculation_ids
+    assert summary.source_refs
+    generate.assert_not_awaited()
 
 
 @pytest.mark.anyio
@@ -124,34 +118,12 @@ async def test_unsupported_document_type() -> None:
 
 
 @pytest.mark.anyio
-async def test_summary_validation_retry_failure_raises_ai_validation_error() -> None:
+async def test_regular_summary_labels_missing_values_as_unavailable(monkeypatch):
+    monkeypatch.setattr(get_settings(), "number_guard_strict", False)
     data = load_fixture("bank-statement.json")
+    data["closing_balance"] = None
 
-    def mock_handler(_: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200,
-            json={
-                "id": "chatcmpl-test-fail",
-                "model": "openai/gpt-oss-120b",
-                "choices": [
-                    {
-                        "message": {
-                            "role": "assistant",
-                            "content": "In 2026 your deposits were INR 9999999.",
-                        },
-                        "finish_reason": "stop",
-                    }
-                ],
-            },
-        )
+    summary = await generate_summary(data)
 
-    transport = httpx.MockTransport(mock_handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        settings = Settings(
-            groq_api_key=SecretStr("mock-key"),
-            groq_base_url="https://mock.groq.test/v1",
-        )
-        provider = GroqProvider(settings=settings, client=client)
-
-        with pytest.raises(AIValidationError, match="failed numeric verification"):
-            await generate_summary(data, provider=provider)
+    assert "closing balance was unavailable" in summary.text
+    assert "bank.closing_balance.v1" not in summary.calculation_ids

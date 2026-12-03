@@ -358,7 +358,7 @@ test("assistant renders document-specific questions, escaped answers and expanda
   assert.match(empty, /Questions are processed independently/);
   assert.match(
     empty,
-    /<details class="fg-chat-demo-settings"><summary>Demo settings/,
+    /<details class="fg-chat-demo-settings"><summary>Demo developer controls/,
   );
   assert.match(empty, /aria-expanded="false" aria-controls="fg-chat-history"/);
   assert.match(

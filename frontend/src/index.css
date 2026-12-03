@@ -1,15 +1,524 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #17332d;
-  background: #f5f8f7;
+  background: var(--fg-bg);
+  color: var(--fg-text);
+  font: var(--font-size-body) / var(--line-height-normal)
+    var(--font-family-primary);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+}
+
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  accent-color: var(--fg-primary);
+  background-color: var(--fg-input);
+}
+
+::placeholder {
+  color: var(--fg-placeholder);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fg-focus);
+  outline-offset: 2px;
+}
+
+.fg-auth-loading {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.fg-auth-loading .fg-skeleton {
+  width: 38px;
+  height: 38px;
+  margin-inline: auto;
+}
+
+dialog::backdrop {
+  background: var(--fg-overlay);
+}
+
+body:has(.fg-modal[open]) {
+  overflow: hidden;
+}
+
+.fg-modal {
+  max-width: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
+  border: 1px solid var(--fg-border);
+  background: var(--fg-elevated);
+  color: var(--fg-text);
+  box-shadow: var(--shadow-drawer);
+}
+
+.fg-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border: 1px solid var(--fg-input-border);
+  border-radius: var(--radius-md);
+  background: var(--fg-surface);
+  color: var(--fg-text);
+  font-weight: 650;
+  text-align: center;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    translate var(--transition-fast),
+    scale var(--transition-fast);
+}
+
+.fg-button:not(:disabled):hover {
+  background: var(--fg-hover);
+}
+
+.fg-button--primary {
+  border-color: transparent;
+  background: var(--fg-primary);
+  color: var(--fg-on-primary);
+}
+
+.fg-button--primary:not(:disabled):hover {
+  background: var(--fg-primary-hover);
+}
+
+.fg-button:not(:disabled):active {
+  scale: 0.98;
+}
+
+.fg-button:disabled {
+  border-color: var(--fg-border);
+  background: var(--fg-disabled-bg);
+  color: var(--fg-disabled);
+}
+
+.fg-empty-panel {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: clamp(20px, 5vw, 56px);
+  border: 1px solid var(--fg-border);
+  border-radius: var(--radius-card);
+  background: var(--fg-surface);
+}
+
+.fg-empty-panel :is(h1, h2, p) {
   margin: 0;
 }
 
-h1 {
-  font-size: 2.5rem;
+.fg-empty-panel p {
+  max-width: 58ch;
+  color: var(--fg-muted);
+}
+
+.fg-empty-panel .fg-button {
+  margin-top: 8px;
+}
+
+.fg-skeleton {
+  display: block;
+  width: 100%;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--fg-divider);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Interaction controls share the application palette and motion preference. */
+.fg-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.fg-icon-button,
+.fg-utility-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid var(--fg-border);
+  border-radius: var(--radius-md);
+  background: var(--fg-surface);
+  color: var(--fg-text);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background var(--transition-fast),
+    scale var(--transition-fast);
+}
+
+.fg-icon-button {
+  min-width: 40px;
+  padding: 0;
+}
+
+:is(.fg-icon-button, .fg-utility-button):not(:disabled):hover {
+  background: var(--fg-hover);
+}
+
+:is(.fg-icon-button, .fg-utility-button):not(:disabled):active {
+  scale: 0.97;
+}
+
+.fg-icon-button:disabled {
+  color: var(--fg-disabled);
+}
+
+.fg-modal {
+  --modal-enter: 0 8px;
+  --modal-duration: 165ms;
+  opacity: 0;
+  translate: var(--modal-enter);
+  transition:
+    opacity var(--modal-duration) ease,
+    translate var(--modal-duration) ease,
+    display var(--modal-duration) allow-discrete,
+    overlay var(--modal-duration) allow-discrete;
+}
+
+.fg-modal[open] {
+  opacity: 1;
+  translate: 0 0;
+  animation: fg-modal-open var(--modal-duration) ease both;
+}
+
+@keyframes fg-modal-open {
+  from {
+    opacity: 0;
+    translate: var(--modal-enter);
+  }
+}
+
+.fg-modal::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--modal-duration) ease,
+    display var(--modal-duration) allow-discrete,
+    overlay var(--modal-duration) allow-discrete;
+}
+
+.fg-modal[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .fg-modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.fg-toast-stack {
+  position: fixed;
+  z-index: 90;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(23rem, calc(100% - 24px));
+  pointer-events: none;
+}
+
+body:has(.fg-app-layout--assistant) .fg-toast-stack {
+  bottom: max(124px, calc(env(safe-area-inset-bottom) + 100px));
+}
+
+.fg-toast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 5px 7px 5px 13px;
+  border: 1px solid var(--fg-border);
+  border-inline-start: 3px solid var(--fg-positive);
+  border-radius: var(--radius-md);
+  background: var(--fg-elevated);
+  color: var(--fg-text);
+  box-shadow: var(--shadow-floating);
+  font-size: 13px;
+  font-weight: 600;
+  animation: fg-toast-in 150ms ease both;
+  pointer-events: auto;
+}
+
+.fg-toast--error {
+  border-inline-start-color: var(--fg-negative);
+}
+
+.fg-toast button {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 20px;
+}
+
+.fg-toast button:hover {
+  background: var(--fg-hover);
+}
+
+@keyframes fg-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 5px;
+  }
+}
+
+.fg-private-note {
+  color: var(--fg-muted);
+}
+
+.fg-skeleton {
+  position: relative;
+  overflow: hidden;
+}
+
+.fg-skeleton::after {
+  position: absolute;
+  inset: 0;
+  background: var(--fg-surface);
+  opacity: 0.36;
+  content: "";
+  animation: fg-skeleton-sweep 1.45s ease-in-out 2 both;
+}
+
+@keyframes fg-skeleton-sweep {
+  from {
+    translate: -105% 0;
+  }
+  to {
+    translate: 105% 0;
+  }
+}
+
+:root[data-density="compact"] {
+  --fg-row-pad: 7px;
+  --fg-nav-height: 38px;
+  --fg-page-pad: clamp(12px, 2vw, 28px);
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after,
+:root[data-motion="off"] dialog::backdrop {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+.fg-ledger-filters input:disabled {
+  background: var(--fg-disabled-bg);
+}
+
+:is(.fg-report, .fg-chat, .fg-kpi-card) summary {
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+:is(.fg-report, .fg-chat, .fg-kpi-card) summary:hover {
+  color: var(--fg-primary);
+}
+
+:is(.fg-report, .fg-chat) details[open] > :not(summary) {
+  animation: fg-disclosure-in 145ms ease-out both;
+}
+
+@keyframes fg-disclosure-in {
+  from {
+    opacity: 0.55;
+    translate: 0 -2px;
+  }
+}
+
+@supports selector(details::details-content) and
+  (interpolate-size: allow-keywords) {
+  :is(.fg-report, .fg-chat) details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    interpolate-size: allow-keywords;
+    transition:
+      block-size 150ms ease,
+      opacity 130ms ease,
+      content-visibility 150ms allow-discrete;
+  }
+
+  :is(.fg-report, .fg-chat) details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  :is(.fg-report, .fg-chat) details[open] > :not(summary) {
+    animation: none;
+  }
+
+  :root[data-motion="off"] details::details-content {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details::details-content {
+      transition: none !important;
+    }
+  }
+}
+
+:root {
+  --surface: var(--fg-surface);
+  --ink: var(--fg-text);
+  --background: var(--fg-bg);
+  --accent: var(--fg-primary);
+  --muted: var(--fg-muted);
+  --border: var(--fg-border);
+}
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  padding: 0.6rem;
+  background: var(--surface);
+  color: var(--accent);
+  z-index: 100;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  padding: 1.5rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.panel a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.panel button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.65rem 1rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.panel button:disabled,
+.actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+
+.actions button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.actions a {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.workspace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fg-nav-item {
+  text-decoration: none;
+}
+.settings-card form {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+}
+.workspace-list {
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.fg-route-loading {
+  margin: clamp(1rem, 3vw, 2rem);
+  color: var(--fg-muted);
 }

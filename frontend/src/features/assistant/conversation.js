@@ -6,6 +6,7 @@ import {
 
 export const CHAT_TITLE_LIMIT = 80;
 const EMPTY_TURNS = [];
+const ACTIVITY_LIMIT = 24;
 
 export function chatTitle(chat) {
   if (chat?.title) return chat.title;
@@ -24,23 +25,46 @@ export function activeTurns(snapshot) {
   );
 }
 
+export function completedHistory(turns) {
+  const history = [];
+  let remaining = 12_000;
+  for (let i = turns.length - 1; i >= 0 && history.length < 20; i--) {
+    const turn = turns[i];
+    if (turn.status !== "answered" || !turn.response?.text) continue;
+    const user = Array.from(turn.message.trim()).slice(0, 4000);
+    const assistant = Array.from(turn.response.text.trim()).slice(0, 4000);
+    const length = user.length + assistant.length;
+    if (length > remaining) break;
+    if (!user.length || !assistant.length) continue;
+    history.unshift(
+      { role: "user", content: user.join("") },
+      { role: "assistant", content: assistant.join("") },
+    );
+    remaining -= length;
+  }
+  return history;
+}
+
 // One request and cooldown per workspace view. Completion always targets the
 // originating chat, even if the user has opened another transcript.
-export function createConversation(rateLimit, workspaceId) {
+export function createConversation(rateLimit, workspaceId, version = "1.0") {
+  const v2 = version === "2.0";
+  const deadline = () => rateLimit.getSnapshot?.() ?? rateLimit.retryAt;
   const listeners = new Set();
   let snapshot = {
     chats: [],
     activeId: null,
     pendingChatId: null,
     blocked: null,
-    retryAt: rateLimit.retryAt,
+    retryAt: deadline(),
   };
   let activeRequest = null;
   let nextChatId = 0;
   let nextTurnId = 0;
+  let revision = 0;
 
   function publish(changes) {
-    snapshot = { ...snapshot, ...changes, retryAt: rateLimit.retryAt };
+    snapshot = { ...snapshot, ...changes, retryAt: deadline() };
     listeners.forEach((listener) => listener());
   }
 
@@ -55,7 +79,7 @@ export function createConversation(rateLimit, workspaceId) {
       chats: replaceChat(chatId, (chat) => ({
         ...chat,
         turns: chat.turns.map((item) =>
-          item.id === turn.id ? { ...turn, ...result } : item,
+          item.id === turn.id ? { ...item, ...result } : item,
         ),
       })),
       pendingChatId: null,
@@ -64,15 +88,44 @@ export function createConversation(rateLimit, workspaceId) {
 
   async function complete(request, turn, ask) {
     try {
-      const response = await ask(turn.message, request.controller.signal);
+      const signal = request.controller.signal;
+      const response = await (v2
+        ? ask(turn.message, signal, {
+            history: request.history,
+            onProgress(progress) {
+              if (activeRequest !== request) return;
+              const activity = request.activity;
+              if (activity.at(-1) === progress) return;
+              request.activity = [
+                ...activity.slice(1 - ACTIVITY_LIMIT),
+                progress,
+              ];
+              publish({
+                chats: replaceChat(request.chatId, (chat) => ({
+                  ...chat,
+                  turns: chat.turns.map((item) =>
+                    item.id === turn.id
+                      ? { ...item, activity: request.activity }
+                      : item,
+                  ),
+                })),
+              });
+            },
+          })
+        : ask(turn.message, signal));
       if (activeRequest !== request) return;
       activeRequest = null;
-      finishTurn(request.chatId, turn, { status: "answered", response });
+      finishTurn(request.chatId, turn, {
+        status: "answered",
+        response,
+        ...(v2 && { revision: ++revision }),
+      });
     } catch (error) {
       if (activeRequest !== request) return;
       activeRequest = null;
       const failure = describeChatError(error);
-      rateLimit.retryAt = Math.max(rateLimit.retryAt, failure.retryAt);
+      if (rateLimit.extend) rateLimit.extend(failure.retryAt);
+      else rateLimit.retryAt = Math.max(rateLimit.retryAt, failure.retryAt);
 
       if (failure.block) {
         publish({
@@ -96,30 +149,45 @@ export function createConversation(rateLimit, workspaceId) {
     ) {
       return false;
     }
-    if (rateLimit.retryAt > Date.now()) {
-      if (snapshot.retryAt !== rateLimit.retryAt) publish({});
+    if (deadline() > Date.now()) {
+      if (snapshot.retryAt !== deadline()) publish({});
       return false;
     }
 
-    const chatId = snapshot.activeId ?? ++nextChatId;
-    const request = { chatId, controller: new AbortController() };
-    activeRequest = request;
+    const current = snapshot.chats.find(
+      (chat) => chat.id === snapshot.activeId,
+    );
+    const turns = current?.turns ?? EMPTY_TURNS;
+    const index = previous ? turns.indexOf(previous) : turns.length;
+    const prefix = turns.slice(0, index);
+    const branch = v2 && index < turns.length - 1;
+    const chatId = branch || !current ? ++nextChatId : current.id;
     const turn = {
-      id: previous?.id ?? ++nextTurnId,
+      id: previous && !branch ? previous.id : ++nextTurnId,
       message,
       status: "pending",
     };
-    if (keepAnswer && previous?.response) turn.response = previous.response;
+    if (keepAnswer && previous?.response) {
+      turn.response = previous.response;
+      if (v2) turn.revision = previous.revision;
+    }
+    const request = {
+      chatId,
+      turn,
+      controller: new AbortController(),
+      history: v2 ? completedHistory(prefix) : null,
+      activity: [],
+    };
+    activeRequest = request;
     const chats =
-      snapshot.activeId === null
-        ? [{ id: chatId, title: null, turns: [turn] }, ...snapshot.chats]
+      branch || !current
+        ? [
+            { id: chatId, title: null, turns: [...prefix, turn] },
+            ...snapshot.chats,
+          ]
         : replaceChat(chatId, (chat) => ({
             ...chat,
-            turns: previous
-              ? chat.turns.map((item) =>
-                  item.id === previous.id ? turn : item,
-                )
-              : [...chat.turns, turn],
+            turns: [...prefix, turn, ...turns.slice(index + 1)],
           }));
     publish({ chats, activeId: chatId, pendingChatId: chatId });
     void complete(request, turn, ask);
@@ -130,6 +198,7 @@ export function createConversation(rateLimit, workspaceId) {
     const request = activeRequest;
     activeRequest = null;
     request?.controller.abort();
+    return request;
   }
 
   return {
@@ -137,6 +206,17 @@ export function createConversation(rateLimit, workspaceId) {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    syncCooldown() {
+      if (snapshot.retryAt !== deadline()) publish({});
+    },
+    stop() {
+      const request = cancelRequest();
+      if (!request) return;
+      finishTurn(request.chatId, request.turn, {
+        status: "failed",
+        failure: { message: "Generation stopped.", retryable: true },
+      });
     },
     newChat() {
       if (snapshot.blocked || snapshot.activeId === null) return;

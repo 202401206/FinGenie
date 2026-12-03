@@ -613,8 +613,8 @@ def test_routes_ai_provider_error_handling() -> None:
 # 10. Truncation Guard Coverage (finish_reason == 'length')
 # ---------------------------------------------------------------------------
 @pytest.mark.anyio
-async def test_bank_summary_truncated_provider_response_fallback() -> None:
-    """Ensure truncated bank summary triggers deterministic template fallback."""
+async def test_bank_summary_ignores_truncated_provider_response() -> None:
+    """Regular bank summaries use verified metrics without calling the provider."""
     mock_llm = MagicMock()
     mock_llm.is_configured = True
     mock_llm.generate = AsyncMock(
@@ -640,13 +640,15 @@ async def test_bank_summary_truncated_provider_response_fallback() -> None:
     }
 
     resp = await generate_summary(data, provider=mock_llm)
-    assert "total deposits were INR 5000" in resp.text
-    assert "total withdrawals were INR 1000" in resp.text
+    assert "total credits were INR 5000" in resp.text
+    assert "total debits were INR 1000" in resp.text
+    assert "closing balance was unavailable" in resp.text
+    mock_llm.generate.assert_not_awaited()
 
 
 @pytest.mark.anyio
-async def test_balance_sheet_summary_truncated_provider_response_fallback() -> None:
-    """Ensure truncated balance sheet summary triggers deterministic template fallback."""
+async def test_balance_sheet_summary_ignores_truncated_provider_response() -> None:
+    """Regular balance summaries use verified metrics without calling the provider."""
     mock_llm = MagicMock()
     mock_llm.is_configured = True
     mock_llm.generate = AsyncMock(
@@ -675,7 +677,8 @@ async def test_balance_sheet_summary_truncated_provider_response_fallback() -> N
 
     resp = await generate_summary(data, provider=mock_llm)
     assert "The balance sheet is reconciled and balanced." in resp.text
-    assert "working capital of USD 25000" in resp.text
+    assert "Working capital was USD 25000" in resp.text
+    mock_llm.generate.assert_not_awaited()
 
 
 # ---------------------------------------------------------------------------

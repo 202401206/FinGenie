@@ -197,9 +197,10 @@ def test_chatbot_history_synthesis_fallback_and_offline_balance_sheet() -> None:
             ),
         ]
     )
+    # An open-ended question exercises the provider loop instead of direct routing.
     res = asyncio.run(
         chat_with_workspace(
-            "What is my net cash flow?",
+            "Please explain the cash movement in my statement.",
             bank,
             provider=provider,
             history=[
@@ -400,7 +401,9 @@ def test_loop_boundary_coverage_turns_and_retries() -> None:
         ]
     )
     r1 = asyncio.run(
-        chat_with_workspace("Total credits?", bank, provider=p1, max_turns=3)
+        chat_with_workspace(
+            "Please explain the incoming funds.", bank, provider=p1, max_turns=3
+        )
     )
     assert r1.calculation_ids == ["bank.total_credit.v1"]
     assert len(p1.calls) == 2
@@ -426,7 +429,12 @@ def test_loop_boundary_coverage_turns_and_retries() -> None:
         ]
     )
     r2 = asyncio.run(
-        chat_with_workspace("Credits and debits?", bank, provider=p2, max_turns=4)
+        chat_with_workspace(
+            "Please explain the incoming and outgoing funds.",
+            bank,
+            provider=p2,
+            max_turns=4,
+        )
     )
     assert r2.calculation_ids == ["bank.total_credit.v1", "bank.total_debit.v1"]
 
@@ -451,7 +459,9 @@ def test_loop_boundary_coverage_turns_and_retries() -> None:
         ]
     )
     r_max = asyncio.run(
-        chat_with_workspace("Credits?", bank, provider=p_max, max_turns=2)
+        chat_with_workspace(
+            "Please explain the incoming funds.", bank, provider=p_max, max_turns=2
+        )
     )
     assert "allowed reasoning turns" in r_max.text
 
@@ -595,7 +605,7 @@ def test_truncated_retry_unsupported_question_and_scoped_guard_branches() -> Non
         ]
     )
     with pytest.raises(
-        AIValidationError, match="truncated with finish_reason='length'"
+        AIValidationError, match="Response was incomplete"
     ):
         asyncio.run(
             verify_and_retry_text(
@@ -622,7 +632,7 @@ def test_truncated_retry_unsupported_question_and_scoped_guard_branches() -> Non
             ),
         ]
     )
-    with pytest.raises(AIValidationError, match="pending tool calls"):
+    with pytest.raises(AIValidationError, match="Response was incomplete"):
         asyncio.run(
             verify_and_retry_text(
                 initial_text="Unverified 99999",
@@ -640,7 +650,7 @@ def test_truncated_retry_unsupported_question_and_scoped_guard_branches() -> Non
             GroqResponse(content="   ", tool_calls=[], finish_reason="content_filter"),
         ]
     )
-    with pytest.raises(AIValidationError, match="finish_reason='content_filter'"):
+    with pytest.raises(AIValidationError, match="Response was incomplete"):
         asyncio.run(
             verify_and_retry_text(
                 initial_text="Unverified 99999",

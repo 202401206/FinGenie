@@ -1,0 +1,378 @@
+.fg-transactions-view {
+  min-width: 0;
+  container: ledger / inline-size;
+}
+
+.fg-ledger-header,
+.fg-ledger-meta,
+.fg-ledger-pagination,
+.fg-ledger-pagination-controls,
+.fg-ledger-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.fg-ledger-header {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: clamp(18px, 3vw, 32px);
+}
+
+.fg-ledger-header > div {
+  min-width: 0;
+}
+
+.fg-ledger-meta {
+  gap: 6px 12px;
+  margin-top: 6px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.fg-ledger-header h1 {
+  margin: 0;
+  font-size: clamp(30px, 4.2vw, 48px);
+  font-weight: 750;
+  letter-spacing: -0.065em;
+  line-height: 1.05;
+}
+
+.fg-ledger-meta strong {
+  color: var(--fg-text);
+}
+
+.fg-ledger-button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--fg-input-border);
+  border-radius: var(--radius-md);
+  background: var(--fg-surface);
+  color: var(--fg-text);
+  font-weight: 650;
+  transition:
+    background var(--transition-fast),
+    scale var(--transition-fast);
+}
+
+.fg-ledger-button:not(:disabled):active {
+  scale: 0.98;
+}
+
+.fg-ledger-button:hover:not(:disabled) {
+  background: var(--fg-hover);
+}
+
+.fg-ledger-button:disabled {
+  border-color: var(--fg-border);
+  background: var(--fg-disabled-bg);
+  color: var(--fg-disabled);
+}
+
+.fg-ledger-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+
+.fg-ledger-kpis > div {
+  min-width: 0;
+  padding: clamp(12px, 2vw, 20px);
+}
+
+.fg-ledger-kpis .fg-ledger-lead {
+  grid-column: 1 / -1;
+  border-color: transparent;
+  background: var(--fg-hero);
+  color: var(--fg-inverse-text);
+}
+
+.fg-ledger-kpis .fg-ledger-lead dt {
+  color: var(--fg-inverse-muted);
+}
+
+.fg-ledger-kpis .fg-ledger-lead dd {
+  font-size: clamp(27px, 4vw, 42px);
+}
+
+.fg-ledger-kpis dt {
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fg-ledger-kpis dd {
+  margin: 3px 0 0;
+  font-size: clamp(20px, 4vw, 24px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-ledger-credit {
+  color: var(--fg-positive);
+}
+
+.fg-ledger-debit {
+  color: var(--fg-negative);
+}
+
+.fg-ledger-selectable:is(:hover, :focus-within) .fg-ledger-debit {
+  color: var(--fg-negative-ink);
+}
+
+.fg-ledger-balance {
+  font-weight: 650;
+}
+
+.fg-ledger-state {
+  padding: clamp(16px, 5vw, 48px);
+  text-align: center;
+  color: var(--fg-muted);
+}
+
+.fg-ledger-state p,
+.fg-ledger-error p {
+  margin: 5px 0 0;
+}
+
+.fg-ledger-error {
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid var(--fg-negative-border);
+  border-radius: var(--radius-md);
+  background: var(--fg-negative-bg);
+  color: var(--fg-negative-ink);
+}
+
+.fg-ledger-retry {
+  margin-top: 12px;
+}
+
+.fg-ledger-filters {
+  gap: 8px 12px;
+  margin-bottom: 14px;
+}
+
+.fg-ledger-search {
+  display: grid;
+  flex: 1 1 15rem;
+  max-width: 22rem;
+  min-width: 0;
+  gap: 4px;
+}
+
+.fg-ledger-filters select {
+  align-self: start;
+}
+
+.fg-ledger-filters :is(input, select) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--fg-input-border);
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+}
+
+.fg-ledger-scroll {
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.fg-ledger-scroll:focus-visible {
+  outline-offset: -2px;
+}
+
+.fg-ledger-table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  text-align: start;
+  font-size: 13px;
+}
+
+.fg-ledger-table :is(th, td) {
+  padding: var(--fg-row-pad, 11px) clamp(9px, 2vw, 18px);
+  border-bottom: 1px solid var(--fg-divider);
+}
+
+.fg-ledger-table th {
+  background: var(--fg-surface-2);
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.fg-ledger-table :is(th, td):nth-child(n + 3) {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-ledger-table td:first-child {
+  white-space: nowrap;
+}
+
+.fg-ledger-table small,
+.fg-ledger-search small {
+  display: block;
+  color: var(--fg-muted);
+}
+
+.fg-ledger-selectable {
+  cursor: pointer;
+}
+
+.fg-ledger-selectable:hover,
+.fg-ledger-selectable:focus-within {
+  background: var(--fg-hover);
+}
+
+.fg-ledger-detail-button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-text);
+  font-weight: 650;
+  text-align: start;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.fg-ledger-detail-button:hover {
+  text-decoration: underline;
+}
+
+.fg-ledger-pagination {
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--fg-surface);
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.fg-ledger-pagination-controls {
+  gap: 8px;
+}
+
+.fg-record-drawer.fg-modal {
+  --modal-enter: 16px 0;
+  inset: 0 0 0 auto;
+  width: min(100%, 31rem);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.fg-record-drawer > .fg-modal-body {
+  display: grid;
+  gap: 20px;
+  padding: clamp(16px, 4vw, 28px);
+}
+
+.fg-record-drawer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fg-record-drawer :is(h2, h3, p, dl, dd) {
+  margin: 0;
+}
+
+.fg-record-drawer h2 {
+  font-size: clamp(22px, 4vw, 30px);
+  letter-spacing: -0.045em;
+}
+
+.fg-record-drawer header button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--fg-border);
+  border-radius: var(--radius-sm);
+  background: var(--fg-surface-2);
+  font-size: 24px;
+}
+
+.fg-record-amount {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  text-align: start;
+}
+
+.fg-record-amount.credit {
+  background: var(--fg-hero);
+  color: var(--fg-emerald);
+}
+
+.fg-record-amount.debit {
+  background: var(--fg-hero);
+  color: var(--fg-analytics-coral);
+}
+
+.fg-record-amount time {
+  color: var(--fg-inverse-muted);
+}
+
+.fg-record-amount strong {
+  font-size: clamp(26px, 6vw, 42px);
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-record-narration,
+.fg-record-source {
+  padding-block: 16px;
+  border-block-end: 1px solid var(--fg-divider);
+}
+
+.fg-record-narration h3 {
+  margin-bottom: 5px;
+  color: var(--fg-muted);
+  font-size: 13px;
+}
+
+.fg-record-source > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 6px;
+  padding-block: 4px;
+}
+
+.fg-record-source dd {
+  text-align: end;
+  font-weight: 650;
+}
+
+.fg-record-source dt {
+  color: var(--fg-muted);
+}
+
+.fg-ledger-skeleton {
+  display: grid;
+  gap: 11px;
+  margin-top: 16px;
+}
+
+.fg-ledger-skeleton .fg-skeleton:last-child {
+  width: 75%;
+}
+
+@container ledger (width >= 53rem) {
+  .fg-ledger-kpis {
+    grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .fg-ledger-kpis .fg-ledger-lead {
+    grid-column: 1;
+  }
+}

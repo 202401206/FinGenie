@@ -9,8 +9,10 @@ from typing import Any
 from uuid import UUID
 
 from app.ai.claim_guard import evidence_from_tool_results, verify_claims_response
-from app.ai.number_guard import verify_tool_results_text
-from app.ai.providers.groq_provider import GroqProvider
+from app.ai.number_guard import GuardIssue, verify_tool_results_text
+from app.ai.providers import LLMProvider
+from app.ai.providers.gemini_provider import GeminiAPIError
+from app.ai.providers.groq_provider import GroqAPIError
 from app.ai.tools import ToolResult
 
 
@@ -65,8 +67,10 @@ async def verify_and_retry_text(
     initial_text: str,
     tool_results: Sequence[ToolResult],
     messages: list[dict[str, Any]],
-    llm: GroqProvider,
+    llm: LLMProvider,
     max_retries: int = 2,
+    *,
+    initial_finish_reason: str = "stop",
 ) -> str:
     """Verifies generated text against tool results with bounded corrective retries.
 
@@ -74,43 +78,31 @@ async def verify_and_retry_text(
     times with the exact issue details. If verification still fails, raises AIValidationError.
     """
     current_text = initial_text
+    finished = initial_finish_reason == "stop"
     conversation = list(messages)
-    last_finish_reason = "stop"
-    has_tool_calls = False
 
     for attempt in range(max_retries + 1):
         current_text = _normalize_llm_formatting(current_text)
         check = verify_tool_results_text(current_text, tool_results)
-        if check.valid and last_finish_reason == "stop" and not has_tool_calls:
+        if check.valid and finished and current_text.strip():
             return current_text
+        issues = check.issues
+        if not finished or not current_text.strip():
+            issues = (
+                *issues,
+                GuardIssue(
+                    "reply", "Response was incomplete; return a complete answer."
+                ),
+            )
 
         if attempt == max_retries:
-            if last_finish_reason != "stop" or has_tool_calls:
-                reason = (
-                    "with pending tool calls"
-                    if has_tool_calls
-                    else f"truncated with finish_reason='{last_finish_reason}'"
-                )
-                raise AIValidationError(
-                    f"Generated financial response was incomplete ({reason}) during correction retry."
-                )
-            issue_summary = "; ".join(f"'{i.token}' ({i.reason})" for i in check.issues)
+            issue_summary = "; ".join(f"'{i.token}' ({i.reason})" for i in issues)
             raise AIValidationError(
                 f"Generated financial response failed numeric verification: {issue_summary}",
-                issues=[f"{i.token}: {i.reason}" for i in check.issues],
+                issues=[f"{i.token}: {i.reason}" for i in issues],
             )
 
-        if last_finish_reason == "length":
-            issue_details = (
-                "Response was cut off mid-sentence due to token length limit"
-            )
-        elif has_tool_calls:
-            issue_details = "Response requested tool calls instead of providing a final text correction"
-        elif last_finish_reason != "stop":
-            issue_details = f"Response finished unexpectedly with finish_reason='{last_finish_reason}'"
-        else:
-            issue_details = "; ".join(f"'{i.token}' ({i.reason})" for i in check.issues)
-
+        issue_details = "; ".join(f"'{i.token}' ({i.reason})" for i in issues)
         corrective_prompt = (
             f"SECURITY REJECTION: Your previous response contained unverified numbers or disallowed formatting: "
             f"{issue_details}.\n"
@@ -147,10 +139,10 @@ async def verify_and_retry_text(
         retry_response = await llm.generate(
             messages=retry_messages, temperature=0.1, timeout=60.0
         )
-        last_finish_reason = getattr(retry_response, "finish_reason", "stop") or "stop"
-        has_tool_calls = bool(getattr(retry_response, "tool_calls", None))
-        if retry_response.content and retry_response.content.strip():
-            current_text = retry_response.content
+        current_text = retry_response.content or ""
+        finished = (
+            retry_response.finish_reason == "stop" and not retry_response.tool_calls
+        )
         conversation.append({"role": "assistant", "content": current_text})
         conversation.append({"role": "user", "content": corrective_prompt})
 
@@ -160,7 +152,7 @@ async def verify_and_retry_text(
 async def generate_verified_claims(
     tool_results: list[ToolResult],
     data: dict[str, Any],
-    llm: GroqProvider | None = None,
+    llm: LLMProvider | None = None,
 ) -> tuple[str, list[ToolResult]]:
     """Render verified claims and return only the calculations shown in the answer."""
     metadata = data.get("source_metadata")
@@ -225,7 +217,13 @@ async def generate_verified_claims(
             {"role": "user", "content": f"Verified claims:\n{candidate_json}"},
         ]
         for attempt in range(3):
-            response = await llm.generate(messages=conversation, temperature=0.0)
+            try:
+                response = await llm.generate(messages=conversation, temperature=0.0)
+            except (GeminiAPIError, GroqAPIError) as error:
+                if error.status_code not in {429, 503, 504}:
+                    raise
+                # The local payload already passed complete, scoped verification.
+                break
             check = verify_claims_response(
                 response.content or "",
                 evidence,

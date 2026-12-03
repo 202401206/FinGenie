@@ -1,0 +1,99 @@
+{
+  "scope": "Synthetic files only; no real accounts or seeded hosted workspaces",
+  "fixtures": [
+    {
+      "path": "backend/tests/parsers/fixtures/synthetic_bank_statement.csv",
+      "user_type": "personal",
+      "document_type": "bank_statement",
+      "expected": {
+        "currency": "INR",
+        "net_cash_flow": 2500,
+        "closing_balance": 12500,
+        "projection_error": "insufficient_history"
+      },
+      "sha256": "b78c4b03cb932448c82326b469ecbe79a05c7d1722cc8f1aea68b625a5087f98"
+    },
+    {
+      "path": "backend/tests/parsers/fixtures/synthetic_bank_layout_b.csv",
+      "user_type": "business",
+      "document_type": "bank_statement",
+      "expected": {
+        "currency": "USD",
+        "net_cash_flow": 11000,
+        "closing_balance": 36000,
+        "projection_error": "insufficient_history"
+      },
+      "sha256": "c206209d805083b3ea5dcddadeea158c803eb26a8c0bd08dc3e6da24c0e7461e"
+    },
+    {
+      "path": "backend/tests/parsers/fixtures/synthetic_bank_statement_projection_history.csv",
+      "user_type": "personal",
+      "document_type": "bank_statement",
+      "expected": {
+        "currency": "INR",
+        "net_cash_flow": -9000,
+        "closing_balance": 9000,
+        "forecast": [
+          6000,
+          3000,
+          0
+        ],
+        "runway": 3
+      },
+      "sha256": "095ac4002e3d05d2de54bb60f82a5017808a5c9b048d05f6a7be084ee9974124"
+    },
+    {
+      "path": "backend/tests/parsers/fixtures/synthetic_balance_sheet_layout_a.csv",
+      "user_type": "business",
+      "document_type": "balance_sheet",
+      "expected": {
+        "currency": "INR",
+        "working_capital": 7000000,
+        "current_ratio": 1.875,
+        "projection_error": "unsupported_document_type"
+      },
+      "sha256": "d452872864072a58dd69a94f8f417df17b27c1a63ed3da8ed25618b30163e6f9"
+    },
+    {
+      "path": "backend/tests/parsers/fixtures/synthetic_balance_sheet_layout_b.csv",
+      "user_type": "business",
+      "document_type": "balance_sheet",
+      "expected": {
+        "currency": "USD",
+        "working_capital": 400000000,
+        "current_ratio": 2,
+        "projection_error": "unsupported_document_type"
+      },
+      "sha256": "df9628f999183fe7c44b46d21509fcd145a511d3ba22a2e905f0485f05c40bfb"
+    },
+    {
+      "path": "submission/anshuman/fixtures/bank-projection-history.xlsx",
+      "user_type": "personal",
+      "document_type": "bank_statement",
+      "expected": {
+        "currency": "INR",
+        "net_cash_flow": -9000,
+        "closing_balance": 9000,
+        "forecast": [
+          6000,
+          3000,
+          0
+        ],
+        "runway": 3
+      },
+      "sha256": "d6c0ee05c7ebb5095d664d03260d4e2f114198cea7b9e3cc3db3d7cbf0a93659"
+    },
+    {
+      "path": "submission/anshuman/fixtures/business-balance-layout-b.xlsx",
+      "user_type": "business",
+      "document_type": "balance_sheet",
+      "expected": {
+        "currency": "USD",
+        "working_capital": 400000000,
+        "current_ratio": 2,
+        "projection_error": "unsupported_document_type"
+      },
+      "sha256": "a46264003bd410b3f596a3c7181b9e7cec48ada928e704b7e8a5a6e64dad4a1e"
+    }
+  ]
+}

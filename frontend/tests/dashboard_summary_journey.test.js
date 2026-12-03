@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setSupabaseClientForTesting } from "../src/services/supabase.js";
 import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -275,6 +276,14 @@ test("readiness errors require a context change before another attempt", async (
 });
 
 test("production API functions consume the verified dashboard envelope and post an empty summary request", async (t) => {
+  setSupabaseClientForTesting({
+    auth: {
+      getSession: async () => ({
+        data: { session: { access_token: "summary-test-token" } },
+      }),
+    },
+  });
+  t.after(() => setSupabaseClientForTesting(null));
   const requests = [];
   let badDocument = false;
   t.mock.method(globalThis, "fetch", async (url, options) => {

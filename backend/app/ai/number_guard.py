@@ -52,6 +52,9 @@ class VerificationResult:
         return not self.issues
 
 
+MAX_SCOPED_ANALYSIS_LINES = 50
+
+
 def verify_tool_results_text(
     text: str,
     tool_results: Sequence[ToolEvidence],
@@ -78,7 +81,7 @@ def verify_tool_results_text(
         lines = text.strip().splitlines()
         known = {fact.line for fact in analysis_evidence.facts}
         if (
-            not 1 <= len(lines) <= 50
+            not 1 <= len(lines) <= MAX_SCOPED_ANALYSIS_LINES
             or len(lines) != len(set(lines))
             or not set(lines) <= known
         ):

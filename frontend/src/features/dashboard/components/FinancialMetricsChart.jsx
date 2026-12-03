@@ -1,8 +1,29 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
+import { usePreferences } from "../../../hooks/usePreferences.js";
 import {
   formatCurrency,
   formatCurrencyLabel,
 } from "../../../utils/formatters.js";
+
+function ChartTrack({ value, label, target = false, children }) {
+  return (
+    <div
+      className="fg-chart-track"
+      role={value == null ? undefined : "group"}
+      tabIndex={value == null ? undefined : 0}
+      aria-label={value == null ? undefined : `${label}: ${value}`}
+    >
+      <div className={`fg-bar-track${target ? " fg-bar-target" : ""}`}>
+        {children}
+      </div>
+      {value != null && (
+        <div className="fg-chart-tooltip" aria-hidden="true">
+          {value}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Accessible, responsive visualization for verified analysis metrics.
@@ -14,8 +35,69 @@ export function FinancialMetricsChart({
   metrics = [],
   documentType = "bank_statement",
   currency = null,
+  chartMotion,
 }) {
+  const settings = usePreferences()?.interface;
+  const panelRef = useRef(null);
+  const played = useRef(false);
+  const seen = chartMotion?.seen;
+  const key = chartMotion?.key ? `${chartMotion.key}:${documentType}` : null;
+  const chartKeys =
+    documentType === "balance_sheet"
+      ? ["working_capital", "current_ratio", "balance_difference"]
+      : ["total_credit", "total_debit", "net_cash_flow"];
+  const hasData = metrics?.some(
+    (metric) =>
+      chartKeys.includes(metric.key) &&
+      metric.status === "available" &&
+      metric.value != null,
+  );
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (
+      !panel ||
+      settings?.privacy ||
+      !hasData ||
+      (key ? seen?.has(key) : played.current)
+    )
+      return;
+    function reveal() {
+      if (key) seen?.add(key);
+      else played.current = true;
+      if (
+        settings?.animations !== false &&
+        !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ) {
+        panel.classList.add("fg-chart-appear");
+      }
+    }
+    if (typeof IntersectionObserver !== "function") {
+      reveal();
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        reveal();
+      },
+      { threshold: 0.15 },
+    );
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [hasData, key, seen, settings?.privacy, settings?.animations]);
+
   if (!metrics || metrics.length === 0) return null;
+  if (settings?.privacy)
+    return (
+      <section className="fg-metrics-chart-panel" aria-label="Financial chart">
+        <h3 className="fg-chart-title">Chart hidden</h3>
+        <p className="fg-private-note">
+          Privacy mode hides financial figures and chart values.
+        </p>
+      </section>
+    );
 
   const displayCurrency = formatCurrencyLabel(currency);
 
@@ -47,6 +129,7 @@ export function FinancialMetricsChart({
     return (
       <section
         className="fg-metrics-chart-panel"
+        ref={panelRef}
         aria-label="Balance Sheet Liquidity Analysis"
       >
         <div className="fg-chart-header">
@@ -65,15 +148,16 @@ export function FinancialMetricsChart({
             <div className="fg-chart-card-val">
               {wcAvailable ? formatCurrency(wcValue, currency) : "—"}
             </div>
-            <div className="fg-bar-track">
+            <ChartTrack
+              value={wcAvailable ? formatCurrency(wcValue, currency) : null}
+              label="Working capital"
+            >
               <div
                 className={`fg-bar-fill ${wcAvailable && wcValue >= 0 ? "positive" : wcAvailable ? "negative" : "unavailable"}`}
                 style={{ width: wcAvailable ? "100%" : "0%" }}
-                role="progressbar"
-                aria-valuenow={wcAvailable ? wcValue : undefined}
-                aria-label="Working Capital"
+                aria-hidden="true"
               />
-            </div>
+            </ChartTrack>
             <span className="fg-chart-subtext">
               {wcAvailable
                 ? wcValue >= 0
@@ -93,19 +177,21 @@ export function FinancialMetricsChart({
             <div className="fg-chart-card-val ratio">
               {ratioAvailable ? ratioValue.toFixed(2) : "—"}
             </div>
-            <div className="fg-bar-track">
+            <ChartTrack
+              value={ratioAvailable ? ratioValue.toFixed(2) : null}
+              label="Current ratio"
+              target={ratioAvailable}
+            >
               <div
                 className={`fg-bar-fill ${ratioAvailable && ratioValue >= 1.5 ? "healthy" : ratioAvailable ? "warning" : "unavailable"}`}
                 style={{
                   width: ratioAvailable
-                    ? `${Math.min(100, (ratioValue / 3) * 100)}%`
+                    ? `${Math.max(0, Math.min(100, (ratioValue / 3) * 100))}%`
                     : "0%",
                 }}
-                role="progressbar"
-                aria-valuenow={ratioAvailable ? ratioValue : undefined}
-                aria-label="Current Ratio"
+                aria-hidden="true"
               />
-            </div>
+            </ChartTrack>
             <span className="fg-chart-subtext">
               {ratioAvailable
                 ? `Standard target: ≥ 1.50 • Current: ${ratioValue.toFixed(2)}`
@@ -123,15 +209,16 @@ export function FinancialMetricsChart({
             <div className="fg-chart-card-val">
               {diffAvailable ? formatCurrency(diffValue, currency) : "—"}
             </div>
-            <div className="fg-bar-track">
+            <ChartTrack
+              value={diffAvailable ? formatCurrency(diffValue, currency) : null}
+              label="Balance difference"
+            >
               <div
                 className={`fg-bar-fill ${diffAvailable && diffValue === 0 ? "balanced" : diffAvailable ? "negative" : "unavailable"}`}
                 style={{ width: diffAvailable ? "100%" : "0%" }}
-                role="progressbar"
-                aria-valuenow={diffAvailable ? diffValue : undefined}
-                aria-label="Balance Difference"
+                aria-hidden="true"
               />
-            </div>
+            </ChartTrack>
             <span className="fg-chart-subtext">
               {diffAvailable
                 ? diffValue === 0
@@ -177,12 +264,12 @@ export function FinancialMetricsChart({
   const netVal = netAvailable ? Number(netMetric.value) : null;
 
   const hasAnyAvailable = creditAvailable || debitAvailable || netAvailable;
-  const maxVal = Math.max(
-    creditVal || 0,
-    debitVal || 0,
-    netVal !== null ? Math.abs(netVal) : 0,
-    1,
+  const largestAmount = Math.max(
+    creditVal ?? 0,
+    debitVal ?? 0,
+    Math.abs(netVal ?? 0),
   );
+  const maxVal = Math.max(largestAmount, 1);
 
   const creditPct = creditAvailable
     ? Math.min(100, Math.round((creditVal / maxVal) * 100))
@@ -197,6 +284,7 @@ export function FinancialMetricsChart({
   return (
     <section
       className="fg-metrics-chart-panel"
+      ref={panelRef}
       aria-label="Statement Cash Flow Distribution Chart"
     >
       <div className="fg-chart-header">
@@ -213,7 +301,10 @@ export function FinancialMetricsChart({
           {/* Credits / Inflow Bar */}
           <div className="fg-chart-row">
             <div className="fg-chart-row-meta">
-              <span className="fg-chart-row-label">Total Inflow (Credits)</span>
+              <span className="fg-chart-row-label">
+                <i className="fg-chart-key credit" aria-hidden="true" />
+                Total Inflow (Credits)
+              </span>
               <span className="fg-chart-row-val">
                 {creditAvailable
                   ? formatCurrency(creditVal, currency)
@@ -222,7 +313,12 @@ export function FinancialMetricsChart({
                     : "—"}
               </span>
             </div>
-            <div className="fg-bar-track">
+            <ChartTrack
+              value={
+                creditAvailable ? formatCurrency(creditVal, currency) : null
+              }
+              label="Total inflow"
+            >
               {creditAvailable ? (
                 <div
                   className="fg-bar-fill credit"
@@ -239,13 +335,16 @@ export function FinancialMetricsChart({
                   style={{ width: "0%" }}
                 />
               )}
-            </div>
+            </ChartTrack>
           </div>
 
           {/* Debits / Outflow Bar */}
           <div className="fg-chart-row">
             <div className="fg-chart-row-meta">
-              <span className="fg-chart-row-label">Total Outflow (Debits)</span>
+              <span className="fg-chart-row-label">
+                <i className="fg-chart-key debit" aria-hidden="true" />
+                Total Outflow (Debits)
+              </span>
               <span className="fg-chart-row-val">
                 {debitAvailable
                   ? formatCurrency(debitVal, currency)
@@ -254,7 +353,10 @@ export function FinancialMetricsChart({
                     : "—"}
               </span>
             </div>
-            <div className="fg-bar-track">
+            <ChartTrack
+              value={debitAvailable ? formatCurrency(debitVal, currency) : null}
+              label="Total outflow"
+            >
               {debitAvailable ? (
                 <div
                   className="fg-bar-fill debit"
@@ -271,13 +373,19 @@ export function FinancialMetricsChart({
                   style={{ width: "0%" }}
                 />
               )}
-            </div>
+            </ChartTrack>
           </div>
 
           {/* Net Cash Flow Bar */}
           <div className="fg-chart-row">
             <div className="fg-chart-row-meta">
-              <span className="fg-chart-row-label">Net Cash Flow</span>
+              <span className="fg-chart-row-label">
+                <i
+                  className={`fg-chart-key ${netVal < 0 ? "debit" : "net"}`}
+                  aria-hidden="true"
+                />
+                Net Cash Flow
+              </span>
               <span
                 className={`fg-chart-row-val ${netAvailable && netVal >= 0 ? "positive" : netAvailable ? "negative" : ""}`}
               >
@@ -288,13 +396,19 @@ export function FinancialMetricsChart({
                     : "—"}
               </span>
             </div>
-            <div className="fg-bar-track">
+            <ChartTrack
+              value={netAvailable ? formatCurrency(netVal, currency) : null}
+              label="Net cash flow"
+            >
               {netAvailable ? (
                 <div
                   className={`fg-bar-fill ${netVal >= 0 ? "net-positive" : "net-negative"}`}
                   style={{ width: `${netPct}%` }}
                   role="progressbar"
-                  aria-valuenow={netVal}
+                  aria-valuenow={Math.abs(netVal)}
+                  aria-valuemin={0}
+                  aria-valuemax={maxVal}
+                  aria-valuetext={formatCurrency(netVal, currency)}
                   aria-label="Net Cash Flow"
                 />
               ) : (
@@ -303,8 +417,14 @@ export function FinancialMetricsChart({
                   style={{ width: "0%" }}
                 />
               )}
-            </div>
+            </ChartTrack>
           </div>
+          {largestAmount >= 1 && (
+            <div className="fg-chart-axis" aria-hidden="true">
+              <span>{formatCurrency(0, currency)}</span>
+              <span>{formatCurrency(maxVal, currency)}</span>
+            </div>
+          )}
         </div>
       )}
     </section>

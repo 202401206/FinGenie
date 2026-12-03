@@ -1,11 +1,21 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   createSummarySession,
   getReportAnalysis,
   getSummaryBlockedReason,
+  requestSummary,
   summaryErrorState,
 } from "./summaryService.js";
 import { DEMO_ANALYSIS, DEMO_SUMMARY } from "./summaryMock.js";
+
+const noSubscribe = () => () => {};
+const noDeadline = () => 0;
 
 const EMPTY_ANALYSIS = { data: null, error: null, loading: false };
 const EMPTY_SUMMARY = {
@@ -59,7 +69,13 @@ export function useDemoSummary(enabled) {
   }
 
   return enabled
-    ? { ...state, generate, analysis: { data: DEMO_ANALYSIS }, scenario, setScenario }
+    ? {
+        ...state,
+        generate,
+        analysis: { data: DEMO_ANALYSIS },
+        scenario,
+        setScenario,
+      }
     : null;
 }
 
@@ -69,31 +85,67 @@ export function useFinancialSummary({
   documentId,
   visible,
   ready,
+  token,
+  documentType,
+  version = "1.0",
+  cooldown,
 }) {
   const key =
     userId && workspaceId && documentId && ready
-      ? JSON.stringify([userId, workspaceId, documentId])
+      ? JSON.stringify([userId, workspaceId, documentId, version])
       : null;
-  const [session] = useState(createSummarySession);
+  const [session] = useState(() =>
+    createSummarySession({
+      cooldown,
+      async request(workspaceId, documentId, signal, options) {
+        if (options?.version !== "2.0")
+          return requestSummary(workspaceId, documentId, signal);
+        const { requestSummaryV2 } = await import("../ai-v2/api.js");
+        return requestSummaryV2(
+          { workspaceId, documentId, documentType: options.documentType },
+          signal,
+          options.token,
+        );
+      },
+    }),
+  );
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const sharedRetryAt = useSyncExternalStore(
+    cooldown?.subscribe ?? noSubscribe,
+    cooldown?.getSnapshot ?? noDeadline,
+  );
   const [analysisState, setAnalysisState] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const analysisKey = visible ? key : null;
+  const [requestedKey, setRequestedKey] = useState(null);
+  const currentToken = useRef(token);
+
+  useLayoutEffect(() => {
+    currentToken.current = token;
+  }, [token]);
+  const analysisKey = visible || requestedKey === key ? key : null;
 
   useEffect(() => {
+    if (visible || !key) setRequestedKey(key);
+  }, [key, visible]);
+
+  useLayoutEffect(() => {
     session.setContext(key, userId);
     return () => session.setContext(null, userId);
   }, [session, key, userId]);
 
   useEffect(() => {
-    if (!snapshot.retryAt) return;
-    const remaining = snapshot.retryAt - Date.now();
+    const deadline = Math.max(snapshot.retryAt, sharedRetryAt);
+    if (!deadline) return;
+    const remaining = deadline - Date.now();
     const timer = setTimeout(
-      session.expireCooldown,
+      () => {
+        session.expireCooldown();
+        cooldown?.expire();
+      },
       Math.min(Math.max(remaining, 0), 2_147_483_647),
     );
     return () => clearTimeout(timer);
-  }, [session, snapshot.retryAt]);
+  }, [session, snapshot.retryAt, sharedRetryAt, cooldown]);
 
   useEffect(() => {
     if (!analysisKey) {
@@ -102,7 +154,12 @@ export function useFinancialSummary({
     }
 
     const controller = new AbortController();
-    getReportAnalysis(workspaceId, documentId, controller.signal).then(
+    getReportAnalysis(
+      workspaceId,
+      documentId,
+      controller.signal,
+      currentToken.current,
+    ).then(
       (data) => {
         if (!controller.signal.aborted)
           setAnalysisState({
@@ -131,18 +188,32 @@ export function useFinancialSummary({
       ? analysisState
       : { ...EMPTY_ANALYSIS, loading: Boolean(analysisKey) };
   const state = snapshot.key === key ? snapshot : EMPTY_SUMMARY;
-  const retryAt = snapshot.userId === userId ? snapshot.retryAt : 0;
-  const blockedReason = getSummaryBlockedReason(analysis.data?.analysis);
+  const retryAt = Math.max(
+    sharedRetryAt,
+    snapshot.userId === userId ? snapshot.retryAt : 0,
+  );
+  const blockedReason =
+    version === "2.0" ? null : getSummaryBlockedReason(analysis.data?.analysis);
 
   return {
     ...state,
+    version,
     retryAt,
     analysis,
     blockedReason,
     retryAnalysis: () => setAttempt((value) => value + 1),
     generate() {
+      if (version === "2.0") {
+        if (!currentToken.current) return;
+        return session.generate(key, workspaceId, documentId, {
+          version,
+          documentType,
+          token: currentToken.current,
+          retainReport: true,
+        });
+      }
       if (analysis.data && !blockedReason)
-        session.generate(key, workspaceId, documentId);
+        return session.generate(key, workspaceId, documentId);
     },
   };
 }

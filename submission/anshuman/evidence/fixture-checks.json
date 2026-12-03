@@ -1,0 +1,17 @@
+{
+  "run_at_utc": "2026-12-03T07:14:01.116112+00:00",
+  "checks": [
+    {
+      "fixture": "submission/anshuman/fixtures/bank-projection-history.xlsx",
+      "status": "PASS",
+      "check": "Real XLSX parser and calculator match the independently specified expected values",
+      "sha256": "d6c0ee05c7ebb5095d664d03260d4e2f114198cea7b9e3cc3db3d7cbf0a93659"
+    },
+    {
+      "fixture": "submission/anshuman/fixtures/business-balance-layout-b.xlsx",
+      "status": "PASS",
+      "check": "Real XLSX parser and calculator match the independently specified expected values",
+      "sha256": "a46264003bd410b3f596a3c7181b9e7cec48ada928e704b7e8a5a6e64dad4a1e"
+    }
+  ]
+}
