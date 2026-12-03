@@ -2,6 +2,11 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "./hooks/useAuth.js";
 import { LoginPage } from "./features/auth/LoginPage.jsx";
 import { SignUpPage } from "./features/auth/SignUpPage.jsx";
+import {
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  AuthCallbackPage,
+} from "./features/auth/index.js";
 import { TransactionHistoryPage } from "./features/transactions/TransactionHistoryPage.jsx";
 import { TransactionDetailDrawer } from "./features/transactions/TransactionDetailDrawer.jsx";
 import UploadPage from "./features/upload/UploadPage.jsx";
@@ -25,6 +30,7 @@ import {
 } from "./services/api.js";
 import { adaptTransactionList } from "./utils/transactionAdapter.js";
 import { DEMO_TRANSACTIONS } from "./features/summary/summaryMock.js";
+import { sanitizeReturnPath } from "./features/auth/utils/urlSecurity.js";
 
 function PlaceholderPage({ title, description }) {
   return (
@@ -100,13 +106,58 @@ const EMPTY_DOCUMENT = {
   error: null,
 };
 
+function resolveRouteTarget(pathname) {
+  const cleanPath = (pathname || "/").split("?")[0].split("#")[0];
+  if (cleanPath.startsWith("/workspaces/")) {
+    const parts = cleanPath.split("/");
+    const rawWsId = parts[2];
+    const wsId = rawWsId ? decodeURIComponent(rawWsId) : null;
+    const subRoute = parts[3] || "";
+    let page = "transactions";
+    if (subRoute === "dashboard") {
+      page = "dashboard";
+    } else if (subRoute === "transactions") {
+      page = "transactions";
+    } else if (subRoute === "chat" || subRoute === "assistant") {
+      page = "assistant";
+    }
+    return { page, workspaceId: wsId };
+  }
+  if (cleanPath.startsWith("/dashboard")) {
+    return { page: "dashboard", workspaceId: null };
+  }
+  if (cleanPath.startsWith("/transactions")) {
+    return { page: "transactions", workspaceId: null };
+  }
+  if (cleanPath.startsWith("/upload")) {
+    return { page: "upload", workspaceId: null };
+  }
+  if (cleanPath.startsWith("/settings")) {
+    return { page: "settings", workspaceId: null };
+  }
+  return { page: "home", workspaceId: null };
+}
+
 export function App() {
-  const { session, user, loading, signOut } = useAuth();
+  const {
+    user,
+    session,
+    status,
+    error: authError,
+    retrySessionVerification,
+    signOut,
+  } = useAuth();
+  const initialPathname =
+    typeof window !== "undefined" ? window.location.pathname : "/";
+  const initialRoute = resolveRouteTarget(initialPathname);
+
   const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
-  const [activePage, setActivePage] = useState("home");
+  const [activePage, setActivePage] = useState(initialRoute.page);
   const [demoRequested, setDemoRequested] = useState(false);
   const isDemoMode = demoRequested && !session && !user;
   const [demoDocumentType, setDemoDocumentType] = useState("bank_statement");
+  const [logoutNotice, setLogoutNotice] = useState(null);
+  const [currentPath, setCurrentPath] = useState(initialPathname);
 
   // The drawer binds to the workspace it was opened from.
   // Clearing ledger also closes the drawer.
@@ -161,7 +212,7 @@ export function App() {
   }, [currentUserId, clearWorkspace]);
 
   const handleDeletionState = useCallback((userId, state) => {
-    setDeletionByUser(previous => ({ ...previous, [userId]: state }));
+    setDeletionByUser((previous) => ({ ...previous, [userId]: state }));
   }, []);
 
   useEffect(() => {
@@ -188,18 +239,24 @@ export function App() {
     window.addEventListener("fingenie:financial-data-deleted", handleDeleted);
     return () => {
       window.removeEventListener("storage", handleStorage);
-      window.removeEventListener("fingenie:financial-data-deleted", handleDeleted);
+      window.removeEventListener(
+        "fingenie:financial-data-deleted",
+        handleDeleted,
+      );
     };
   }, [currentUserId, clearWorkspace, handleDeletionState]);
 
   const deletionState = currentUserId ? deletionByUser[currentUserId] : null;
   const docContext =
-    selectedDocument.userId === currentUserId ? selectedDocument : EMPTY_DOCUMENT;
+    selectedDocument.userId === currentUserId
+      ? selectedDocument
+      : EMPTY_DOCUMENT;
   const summary = useFinancialSummary({
     userId: currentUserId,
     workspaceId: docContext.workspaceId,
     documentId: docContext.metadata?.id,
-    ready: !isDemoMode && !deletionState && docContext.metadata?.status === "parsed",
+    ready:
+      !isDemoMode && !deletionState && docContext.metadata?.status === "parsed",
     visible: activePage === "summary" || activePage === "dashboard",
   });
   const demoSummary = useDemoSummary(isDemoMode);
@@ -225,6 +282,8 @@ export function App() {
       );
     };
   }, [assistantConversation, currentUserId]);
+  const lastUserIdRef = useRef(null);
+  const pendingWorkspaceIdRef = useRef(initialRoute.workspaceId);
 
   // ── Core ledger loader ───────────────────────────────────────────────────────
   const loadWorkspaceLedger = useCallback(
@@ -235,7 +294,8 @@ export function App() {
       const gen = ++requestGenRef.current;
       const scope = { accountId: currentUserId, workspaceId };
       const context = { ...EMPTY_DOCUMENT, userId: currentUserId, workspaceId };
-      const failedDetails = (error) => setSelectedDocument({ ...context, error });
+      const failedDetails = (error) =>
+        setSelectedDocument({ ...context, error });
       let detailsLoaded = false;
       setSelectedDocument((previous) =>
         !selecting &&
@@ -339,13 +399,20 @@ export function App() {
           };
         }
 
-        if (documentMetadata) documentMetadata.document_type = workspace?.document_type;
+        if (documentMetadata)
+          documentMetadata.document_type = workspace?.document_type;
         detailsLoaded = true;
-        setSelectedDocument({ ...context, metadata: documentMetadata, error: preError });
+        setSelectedDocument({
+          ...context,
+          metadata: documentMetadata,
+          error: preError,
+        });
 
         const isBalanceSheet = workspace?.document_type === "balance_sheet";
         if (isBalanceSheet && selecting) {
-          setActivePage((page) => (page === "transactions" ? "dashboard" : page));
+          setActivePage((page) =>
+            page === "transactions" ? "dashboard" : page,
+          );
         }
 
         // Only bank statements have transaction pages.
@@ -436,11 +503,88 @@ export function App() {
     [currentUserId, transactionsLimit],
   );
 
+  // ── Account boundary & deep-link workspace loading ──────────────────────────
+  // When the authenticated user ID changes (login, logout, account switch),
+  // invalidate all in-flight requests and clear all workspace/ledger state.
+  // After verified authentication, load any pending deep-linked workspace.
+
+  useEffect(() => {
+    if (lastUserIdRef.current !== currentUserId) {
+      requestGenRef.current += 1;
+      setLedger(EMPTY_LEDGER);
+      setSelectedTx(null);
+      setLedgerCtxId(null);
+      setDemoRequested(false);
+      lastUserIdRef.current = currentUserId;
+    }
+
+    if (status === "authenticated" && currentUserId) {
+      setLogoutNotice(null);
+      if (pendingWorkspaceIdRef.current) {
+        const wsId = pendingWorkspaceIdRef.current;
+        pendingWorkspaceIdRef.current = null;
+        loadWorkspaceLedger(wsId, 0);
+      }
+    }
+  }, [currentUserId, status, loadWorkspaceLedger]);
+
+  const navigateToDestination = useCallback(
+    (dest) => {
+      const target = sanitizeReturnPath(dest);
+      let nextPath = target.split("?")[0].split("#")[0] || "/";
+      if (typeof window !== "undefined") {
+        const parsed = new URL(target, window.location.origin);
+        nextPath = parsed.pathname;
+        window.history.pushState({}, "", target);
+        setCurrentPath(nextPath);
+      }
+      setLogoutNotice(null);
+
+      const resolved = resolveRouteTarget(nextPath);
+      setActivePage(resolved.page);
+      if (resolved.workspaceId) {
+        if (
+          status === "authenticated" &&
+          currentUserId &&
+          lastUserIdRef.current === currentUserId
+        ) {
+          pendingWorkspaceIdRef.current = null;
+          loadWorkspaceLedger(resolved.workspaceId, 0);
+        } else {
+          pendingWorkspaceIdRef.current = resolved.workspaceId;
+        }
+      }
+    },
+    [status, currentUserId, loadWorkspaceLedger],
+  );
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (typeof window !== "undefined") {
+        const nextPath = window.location.pathname;
+        setCurrentPath(nextPath);
+        const resolved = resolveRouteTarget(nextPath);
+        setActivePage(resolved.page);
+        if (
+          resolved.workspaceId &&
+          status === "authenticated" &&
+          resolved.workspaceId !== ledger.workspaceId
+        ) {
+          loadWorkspaceLedger(resolved.workspaceId, 0);
+        }
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [status, ledger.workspaceId, loadWorkspaceLedger]);
+
   // ── Workspace selection ─────────────────────────────────────────────────────
   const handleSelectWorkspace = useCallback(
     (workspaceId, workspace) => {
       setActivePage(
-        workspace?.document_type === "balance_sheet" ? "dashboard" : "transactions",
+        workspace?.document_type === "balance_sheet"
+          ? "dashboard"
+          : "transactions",
       );
       loadWorkspaceLedger(workspaceId, 0, true);
     },
@@ -484,11 +628,113 @@ export function App() {
     assistantConversation.clear();
     clearWorkspace();
     setDemoRequested(false);
-    await signOut();
+    const result = await signOut();
+    if (result && !result.remoteRevoked) {
+      setLogoutNotice(
+        result.error ||
+          "You have been signed out on this device. Remote session revocation could not be confirmed.",
+      );
+    } else if (result && !result.localCleared) {
+      setLogoutNotice(
+        "Unable to clear your local session automatically. Please clear browser storage.",
+      );
+    } else {
+      setLogoutNotice(null);
+    }
   };
 
-  // ── Auth loading screen ─────────────────────────────────────────────────────
-  if (loading) {
+  // ── Auth route mounting ────────────────────────────────────────────────────
+  if (currentPath === "/auth/callback") {
+    return <AuthCallbackPage />;
+  }
+
+  if (currentPath === "/reset-password") {
+    return <ResetPasswordPage />;
+  }
+
+  if (currentPath === "/forgot-password") {
+    return <ForgotPasswordPage />;
+  }
+
+  if (currentPath === "/signup") {
+    return (
+      <SignUpPage
+        onSignUpSuccess={() => {
+          if (typeof window !== "undefined") {
+            window.history.pushState({}, "", "/login");
+            setCurrentPath("/login");
+          }
+        }}
+        onNavigateLogin={() => {
+          if (typeof window !== "undefined") {
+            window.history.pushState({}, "", "/login");
+            setCurrentPath("/login");
+          }
+        }}
+      />
+    );
+  }
+
+  if (currentPath === "/login") {
+    return (
+      <div>
+        {logoutNotice && (
+          <div
+            data-testid="logout-notice"
+            style={{
+              background: "#FEF2F2",
+              border: "1px solid #F87171",
+              color: "#991B1B",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              margin: "16px auto",
+              maxWidth: "440px",
+              fontSize: "14px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <span>{logoutNotice}</span>
+            <button
+              type="button"
+              onClick={() => setLogoutNotice(null)}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "bold",
+                color: "#991B1B",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        <LoginPage
+          onLoginSuccess={(dest) => {
+            navigateToDestination(dest);
+          }}
+          onEnableDemoMode={() => setDemoRequested(true)}
+          onNavigateSignUp={() => {
+            if (typeof window !== "undefined") {
+              window.history.pushState({}, "", "/signup");
+              setCurrentPath("/signup");
+            }
+          }}
+          onNavigateForgotPassword={() => {
+            if (typeof window !== "undefined") {
+              window.history.pushState({}, "", "/forgot-password");
+              setCurrentPath("/forgot-password");
+            }
+          }}
+        />
+      </div>
+    );
+  }
+
+  // ── Auth loading screen (initializing) ─────────────────────────────────────
+  if (status === "initializing") {
     return (
       <div
         style={{
@@ -506,8 +752,94 @@ export function App() {
     );
   }
 
-  // ── Auth flow ───────────────────────────────────────────────────────────────
-  if (!session && !isDemoMode) {
+  // ── Auth outage / unavailable screen ───────────────────────────────────────
+  if (status === "unavailable" && !isDemoMode) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          height: "100vh",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#F4F7F5",
+          fontFamily: "sans-serif",
+          padding: "24px",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "440px",
+            width: "100%",
+            background: "white",
+            padding: "36px",
+            borderRadius: "12px",
+            border: "1px solid #E5EBE7",
+            textAlign: "center",
+          }}
+        >
+          <div style={{ fontSize: "36px", marginBottom: "12px" }}>⚠️</div>
+          <h2
+            style={{
+              fontSize: "20px",
+              fontWeight: 700,
+              margin: "0 0 8px 0",
+              color: "#B91C1C",
+            }}
+          >
+            Authentication Service Unavailable
+          </h2>
+          <p
+            style={{
+              color: "#66776D",
+              fontSize: "14px",
+              lineHeight: 1.5,
+              margin: "0 0 20px 0",
+            }}
+          >
+            {authError ||
+              "Unable to connect to the authentication service. Please check your connection or retry."}
+          </p>
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+          >
+            <button
+              type="button"
+              onClick={retrySessionVerification}
+              style={{
+                background: "#18352F",
+                color: "white",
+                border: "none",
+                padding: "10px 18px",
+                borderRadius: "8px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Retry Connection
+            </button>
+            <button
+              type="button"
+              onClick={() => setDemoRequested(true)}
+              style={{
+                background: "transparent",
+                color: "#1D8A60",
+                border: "1px solid #1D8A60",
+                padding: "10px 18px",
+                borderRadius: "8px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              ✨ Explore Demo Mode Instead
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Unauthenticated: show login/signup ────────────────────────────────────
+  if (status === "unauthenticated" && !isDemoMode) {
     if (authView === "signup") {
       return (
         <SignUpPage
@@ -517,11 +849,61 @@ export function App() {
       );
     }
     return (
-      <LoginPage
-        onLoginSuccess={() => setAuthView("login")}
+      <div>
+        {logoutNotice && (
+          <div
+            data-testid="logout-notice"
+            style={{
+              background: "#FEF2F2",
+              border: "1px solid #F87171",
+              color: "#991B1B",
+              padding: "12px 16px",
+              borderRadius: "8px",
+              margin: "16px auto",
+              maxWidth: "440px",
+              fontSize: "14px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <span>{logoutNotice}</span>
+            <button
+              type="button"
+              onClick={() => setLogoutNotice(null)}
+              style={{
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "bold",
+                color: "#991B1B",
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+        <LoginPage
+          defaultReturnTo={
+            typeof window !== "undefined" &&
+            currentPath !== "/" &&
+            currentPath !== "/login"
+              ? `${currentPath}${window.location.search}${window.location.hash}`
+              : "/documents"
+          }
+          onLoginSuccess={(dest) => {
+            navigateToDestination(dest || currentPath);
+          }}
           onEnableDemoMode={() => setDemoRequested(true)}
-        onNavigateSignUp={() => setAuthView("signup")}
-      />
+          onNavigateSignUp={() => setAuthView("signup")}
+          onNavigateForgotPassword={() => {
+            if (typeof window !== "undefined") {
+              window.history.pushState({}, "", "/forgot-password");
+              setCurrentPath("/forgot-password");
+            }
+          }}
+        />
+      </div>
     );
   }
 
@@ -562,7 +944,8 @@ export function App() {
         if (deletionState) {
           return (
             <p role="status">
-              Transactions are hidden while financial data deletion is pending. Open Settings to check progress.
+              Transactions are hidden while financial data deletion is pending.
+              Open Settings to check progress.
             </p>
           );
         }
@@ -592,8 +975,13 @@ export function App() {
           return (
             <section className="fg-placeholder-page">
               <h2>Balance sheet selected</h2>
-              <p>Transaction history is available for bank statements. View the balance sheet in the dashboard.</p>
-              <button type="button" onClick={() => handleNavigate("dashboard")}>Open dashboard</button>
+              <p>
+                Transaction history is available for bank statements. View the
+                balance sheet in the dashboard.
+              </p>
+              <button type="button" onClick={() => handleNavigate("dashboard")}>
+                Open dashboard
+              </button>
             </section>
           );
         }
@@ -687,9 +1075,7 @@ export function App() {
             isDemoMode={isDemoMode}
             workspaceId={isDemoMode ? null : docContext.workspaceId}
             analysis={isDemoMode ? demoDashboardAnalysis : null}
-            documentMetadata={
-              isDemoMode ? demoDocMeta : docContext.metadata
-            }
+            documentMetadata={isDemoMode ? demoDocMeta : docContext.metadata}
             transactions={isDemoMode ? demoList : ledger.transactions}
             total={isDemoMode ? demoList.length : ledger.total}
             offset={isDemoMode ? 0 : ledger.offset}
@@ -711,7 +1097,11 @@ export function App() {
       case "summary":
         return (
           <AISummaryPage
-            key={isDemoMode ? "demo" : `${currentUserId ?? "anonymous"}:${docContext.workspaceId ?? "none"}:${docContext.metadata?.id ?? "none"}`}
+            key={
+              isDemoMode
+                ? "demo"
+                : `${currentUserId ?? "anonymous"}:${docContext.workspaceId ?? "none"}:${docContext.metadata?.id ?? "none"}`
+            }
             {...summaryProps}
           />
         );
