@@ -33,9 +33,23 @@ import {
 } from "../demo/demoChatV2.js";
 import { demoPrompts } from "../demo/demoConversation.js";
 import { CapabilityExplorer } from "./CapabilityExplorer.jsx";
-import { capabilityHelpQuery } from "./capabilities.js";
+import { capabilities, capabilityHelpQuery } from "./capabilities.js";
 import "../ai-v2/financial.css";
 import "./AssistantPage.css";
+
+const starterTools = {
+  bank_statement: [
+    ["bank_monthly_cash_flow", "flow"],
+    ["bank_spending_categories", "outflow"],
+    ["bank_recurring_transactions", "retry"],
+    ["bank_simulate_scenario", "wallet"],
+  ],
+  balance_sheet: [
+    ["balance_sheet_verify_reconciliation", "check"],
+    ["balance_sheet_working_capital", "wallet"],
+    ["balance_sheet_current_ratio", "flow"],
+  ],
+};
 
 function documentStatus({
   blocked,
@@ -141,19 +155,47 @@ function AssistantEmptyState({
   onSuggestion,
   onChooseDocument,
   onRetryDocument,
+  v2,
+  demoSample,
   demo,
 }) {
+  let suggestions = [];
+  if (!status) {
+    if (demo) {
+      suggestions = demoPrompts(documentType)
+        .filter(
+          ([title]) => demoSample !== "unreconciled" || title !== "Liquidity",
+        )
+        .map(([title, question], index) => ({
+          title,
+          question,
+          icon: starterTools[documentType][index]?.[1] ?? "flow",
+        }));
+    } else if (v2) {
+      suggestions = starterTools[documentType].map(([id, icon]) => {
+        const { title, prompt } = capabilities.find((tool) => tool.id === id);
+        return { title, question: prompt, icon };
+      });
+    } else {
+      suggestions = SUGGESTIONS[documentType].map((id) => CALCULATIONS[id]);
+    }
+  }
   return (
     <div className="fg-chat-empty">
       <div className="fg-chat-hero-icon">
         <AssistantIcon name={status ? "document" : "sparkle"} size={31} />
       </div>
-      <h2>{status?.title ?? "What would you like to know?"}</h2>
+      <h2>
+        {status?.title ??
+          (documentType === "balance_sheet"
+            ? "Explore the balance sheet"
+            : "Explore your statement")}
+      </h2>
       <p>
         {status?.message ??
           (documentType === "balance_sheet"
-            ? "Explore liquidity and check whether your balance sheet reconciles."
-            : "Explore money in, money out, and what’s left in your statement.")}
+            ? "Check how it balances or ask how well current assets cover short-term obligations."
+            : "Trace cash flow, investigate spending, or try a what-if question.")}
       </p>
       {status ? (
         <div className="fg-chat-empty-actions">
@@ -172,21 +214,14 @@ function AssistantEmptyState({
               type="button"
               onClick={onChooseDocument}
             >
-              Upload / Recent Documents
+              Open Documents
               <AssistantIcon name="diagonal" size={16} />
             </button>
           )}
         </div>
       ) : (
         <div className="fg-chat-suggestions" aria-label="Suggested questions">
-          {(demo
-            ? demoPrompts(documentType).map(([title, question]) => ({
-                title,
-                question,
-                icon: "sparkle",
-              }))
-            : SUGGESTIONS[documentType].map((id) => CALCULATIONS[id])
-          ).map((item) => {
+          {suggestions.map((item) => {
             return (
               <button
                 className="fg-chat-suggestion"
@@ -353,7 +388,12 @@ export function AssistantPage({
     observer.observe(viewport);
     if (transcriptRef.current) observer.observe(transcriptRef.current);
     return () => observer.disconnect();
-  }, [turns, privacy]);
+  }, [activeId, turns.length, privacy]);
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (followLatest.current) viewport.scrollTop = viewport.scrollHeight;
+  }, [turns]);
 
   function handleScroll() {
     if (turns.length === 0) return;
@@ -413,6 +453,8 @@ export function AssistantPage({
       ? conversation.edit(editing.id, draft, ask)
       : conversation.send(draft, ask);
     if (!accepted) return;
+    followLatest.current = true;
+    setAtLatest(true);
     setDraft(editing?.previousDraft ?? "");
     setEditing(null);
     completeAction(true, true);
@@ -515,18 +557,6 @@ export function AssistantPage({
                 )}
               </div>
               <div className="fg-chat-header-actions">
-                <button
-                  type="button"
-                  className="fg-chat-quiet fg-chat-icon-button"
-                  aria-label="Explore Assistant tools"
-                  title="Explore Assistant tools"
-                  aria-haspopup="dialog"
-                  onClick={() =>
-                    setTools({ query: "", returnToComposer: false })
-                  }
-                >
-                  <AssistantIcon name="sources" size={19} />
-                </button>
                 {available && !privacy && (
                   <>
                     <button
@@ -579,7 +609,11 @@ export function AssistantPage({
                   </strong>
                   {activeDocument && (
                     <span>
-                      {[DOCUMENT_LABELS[documentType], activeDocument.currency]
+                      {[
+                        "Active document",
+                        DOCUMENT_LABELS[documentType],
+                        activeDocument.currency,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
@@ -667,7 +701,9 @@ export function AssistantPage({
           ) : turns.length === 0 || !available ? (
             <AssistantEmptyState
               status={status}
+              v2={v2}
               demo={demo && v2}
+              demoSample={demoSample}
               documentType={documentType}
               disabled={!canAsk}
               onSuggestion={sendSuggestion}
@@ -810,7 +846,7 @@ export function AssistantPage({
                     privacy
                       ? "Privacy mode is on"
                       : available
-                        ? "Ask about your document or type /help…"
+                        ? "Ask about this document…"
                         : "An active, processed document is required"
                   }
                   aria-describedby="fg-chat-context-note fg-chat-length"
@@ -823,38 +859,59 @@ export function AssistantPage({
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleComposerKey}
                 />
-                {v2 && pendingChatId !== null && !privacy ? (
+                <div className="fg-chat-compose-actions">
                   <button
                     type="button"
-                    className="fg-chat-send fg-chat-stop"
-                    aria-label="Stop generation"
-                    title="Stop generation"
-                    onClick={() => {
-                      conversation.stop();
-                      composerRef.current?.focus({ preventScroll: true });
-                    }}
-                  >
-                    <span aria-hidden="true" />
-                  </button>
-                ) : (
-                  <button
-                    className="fg-chat-send"
-                    type="submit"
-                    disabled={
-                      (!canAsk || !validDraft) &&
-                      (helpQuery === null || privacy || !available)
+                    className="fg-chat-quiet fg-chat-tools"
+                    aria-haspopup="dialog"
+                    aria-expanded={tools !== null}
+                    aria-controls={
+                      tools !== null ? "fg-assistant-tools" : undefined
                     }
-                    aria-label={
-                      editing ? "Resend edited question" : "Send question"
+                    onClick={() =>
+                      setTools({ query: "", returnToComposer: false })
                     }
-                    title={editing ? "Resend edited question" : "Send question"}
                   >
-                    <AssistantIcon name="send" size={21} />
+                    <AssistantIcon name="sources" size={16} /> Tools
                   </button>
-                )}
+                  {v2 && pendingChatId !== null && !privacy ? (
+                    <button
+                      type="button"
+                      className="fg-chat-send fg-chat-stop"
+                      aria-label="Stop generation"
+                      title="Stop generation"
+                      onClick={() => {
+                        conversation.stop();
+                        composerRef.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <span className="fg-chat-stop-icon" aria-hidden="true" />{" "}
+                      Stop
+                    </button>
+                  ) : (
+                    <button
+                      className="fg-chat-send"
+                      type="submit"
+                      disabled={
+                        (!canAsk || !validDraft) &&
+                        (helpQuery === null || privacy || !available)
+                      }
+                      aria-label={
+                        editing ? "Resend edited question" : "Send question"
+                      }
+                      title={
+                        editing ? "Resend edited question" : "Send question"
+                      }
+                    >
+                      <AssistantIcon name="send" size={21} />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="fg-chat-compose-meta">
-                <span>Enter to send · Shift+Enter for a new line</span>
+                <span>
+                  Enter to send · Shift+Enter for a new line · /tools to browse
+                </span>
                 <span
                   id="fg-chat-length"
                   className={

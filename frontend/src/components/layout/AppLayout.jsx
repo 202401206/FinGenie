@@ -211,20 +211,23 @@ export function AppLayout({
   }));
   let pickerStatus = "";
   if (picker === "workspace") {
-    pickerItems = (workspaceList?.items ?? []).map((item, index) => ({
-      id: item.id,
-      title: local.privacy ? `Workspace ${index + 1}` : item.name,
-      detail:
-        item.id === selectedWorkspaceId
-          ? "Current workspace"
-          : item.document_type === "balance_sheet"
-            ? "Balance sheet"
-            : "Bank statement",
-      run: () => {
-        setPicker(null);
-        onSelectWorkspace?.(item.id, item);
-      },
-    }));
+    pickerItems = (workspaceList?.items ?? []).map((item, index) => {
+      const detail =
+        item.document_type === "balance_sheet"
+          ? "Balance sheet"
+          : "Bank statement";
+      return {
+        id: item.id,
+        title: local.privacy ? `Workspace ${index + 1}` : item.name,
+        detail,
+        keywords: detail,
+        current: item.id === selectedWorkspaceId,
+        run: () => {
+          setPicker(null);
+          onSelectWorkspace?.(item.id, item);
+        },
+      };
+    });
     if (["idle", "loading"].includes(workspaceList?.status))
       pickerStatus = "Loading workspaces…";
     else if (workspaceList?.status === "error") {
@@ -242,13 +245,6 @@ export function AppLayout({
       pickerStatus = "Showing workspaces on the current library page.";
     else if (pickerItems.length === 0) {
       pickerStatus = "No saved workspaces.";
-      pickerItems = [
-        {
-          id: "documents",
-          title: "Go to Documents",
-          run: () => choosePage("home"),
-        },
-      ];
     }
   } else {
     if (onSelectWorkspace)
@@ -340,14 +336,27 @@ export function AppLayout({
                   className="fg-utility-button fg-workspace-switch"
                   title="Switch workspace"
                   aria-haspopup="dialog"
+                  aria-expanded={picker === "workspace"}
                   onClick={openWorkspacePicker}
                 >
+                  <svg
+                    className="fg-workspace-icon"
+                    viewBox="0 0 24 24"
+                    width="16"
+                    height="16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                  </svg>
                   <span>
                     {local.privacy
                       ? selectedWorkspaceId
                         ? "Workspace selected"
-                        : "Workspaces"
-                      : workspaceLabel || "Workspaces"}
+                        : "Choose workspace"
+                      : workspaceLabel || "Choose workspace"}
                   </span>
                   <svg
                     viewBox="0 0 24 24"
@@ -459,6 +468,7 @@ export function AppLayout({
         mode={picker}
         items={pickerItems}
         status={pickerStatus}
+        onBrowseDocuments={() => choosePage("home")}
         onDismiss={() => setPicker(null)}
       />
     </div>

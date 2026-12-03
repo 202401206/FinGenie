@@ -1,6 +1,25 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+function MoreSourceRows({ rows, renderAction }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className="fg-v2-source-rows"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary>More source rows ({rows.length})</summary>
+      {open && (
+        <ul>
+          {rows.map((row) => (
+            <li key={row}>{renderAction(row)}</li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
 export function ReportEvidence({
   sourceRefs = [],
   calculationIds = [],
@@ -39,14 +58,39 @@ export function ReportEvidence({
           )}
           {sourceRefs.map((ref, index) => {
             if (ref.document_id !== documentId) return null;
-            const localRow =
-              demo && bank && onInspectSource
-                ? ref.source_rows.find((row) => canInspectSource?.(row))
-                : null;
-            const query = new URLSearchParams({
-              documentId,
-              sourceRow: String(ref.source_rows[0]),
-            });
+            const rows = [...new Set(ref.source_rows)];
+            const inspectable = bank
+              ? demo
+                ? rows.filter(
+                    (row) => onInspectSource && canInspectSource?.(row),
+                  )
+                : workspaceId
+                  ? rows
+                  : []
+              : [];
+            function inspect(row) {
+              if (demo)
+                return (
+                  <button
+                    type="button"
+                    className="fg-v2-text-button"
+                    onClick={() => onInspectSource(row)}
+                  >
+                    Inspect source row {row}
+                  </button>
+                );
+              const query = new URLSearchParams({
+                documentId,
+                sourceRow: String(row),
+              });
+              return (
+                <Link
+                  to={`/workspaces/${encodeURIComponent(workspaceId)}/dashboard?${query}`}
+                >
+                  Inspect source row {row}
+                </Link>
+              );
+            }
             return (
               <div key={index} className="fg-v2-citation">
                 <strong>
@@ -67,21 +111,12 @@ export function ReportEvidence({
                     <code>{ref.field_paths.join(", ")}</code>
                   </details>
                 )}
-                {localRow && (
-                  <button
-                    type="button"
-                    className="fg-v2-text-button"
-                    onClick={() => onInspectSource(localRow)}
-                  >
-                    Inspect source row {localRow}
-                  </button>
-                )}
-                {bank && !demo && ref.source_rows.length > 0 && (
-                  <Link
-                    to={`/workspaces/${encodeURIComponent(workspaceId)}/dashboard?${query}`}
-                  >
-                    Inspect source row {ref.source_rows[0]}
-                  </Link>
+                {inspectable.length > 0 && inspect(inspectable[0])}
+                {inspectable.length > 1 && (
+                  <MoreSourceRows
+                    rows={inspectable.slice(1)}
+                    renderAction={inspect}
+                  />
                 )}
               </div>
             );

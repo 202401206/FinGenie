@@ -265,6 +265,7 @@ export function AssistantTurn({
   onRetry,
   onRegenerate,
 }) {
+  const progress = turn.activity?.at(-1);
   return (
     <article className="fg-chat-turn">
       <div className="fg-chat-user-message">
@@ -307,10 +308,10 @@ export function AssistantTurn({
                 <i />
                 <i />
               </span>
-              {turn.progress ??
+              {progress ??
                 (turn.response
-                  ? "Regenerating your answer…"
-                  : "Preparing your answer…")}
+                  ? "Waiting for the revised answer…"
+                  : "Waiting for the response…")}
             </div>
           )}
           {turn.status === "failed" && (
@@ -328,6 +329,23 @@ export function AssistantTurn({
                 </button>
               )}
             </div>
+          )}
+          {turn.status !== "pending" && progress && (
+            <details
+              className="fg-chat-details fg-chat-activity"
+              key={turn.revision ?? turn.status}
+            >
+              <summary>
+                <AssistantIcon name="flow" size={15} />
+                Processing activity
+                <AssistantIcon name="chevron" size={13} />
+              </summary>
+              <ol>
+                {turn.activity.map((step, index) => (
+                  <li key={index}>{step}</li>
+                ))}
+              </ol>
+            </details>
           )}
         </div>
       </div>

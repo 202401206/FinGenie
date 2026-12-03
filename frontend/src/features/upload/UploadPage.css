@@ -163,7 +163,56 @@
   background: var(--fg-hover);
 }
 
+.fg-upload-page .drop-zone {
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.fg-upload-file-summary:not(:empty) {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  gap: 0.2rem;
+  padding-block: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.fg-upload-page .drop-zone .fg-upload-file-name {
+  color: var(--fg-text);
+  font-weight: 700;
+}
+
 .fg-upload-page .drop-zone .fg-upload-eligibility {
   color: var(--fg-text);
   font-weight: 600;
+}
+
+.fg-upload-page .drop-zone .fg-upload-eligibility[data-invalid="true"] {
+  color: var(--fg-negative-ink);
+}
+
+.fg-upload-processing {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-block: 0.9rem 0;
+  color: var(--fg-text-2);
+  font-size: 0.85rem;
+}
+
+.fg-upload-processing-indicator {
+  flex: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--fg-border);
+  border-top-color: var(--fg-primary);
+  border-radius: 50%;
+  animation: fg-upload-spin 800ms linear infinite;
+}
+
+@keyframes fg-upload-spin {
+  to {
+    transform: rotate(1turn);
+  }
 }

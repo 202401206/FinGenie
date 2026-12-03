@@ -157,14 +157,21 @@ export function UploadDocumentScreen({
             </label>
             <p id="fg-upload-file-rules">Or drop one file here.</p>
             <p>UTF-8 CSV or unencrypted XLSX, up to 5 MiB.</p>
-            <div aria-live="polite" aria-atomic="true">
+            <div
+              className="fg-upload-file-summary"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               {file && (
                 <>
-                  <p>
-                    {privacy ? "File selected" : file.name} ·{" "}
-                    {file.size.toLocaleString()} bytes
+                  <p className="fg-upload-file-name">
+                    {privacy ? "File selected" : file.name}
                   </p>
-                  <p className="fg-upload-eligibility">
+                  <p>{file.size.toLocaleString()} bytes</p>
+                  <p
+                    className="fg-upload-eligibility"
+                    data-invalid={fileError ? "true" : undefined}
+                  >
                     {fileError
                       ? "File cannot be uploaded."
                       : demo
@@ -207,6 +214,16 @@ export function UploadDocumentScreen({
                 : "Upload document"}
           </button>
         </fieldset>
+        {busy && (
+          <p className="fg-upload-processing" role="status">
+            <span
+              className="fg-upload-processing-indicator"
+              aria-hidden="true"
+            />
+            Uploading and processing your document. The dashboard opens when the
+            upload is confirmed.
+          </p>
+        )}
       </form>
       {feedback}
       {recent}

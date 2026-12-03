@@ -295,9 +295,12 @@ export function SummaryV2Report({
         ? formatDate(periodEnd)
         : null;
 
-  function goTo(id) {
+  function goTo(id, moveFocus = false) {
     const node = document.getElementById(sectionId(id));
-    node?.focus({ preventScroll: true });
+    if (moveFocus)
+      document
+        .getElementById(`${sectionId(id)}-title`)
+        ?.focus({ preventScroll: true });
     node?.scrollIntoView?.({ block: "start" });
     setActive(id);
   }
@@ -345,7 +348,7 @@ export function SummaryV2Report({
               aria-current={active === id ? "location" : undefined}
               onClick={(event) => {
                 event.preventDefault();
-                goTo(id);
+                goTo(id, true);
               }}
             >
               {label}
@@ -359,10 +362,11 @@ export function SummaryV2Report({
               data-report-section={id}
               key={id}
               id={sectionId(id)}
-              tabIndex={-1}
               aria-labelledby={`${sectionId(id)}-title`}
             >
-              <h2 id={`${sectionId(id)}-title`}>{label}</h2>
+              <h2 id={`${sectionId(id)}-title`} tabIndex={-1}>
+                {label}
+              </h2>
               {id === "assessment" ? (
                 <>
                   <p className="fg-v2-headline">{assessment.headline}</p>

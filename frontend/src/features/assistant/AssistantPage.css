@@ -292,6 +292,7 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior-y: contain;
   background: var(--fg-surface);
 }
@@ -693,10 +694,9 @@ button.fg-chat-suggestion {
 }
 
 .fg-chat-compose {
-  display: flex;
-  align-items: flex-end;
-  gap: 7px;
-  padding: 5px;
+  display: grid;
+  gap: 2px;
+  padding: 5px 7px 7px;
   border: 1px solid var(--fg-input-border);
   border-radius: var(--radius-card);
   background: var(--fg-elevated);
@@ -704,6 +704,28 @@ button.fg-chat-suggestion {
   transition:
     border-color var(--transition-fast),
     box-shadow var(--transition-fast);
+}
+
+.fg-chat-compose-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fg-chat button.fg-chat-tools {
+  min-height: 40px;
+  padding-inline: 10px;
+  border-color: var(--fg-border);
+  background: var(--fg-surface);
+  color: var(--fg-text);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.fg-chat button.fg-chat-tools:hover,
+.fg-chat button.fg-chat-tools[aria-expanded="true"] {
+  background: var(--fg-selected);
 }
 
 .fg-chat-compose:has(textarea:disabled) {
@@ -730,7 +752,6 @@ button.fg-chat-suggestion {
 }
 
 .fg-chat-compose textarea {
-  flex: 1;
   width: 100%;
   min-width: 0;
   min-height: 40px;
@@ -1062,6 +1083,34 @@ button.fg-chat-suggestion {
   border-radius: 0.12rem;
 }
 
+.fg-chat button.fg-chat-stop {
+  display: inline-flex;
+  width: auto;
+  gap: 7px;
+  padding-inline: 12px;
+  background: var(--fg-text);
+  color: var(--fg-surface);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.fg-chat button.fg-chat-stop:hover {
+  background: var(--fg-text-2);
+}
+
+.fg-chat-activity {
+  width: fit-content;
+  margin-block: 0.2rem;
+}
+
+.fg-chat-activity ol {
+  margin: 0.2rem 0 0.45rem;
+  padding-inline-start: 1.5rem;
+  color: var(--fg-text-2);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
 @media (max-width: 540px) {
   .fg-chat--v2 .fg-chat-assistant-message {
     display: block;
@@ -1073,9 +1122,9 @@ button.fg-chat-suggestion {
 }
 
 .fg-chat--v2 {
-  --chat-content-width: min(100%, max(42rem, 78cqi));
-  --chat-turn-spacing: 1.65rem;
-  --chat-exhibit-spacing: 0.45rem;
+  --chat-content-width: clamp(42rem, 78cqi, 65rem);
+  --chat-turn-spacing: clamp(1.2rem, 2.7vw, 1.9rem);
+  --chat-exhibit-spacing: 0.55rem;
 }
 
 :root[data-density="compact"] .fg-chat--v2 {
@@ -1109,8 +1158,8 @@ button.fg-chat-suggestion {
 }
 
 .fg-chat--v2 .fg-chat-answer-text {
-  max-width: 75ch;
-  line-height: 1.58;
+  max-width: 70ch;
+  line-height: 1.66;
 }
 
 .fg-chat--v2 .fg-chat-answer-text :is(p, ul) {
@@ -1129,8 +1178,12 @@ button.fg-chat-suggestion {
 }
 
 .fg-chat--v2 .fg-chat-exhibits {
-  max-width: 55rem;
-  margin-block: 0.4rem 0.55rem;
+  max-width: 54rem;
+  margin-block: 0.5rem 0.6rem;
+}
+
+.fg-chat--v2 .fg-chat-suggestions {
+  max-width: 52rem;
 }
 
 .fg-chat--v2 .fg-chat-exhibit > summary {
@@ -1198,11 +1251,23 @@ button.fg-chat-suggestion {
     padding-block-start: 0.4rem;
   }
 
+  .fg-chat button.fg-chat-tools {
+    min-height: 44px;
+  }
+
   .fg-chat--v2 .fg-chat-compose-meta > span:first-child {
     display: none;
   }
 
   .fg-chat--v2 .fg-chat-compose-meta {
     justify-content: end;
+  }
+}
+
+@container assistant (height < 28rem) {
+  .fg-chat-compose {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.35rem;
   }
 }

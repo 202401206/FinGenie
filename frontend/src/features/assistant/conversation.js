@@ -6,6 +6,7 @@ import {
 
 export const CHAT_TITLE_LIMIT = 80;
 const EMPTY_TURNS = [];
+const ACTIVITY_LIMIT = 24;
 
 export function chatTitle(chat) {
   if (chat?.title) return chat.title;
@@ -78,7 +79,7 @@ export function createConversation(rateLimit, workspaceId, version = "1.0") {
       chats: replaceChat(chatId, (chat) => ({
         ...chat,
         turns: chat.turns.map((item) =>
-          item.id === turn.id ? { ...turn, ...result } : item,
+          item.id === turn.id ? { ...item, ...result } : item,
         ),
       })),
       pendingChatId: null,
@@ -93,11 +94,19 @@ export function createConversation(rateLimit, workspaceId, version = "1.0") {
             history: request.history,
             onProgress(progress) {
               if (activeRequest !== request) return;
+              const activity = request.activity;
+              if (activity.at(-1) === progress) return;
+              request.activity = [
+                ...activity.slice(1 - ACTIVITY_LIMIT),
+                progress,
+              ];
               publish({
                 chats: replaceChat(request.chatId, (chat) => ({
                   ...chat,
                   turns: chat.turns.map((item) =>
-                    item.id === turn.id ? { ...item, progress } : item,
+                    item.id === turn.id
+                      ? { ...item, activity: request.activity }
+                      : item,
                   ),
                 })),
               });
@@ -167,6 +176,7 @@ export function createConversation(rateLimit, workspaceId, version = "1.0") {
       turn,
       controller: new AbortController(),
       history: v2 ? completedHistory(prefix) : null,
+      activity: [],
     };
     activeRequest = request;
     const chats =

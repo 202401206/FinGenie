@@ -136,6 +136,7 @@
 }
 .fg-v2-contents a:hover {
   color: var(--fg-text);
+  background: var(--fg-hover);
 }
 .fg-v2-compact-contents {
   display: none;
@@ -168,6 +169,10 @@
   line-height: 1.12;
   letter-spacing: -0.045em;
   text-wrap: balance;
+}
+.fg-v2-section h2:focus-visible {
+  outline: 2px solid var(--fg-focus);
+  outline-offset: 4px;
 }
 .fg-v2-section h3 {
   font-size: 1.01rem;
@@ -298,16 +303,26 @@
     display: none;
   }
   .fg-v2-compact-contents {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.9rem;
-    padding-block: 0.85rem 0;
+    gap: 0.5rem 0.75rem;
+    padding: 0.6rem 0.5rem;
+    background: var(--fg-surface);
+    border-bottom: 1px solid var(--fg-divider);
     color: var(--fg-muted);
     font-size: 0.82rem;
   }
   .fg-v2-compact-contents select {
     flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+  .fg-v2-section {
+    scroll-margin-block-start: 4.25rem;
   }
 }
 @media (max-width: 34rem) {
@@ -398,8 +413,11 @@
   .fg-v2-report details::details-content {
     content-visibility: visible;
   }
-  .fg-v2-report .fg-v2-chart-readout select {
+  .fg-v2-report .fg-v2-chart-point {
     display: none;
+  }
+  .fg-v2-report .fg-v2-chart-period {
+    display: block;
   }
   .fg-v2-report .fg-v2-table [hidden].fg-v2-collapsed-row {
     display: table-row;

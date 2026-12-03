@@ -328,10 +328,9 @@ test("Stop cancels the originating chat when another is open, ignores late resul
   });
   const oldChat = chat.getSnapshot().activeId;
   context.onProgress("Checking spending categories");
-  assert.equal(
-    activeTurns(chat.getSnapshot())[0].progress,
+  assert.deepEqual(activeTurns(chat.getSnapshot())[0].activity, [
     "Checking spending categories",
-  );
+  ]);
   chat.newChat();
   chat.stop();
   assert.equal(originalSignal.aborted, true);
@@ -342,6 +341,7 @@ test("Stop cancels the originating chat when another is open, ignores late resul
   const stopped = activeTurns(chat.getSnapshot())[0];
   assert.equal(stopped.failure.message, "Generation stopped.");
   assert.equal(stopped.response, undefined);
+  assert.deepEqual(stopped.activity, ["Checking spending categories"]);
   chat.retry(stopped.id, async (_, __, { history }) => {
     assert.deepEqual(history, []);
     return answer("debits");

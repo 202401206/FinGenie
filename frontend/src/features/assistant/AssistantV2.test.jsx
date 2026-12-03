@@ -40,6 +40,31 @@ function tree(conversation, props = {}) {
   );
 }
 
+it("prefills a balance-sheet starter without sending a question", async () => {
+  const user = userEvent.setup();
+  const fetch = vi.spyOn(globalThis, "fetch");
+  const chat = createConversation({ retryAt: 0 }, workspaceId, "2.0");
+  render(
+    tree(chat, {
+      document: { ...DEMO_DOCUMENTS.balance_sheet, id: documentId },
+      documentType: "balance_sheet",
+    }),
+  );
+  expect(
+    screen.getByText(/Active document · Balance sheet/),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /spending categories/i }),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: /does this balance sheet reconcile/i }),
+  );
+  const composer = screen.getByRole("textbox", { name: "Your question" });
+  expect(composer).toHaveValue("Does this balance sheet reconcile?");
+  expect(composer).toHaveFocus();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it("renders every structured block, source links and the exact chart data, then masks the entire transcript", async () => {
   const user = userEvent.setup();
   const chat = createConversation({ retryAt: 0 }, workspaceId, "2.0");
@@ -75,6 +100,13 @@ it("renders every structured block, source links and the exact chart data, then 
   });
   expect(link.getAttribute("href")).toContain(
     `/workspaces/${workspaceId}/dashboard?documentId=${documentId}`,
+  );
+  await user.click(within(metric).getByText(/More source rows/));
+  const nextRow = await within(metric).findByRole("link", {
+    name: "Inspect source row 8",
+  });
+  expect(nextRow.getAttribute("href")).toContain(
+    `documentId=${documentId}&sourceRow=8`,
   );
   view.rerender(tree(chat, { privacy: true }));
   expect(screen.getByText("Conversation hidden")).toBeInTheDocument();
@@ -149,6 +181,21 @@ it("plays fixture-backed multi-turn, errors and cancellation without a private r
     {},
     { timeout: 3000 },
   );
+  const activity = screen.getByText("Processing activity");
+  const disclosure = activity.closest("details");
+  expect(disclosure).not.toHaveAttribute("open");
+  await user.click(activity);
+  expect(disclosure).toHaveAttribute("open");
+  expect(
+    within(disclosure)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent),
+  ).toEqual([
+    "Workspace document loaded",
+    "Checking spending categories",
+    "Finished checking spending categories",
+    "Verifying figures and evidence",
+  ]);
   await selectReplay("Why is that so high?");
   await send();
   await screen.findByText(
@@ -164,6 +211,7 @@ it("plays fixture-backed multi-turn, errors and cancellation without a private r
   await send();
   await user.click(screen.getByRole("button", { name: "Stop generation" }));
   expect(screen.getByText("Generation stopped.")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Your question" })).toHaveFocus();
   expect(screen.queryByText(/Total debits \(2026/)).not.toBeInTheDocument();
   await user.selectOptions(outcome, "terminal");
   await user.click(screen.getByRole("button", { name: "Retry question" }));

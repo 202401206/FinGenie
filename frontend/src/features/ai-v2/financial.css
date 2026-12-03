@@ -231,6 +231,17 @@
   flex-wrap: wrap;
   gap: 0.6rem;
 }
+.fg-v2-chart-readout p {
+  margin: 0;
+}
+.fg-v2-chart-point select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+}
+.fg-v2-chart-period {
+  display: none;
+}
 .fg-v2-tooltip {
   margin: 0;
   display: flex;
@@ -335,4 +346,12 @@
 .fg-v2-citation a {
   display: inline-block;
   margin-block-start: 0.35rem;
+}
+.fg-v2-source-rows ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  margin: 0 0 0.4rem;
+  list-style: none;
 }

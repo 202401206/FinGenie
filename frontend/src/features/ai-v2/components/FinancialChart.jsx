@@ -292,12 +292,11 @@ export function FinancialChart({ chart, context, showTitle = true }) {
         <CartesianPlot chart={chart} active={active} onSelect={setActive} />
       )}
       <div className="fg-v2-chart-readout">
-        {composition ? (
-          <p className="fg-v2-muted">{chart.labels[active]}</p>
-        ) : (
-          <label>
-            Inspect {chart.title.toLowerCase()}
+        {chart.labels.length > 1 ? (
+          <label className="fg-v2-chart-point">
+            <span>Inspect data point</span>
             <select
+              aria-label={`Inspect ${chart.title.toLowerCase()}`}
               value={active}
               onChange={(event) => setActive(Number(event.target.value))}
             >
@@ -308,6 +307,11 @@ export function FinancialChart({ chart, context, showTitle = true }) {
               ))}
             </select>
           </label>
+        ) : (
+          <p className="fg-v2-muted">{chart.labels[active]}</p>
+        )}
+        {chart.labels.length > 1 && (
+          <p className="fg-v2-chart-period">{chart.labels[active]}</p>
         )}
         <dl className="fg-v2-tooltip" aria-label="Selected chart values">
           {displayed.map((series, index) => (

@@ -60,7 +60,7 @@ export default function UploadPage() {
       const result = await uploadDocument(values, controller.current.signal);
       if (current.current !== stamp) return;
       refreshWorkspaces();
-      notify("Document uploaded.");
+      notify("Document uploaded. Opening its dashboard.");
       navigate(
         `/workspaces/${encodeURIComponent(result.workspace.id)}/dashboard?documentId=${encodeURIComponent(result.document.id)}`,
       );
@@ -111,11 +111,6 @@ export default function UploadPage() {
       }
       feedback={
         <>
-          {busy && (
-            <p role="status">
-              Uploading and processing. Please wait; completion time is unknown.
-            </p>
-          )}
           {error && (
             <Notice title="Upload not confirmed" error={error.message}>
               {error.attemptId && <p>Attempt ID: {error.attemptId}</p>}

@@ -1,7 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Modal } from "./Modal.jsx";
 
-export function CommandPalette({ mode, items, status, onDismiss }) {
+export function CommandPalette({
+  mode,
+  items,
+  status,
+  onDismiss,
+  onBrowseDocuments,
+}) {
   const [query, setQuery] = useState("");
   const [position, setPosition] = useState(0);
   const inputRef = useRef(null);
@@ -49,6 +55,7 @@ export function CommandPalette({ mode, items, status, onDismiss }) {
       className="fg-command"
       onDismiss={onDismiss}
     >
+      {workspace && <h2 className="fg-command-title">Switch workspace</h2>}
       <div className="fg-command-header">
         <input
           ref={inputRef}
@@ -96,24 +103,40 @@ export function CommandPalette({ mode, items, status, onDismiss }) {
         id={listId}
         ref={listRef}
       >
-        {matches.map(({ id, title, detail, run }, index) => (
+        {matches.map(({ id, title, detail, run, current }, index) => (
           <li
             id={`${listId}-${index}`}
             key={id}
             role="option"
             aria-selected={selected === index}
+            aria-current={current ? "true" : undefined}
             onMouseDown={(event) => event.preventDefault()}
             onClick={run}
           >
             <span>{title}</span>
-            {detail && <small>{detail}</small>}
+            {detail && (
+              <small>
+                {current ? `${detail} · Current workspace` : detail}
+              </small>
+            )}
           </li>
         ))}
       </ul>
-      <p className="fg-command-hint">
-        <kbd>↑</kbd> <kbd>↓</kbd> Move <kbd>Enter</kbd> Select <kbd>Esc</kbd>{" "}
-        Close
-      </p>
+      <div className="fg-command-footer">
+        <p className="fg-command-hint">
+          <kbd>↑</kbd> <kbd>↓</kbd> Move <kbd>Enter</kbd> Select <kbd>Esc</kbd>{" "}
+          Close
+        </p>
+        {workspace && (
+          <button
+            type="button"
+            className="fg-utility-button"
+            onClick={onBrowseDocuments}
+          >
+            Browse Documents
+          </button>
+        )}
+      </div>
     </Modal>
   );
 }

@@ -116,7 +116,9 @@ it("keeps chart readouts exact and removes sensitive content before print when p
     within(cashFlow).getByLabelText("Selected chart values"),
   ).not.toHaveTextContent("1234");
   await user.click(screen.getByRole("link", { name: "Balance outlook" }));
-  expect(screen.getByRole("region", { name: "Balance outlook" })).toHaveFocus();
+  expect(
+    screen.getByRole("heading", { name: "Balance outlook" }),
+  ).toHaveFocus();
   expect(screen.getByRole("link", { name: "Balance outlook" })).toHaveAttribute(
     "aria-current",
     "location",

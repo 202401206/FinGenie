@@ -346,15 +346,15 @@ it("gives immediate feedback for a chosen, replaced or reselected file and block
   mount();
   const file = values().file;
   await user.upload(screen.getByLabelText("Choose file"), file);
-  expect(
-    screen.getByText(`synthetic.csv · ${file.size} bytes`),
-  ).toBeInTheDocument();
+  expect(screen.getByText("synthetic.csv")).toBeInTheDocument();
+  expect(screen.getByText(`${file.size} bytes`)).toBeInTheDocument();
   expect(screen.getByText("Ready to upload.")).toBeInTheDocument();
   const replacement = screen.getByLabelText("Replace file");
   await user.upload(replacement, file);
   expect(screen.getByText("Ready to upload.")).toBeInTheDocument();
   await user.upload(replacement, new File([], "empty.xlsx"));
-  expect(screen.getByText("empty.xlsx · 0 bytes")).toBeInTheDocument();
+  expect(screen.getByText("empty.xlsx")).toBeInTheDocument();
+  expect(screen.getByText("0 bytes")).toBeInTheDocument();
   expect(screen.getByRole("alert")).toHaveTextContent(
     "The selected file is empty.",
   );

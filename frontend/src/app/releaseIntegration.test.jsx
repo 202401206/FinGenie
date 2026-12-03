@@ -153,7 +153,11 @@ afterEach(() => setSupabaseClientForTesting(null));
 it("connects real dashboard, summary, assistant and ledger routes using one authenticated workspace", async () => {
   const user = userEvent.setup();
   render(tree());
-  await screen.findByText("Financial Statement Dashboard", {}, { timeout: 4000 });
+  await screen.findByText(
+    "Financial Statement Dashboard",
+    {},
+    { timeout: 4000 },
+  );
   const generate = await screen.findByRole("button", { name: /^Generate/i });
   await waitFor(() => expect(generate).not.toBeDisabled());
   await user.click(generate);
@@ -271,17 +275,20 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
     await screen.findByRole("heading", { name: "Documents" }),
   ).toBeInTheDocument();
   act(() => {
-    fireEvent.click(screen.getByRole("button", { name: "Open Bank statement" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open Bank statement" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
   });
   expect(
     await screen.findByRole("button", { name: "Send question" }),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "AI Summary" }));
-  expect(
-    await screen.findByText("Sample Bank Statement.csv"),
-  ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Generate report" }));
+  const generateReport = await screen.findByRole("button", {
+    name: "Generate report",
+  });
+  expect(screen.getByText("Sample Bank Statement.csv")).toBeInTheDocument();
+  await user.click(generateReport);
   await screen.findByRole("heading", { name: "Cash flow", level: 2 });
   await user.click(screen.getByRole("button", { name: /Switch workspace/i }));
   await user.click(
@@ -427,6 +434,22 @@ it("finds Assistant tools locally and fills an example without posting a chat re
     name: "Your question",
   });
   await waitFor(() => expect(composer).toBeEnabled());
+  const tools = within(composer.closest("form")).getByRole("button", {
+    name: "Tools",
+  });
+  await user.click(
+    screen.getByRole("button", { name: /Break down my monthly cash flow/i }),
+  );
+  expect(composer).toHaveValue("Break down my monthly cash flow.");
+  await user.click(tools);
+  const browser = screen.getByRole("dialog", { name: "Assistant tools" });
+  expect(within(browser).getByRole("searchbox")).toHaveFocus();
+  await user.click(
+    within(browser).getByRole("button", { name: "Close Assistant tools" }),
+  );
+  expect(tools).toHaveFocus();
+  expect(composer).toHaveValue("Break down my monthly cash flow.");
+  await user.clear(composer);
   for (const message of ["/help", "What can you do?", "/tools cash flow"]) {
     await user.type(composer, message);
     await user.click(screen.getByRole("button", { name: "Send question" }));
@@ -472,9 +495,7 @@ it("lets a demo visitor browse the Assistant tools before selecting a sample", a
       <App />
     </MemoryRouter>,
   );
-  await user.click(
-    await screen.findByRole("button", { name: "Explore Assistant tools" }),
-  );
+  await user.click(await screen.findByRole("button", { name: "Tools" }));
   const dialog = screen.getByRole("dialog", { name: "Assistant tools" });
   expect(within(dialog).getByText("19 tools found")).toBeInTheDocument();
   expect(
