@@ -1,0 +1,106 @@
+{
+  "results": [
+    {
+      "id": "GUI-AUTH-01",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "layoutDesktop": {
+          "overflow": false,
+          "labelOk": true
+        },
+        "activeEmailId": "login-email",
+        "firstTabText": "Forgot password?",
+        "activePasswordId": "login-password",
+        "pwdTypeAfterShow": "text",
+        "pwdTypeAfterHide": "password"
+      },
+      "screenshot": "01_login_desktop.png"
+    },
+    {
+      "id": "GUI-AUTH-02",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "alertShown": true
+      },
+      "screenshot": "02_login_invalid_error.png"
+    },
+    {
+      "id": "GUI-AUTH-03",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "dashPath": "/workspaces/ws-gui-1/dashboard"
+      },
+      "screenshot": "03_authenticated_dashboard_returnto.png"
+    },
+    {
+      "id": "GUI-AUTH-04",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "noticeDisplayed": true
+      },
+      "screenshot": "04_logout_remote_failure_notice.png"
+    },
+    {
+      "id": "GUI-AUTH-09",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "userBEmailRendered": true,
+        "uploadWorkspaceRendered": true,
+        "noUserADataLeak": true
+      },
+      "screenshot": "09_account_switch_user_b.png"
+    },
+    {
+      "id": "GUI-AUTH-05",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "confirmationShown": true
+      },
+      "screenshot": "05_signup_confirmation_screen.png"
+    },
+    {
+      "id": "GUI-AUTH-06",
+      "browser": "Google Chrome",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "forgotNeutral": true,
+        "callbackError": true
+      },
+      "screenshot": "06_forgot_password_neutral.png, 07_callback_provider_error.png"
+    },
+    {
+      "id": "GUI-AUTH-07",
+      "browser": "Google Chrome",
+      "viewport": "375x812",
+      "pass": true,
+      "details": {
+        "mobileOverflow": false
+      },
+      "screenshot": "08_login_mobile_375x812.png"
+    },
+    {
+      "id": "GUI-AUTH-08",
+      "browser": "Microsoft Edge",
+      "viewport": "1280x860",
+      "pass": true,
+      "details": {
+        "ok": true,
+        "ua": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0"
+      },
+      "screenshot": "10_edge_compatibility.png"
+    }
+  ]
+}

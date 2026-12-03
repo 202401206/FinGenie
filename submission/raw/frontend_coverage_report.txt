@@ -1,0 +1,335 @@
+
+> fingenie-frontend@0.1.0 coverage
+> node --enable-source-maps --import ./tests/setup/register-loader.js --test --experimental-test-coverage --test-coverage-include="src/**/*.js" --test-coverage-include="src/**/*.jsx" --test-coverage-exclude="src/**/*.css" --test-coverage-exclude="src/mocks/**" tests/*.test.js
+
+(node:27084) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ normalizeError handles structured detail object and preserves code, message, attemptId, operationId (2.3086ms)
+✔ normalizeError handles FastAPI 422 array of validation errors (0.5818ms)
+✔ normalizeError handles string detail message without overwriting with generic fallback (0.5036ms)
+✔ normalizeError applies standard fallback messages when detail is absent (0.3418ms)
+✔ isRecoveryPending identifies 503 recovery codes correctly (0.5841ms)
+✔ parseRetryAfter parses numeric seconds and HTTP dates correctly (0.8885ms)
+✔ isAbortError distinguishes AbortError from general errors (0.4274ms)
+✔ uploadBankStatement validates file presence and 5 MiB limit (2.9395ms)
+✔ apiRequest attaches Authorization Bearer token header on protected calls (25.787ms)
+✔ apiRequest with auth: false does not attach Authorization header (0.511ms)
+✔ apiRequest signals unauthorizedHandler on 401 but not on /me (0.8849ms)
+✔ uploadBankStatement sends multipart request with exact contract fields (1.8617ms)
+✔ apiRequest preserves caller Idempotency-Key and custom headers (0.6841ms)
+✔ apiRequest strips caller content-type on FormData regardless of casing (1.5326ms)
+✔ apiRequest replaces case-variant authorization header with canonical Bearer (2.0253ms)
+✔ apiRequest strictly rejects external, protocol-relative, or backslash endpoints without fetch (2.2979ms)
+✔ apiRequest passes failedToken to unauthorizedHandler on 401 (0.6301ms)
+✔ apiRequest returns null for 204 No Content responses (0.494ms)
+✔ apiRequest throws aborted ApiError when AbortSignal triggers (2.701ms)
+✔ apiRequest preserves structured details and readable Retry-After headers (11.0587ms)
+(node:27508) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ chat sends a single message to the encoded workspace with the captured token (32.1458ms)
+✔ chat requires a captured token and rejects malformed answers (3.3118ms)
+✔ the shared client exposes Retry-After and the chat service honors both formats (7.2368ms)
+✔ question validation uses Unicode code points and rejects blank input (0.8009ms)
+✔ a conversation survives subscriber navigation and accepts one independent request at a time (1.9584ms)
+✔ clearing aborts requests and ignores late successes and failures (0.8767ms)
+✔ retry reuses the original turn and cooldown survives clear and workspace switches (1.9755ms)
+✔ loss of workspace or account access clears turns and blocks further sends (0.8398ms)
+✔ chat failures are actionable without displaying raw backend details (0.7188ms)
+✔ every demo suggestion computes its own result with sample provenance (10.2585ms)
+✔ demo transport stays local for successes, simulated failures and cancellation (1.3932ms)
+✔ assistant renders document-specific questions, escaped answers and expandable evidence (38.1559ms)
+✔ chat switching preserves each transcript and routes pending answers to their originating chat (1.748ms)
+✔ chat names can be changed independently and deleting a pending chat aborts its work (2.8408ms)
+✔ editing an earlier question resends only the changed text and preserves later turns (0.619ms)
+✔ regeneration reuses the latest answered question and preserves its previous answer on failure (0.7221ms)
+✔ workspace invalidation clears every chat, including inactive history (0.3924ms)
+✔ follow-up questions rank related calculations and omit questions already covered (0.4303ms)
+✔ chat history marks the selected and pending chats and includes management controls (3.9834ms)
+(node:9536) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ White-box: useAuth outside AuthProvider throws explicit provider error (25.8507ms)
+✔ White-box: RequireAuth renders initializing, unavailable+retry, unauthenticated, and authenticated states (250.7334ms)
+✔ White-box: ForgotPasswordPage covers unavailable state, error handling, and neutral submission (62.9153ms)
+Unable to retrieve auth session: Error: Storage read failed
+    at Object.getSession (<repo>\frontend\tests\auth-coverage-whitebox.test.js:348:15)
+    at getAuthSession (file:///<repo>/frontend/src/services/supabase.js:138:27)
+    at <anonymous> (<repo>\frontend\src\features\auth\pages\ResetPasswordPage.jsx:19:5)
+    at Object.react_stack_bottom_frame (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:28656:20)
+    at runWithFiberInDEV (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:1045:30)
+    at commitHookEffectListMount (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:13748:29)
+    at commitHookPassiveMountEffects (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:13835:11)
+    at commitPassiveMountOnFiber (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16906:13)
+    at recursivelyTraversePassiveMountEffects (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16851:13)
+    at commitPassiveMountOnFiber (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:17183:11)
+Initial session check failed: Error: Storage read failed
+    at Object.getSession (<repo>\frontend\tests\auth-coverage-whitebox.test.js:348:15)
+    at getCurrentSession (file:///<repo>/frontend/src/features/auth/services/authClient.js:273:25)
+    at <anonymous> (<repo>\frontend\src\features\auth\context\AuthContext.jsx:240:5)
+    at Object.react_stack_bottom_frame (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:28656:20)
+    at runWithFiberInDEV (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:1045:30)
+    at commitHookEffectListMount (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:13748:29)
+    at commitHookPassiveMountEffects (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:13835:11)
+    at commitPassiveMountOnFiber (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16906:13)
+    at recursivelyTraversePassiveMountEffects (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16851:13)
+    at commitPassiveMountOnFiber (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16941:11)
+✔ White-box: ResetPasswordPage covers invalid link, validation errors, toggle, error, and completion (132.9946ms)
+✔ White-box: SignupPage covers validation, confirmation notice, resend flow, and fallback navigation (159.4626ms)
+✔ White-box: LoginPage covers password toggle, nav fallbacks, error banner, and window.location.assign fallback (75.1472ms)
+Initial session check failed: Error: IndexedDB unavailable
+    at Object.getSession (<repo>\frontend\tests\auth-coverage-whitebox.test.js:814:17)
+    at getCurrentSession (file:///<repo>/frontend/src/features/auth/services/authClient.js:273:25)
+    at <anonymous> (<repo>\frontend\src\features\auth\context\AuthContext.jsx:240:5)
+    at Object.react_stack_bottom_frame (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:28656:20)
+    at runWithFiberInDEV (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:1045:30)
+    at commitHookEffectListMount (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:13748:29)
+    at commitHookPassiveMountEffects (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:13835:11)
+    at commitPassiveMountOnFiber (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16906:13)
+    at recursivelyTraversePassiveMountEffects (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16851:13)
+    at commitPassiveMountOnFiber (<repo>\frontend\node_modules\react-dom\cjs\react-dom-client.development.js:16941:11)
+✔ White-box: AuthCallbackPage handles provider errors, malformed error text, missing client, missing session, and StrictMode (132.7098ms)
+Unable to retrieve access token: Error: Storage dead
+    at Object.getSession (<repo>\frontend\tests\auth-coverage-whitebox.test.js:1021:15)
+    at getAccessToken (file:///<repo>/frontend/src/services/supabase.js:121:27)
+    at TestContext.<anonymous> (<repo>\frontend\tests\auth-coverage-whitebox.test.js:1037:22)
+    at async Test.run (node:internal/test_runner/test:1409:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+Unable to retrieve auth session: Error: Storage dead
+    at Object.getSession (<repo>\frontend\tests\auth-coverage-whitebox.test.js:1021:15)
+    at getAuthSession (file:///<repo>/frontend/src/services/supabase.js:138:27)
+    at TestContext.<anonymous> (<repo>\frontend\tests\auth-coverage-whitebox.test.js:1038:22)
+    at async Test.run (node:internal/test_runner/test:1409:7)
+    at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+✔ White-box: AuthContext covers initial errors, USER_UPDATED, token-bound 401, retry, and account methods (79.7139ms)
+✔ White-box: authClient, services/auth, urlSecurity, and supabase client edge boundaries (2.0914ms)
+✔ White-box: supabase.js validates URLs on fresh import without crashing startup (989.2731ms)
+✔ White-box: api.js covers HTTP-date Retry-After, Headers/array headers, network errors, fallbacks, and wrappers (1.9068ms)
+GoTrueClient@sb-synthetic-pkce-auth-token:1 (2.119.0) 2026-12-03T06:05:36.482Z Multiple GoTrueClient instances detected in the same browser context. It is not an error, but this should be avoided as it may produce undefined behavior when used concurrently under the same storage key.
+✔ White-box: real locked @supabase/supabase-js PKCE callback exchanges code exactly once (90.6642ms)
+(node:10048) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ Repair 1A: delayed initial session read resolving after signOut cannot restore identity (37.6157ms)
+✔ Repair 1B: account switch immediately blocks private content before new account is verified (36.3828ms)
+✔ Repair 1C: same-user token refresh preserves verified readiness and state (16.8609ms)
+✔ Repair 2A: callback page allows SDK initialization to own code exchange without duplicate manual exchange (101.0629ms)
+✔ Repair 2B: invalid callback code surfaces error even if unrelated session exists in storage (23.8711ms)
+✔ Repair 2C: password recovery callback routes to /reset-password (93.7756ms)
+✔ Repair 3A: signOutClient reports localCleared and remoteRevoked accurately (1.404ms)
+✔ Repair 4A: LoginPage passes validated workspace returnTo to onLoginSuccess (131.6856ms)
+✔ Repair 4B: LoginPage sanitizes malicious returnTo before handing to onLoginSuccess (47.0325ms)
+✔ Repair 5: isLiveSupabase export is boolean and does not throw for malformed public URL (0.3508ms)
+✔ Fix 1A: pending signIn cancelled by signOut cannot restore user A when late result resolves (15.9229ms)
+✔ Fix 1B: pending sign-in followed by logout and late SIGNED_IN event cannot restore user A (7.6099ms)
+✔ Fix 1C: A pending -> logout -> new explicit sign-in B -> late A does not displace B or sign B out (17.5729ms)
+✔ Fix 2A: PKCE callback without type=recovery routes to /reset-password when SDK emits PASSWORD_RECOVERY (12.3835ms)
+✔ Fix 2B: distinct callback flows across time do not reuse cached destination or error (157.5843ms)
+✔ Regression 1: real SDK normal signIn emits SIGNED_IN before resolving while /me is delayed — authenticates without cancelling (55.8811ms)
+✔ Regression 2: cancelled signIn A does not blacklist user A from a fresh deliberate login with a new token (78.8408ms)
+✔ Regression 3: normal signUp returning immediate session authenticates without cancelling (10.8166ms)
+✔ Regression 4: cancelled signIn/signUp or /me 503 failure in UI never calls success callback (91.0415ms)
+✔ Regression 5: mounted App integrates login returnTo -> real DashboardPage -> workspace loading -> logout clears state & surfaces notice (181.7915ms)
+✔ Regression 6: pending signIn A -> logout -> stale cleanup purges persisted SDK session before remount (54.277ms)
+(node:28380) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ isLiveSupabase export is a boolean (2.0801ms)
+✔ sanitizeReturnPath accepts safe application paths (1.527ms)
+✔ sanitizeReturnPath rejects malicious external or protocol-relative paths (0.4092ms)
+✔ sanitizeReturnPath prevents redirect loops to auth flow routes (0.4328ms)
+✔ sanitizeReturnPath rejects backslash bypass attempts and control characters (0.2381ms)
+✔ sanitizeReturnPath rejects dot-segment escapes and unsupported destinations (0.2701ms)
+✔ mock auth fixtures enforce distinct user IDs for isolation (0.3068ms)
+✔ upload generation guard: late response from previous account is discarded (34.134ms)
+✔ upload generation guard: same-user token refresh preserves response (0.7799ms)
+✔ duplicate submit guard: second call while uploading is a no-op (0.344ms)
+✔ ledger request guard: B result overwrites A, then slow A is discarded (21.3522ms)
+✔ ledger request guard: account change invalidates pending workspace request (30.1695ms)
+✔ ledger request guard: page-change failure does not commit stale page offset (16.2651ms)
+✔ email validation rejects malformed addresses (0.7747ms)
+✔ password validation enforces minimum 8 characters (0.185ms)
+✔ resendConfirmationEmail validates email input and throws auth_unconfigured when offline (1.7998ms)
+✔ signOutUser returns structured result and clears local state (0.684ms)
+✔ auth client throws documented auth_unconfigured error when environment is missing (1.4395ms)
+✔ auth lifecycle: stale /me verification resolving after signOut cannot restore identity (Reproduction A) (0.5029ms)
+✔ auth lifecycle: account A old 401 does not clear account B active session (Reproduction B) (0.3685ms)
+✔ auth lifecycle: same-user token refresh preserves verified readiness (0.3323ms)
+(node:27760) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ adaptTransaction: debit transaction maps correctly (2.7907ms)
+✔ adaptTransaction: credit transaction maps correctly (0.3683ms)
+✔ adaptTransaction: null currency is preserved — not defaulted to INR (1.2812ms)
+✔ adaptTransaction: negative balance (overdraft) is preserved (0.469ms)
+✔ adaptTransactionList: empty array returns empty array (2.1233ms)
+✔ adaptTransactionList: null/undefined input returns empty array (graceful) (0.2864ms)
+✔ adaptTransactionList: missing description falls back to placeholder (0.9154ms)
+✔ document state: documents:[] → error, no invented metadata (1.1615ms)
+✔ document state: status:uploaded → not-ready error, no fabricated parsed status (0.5186ms)
+✔ document state: status:failed → failed error, correct status surfaced (0.3873ms)
+✔ document state: status:parsed → no error, metadata returned (0.2485ms)
+✔ document state: status:parsed, currency:null → null currency preserved (0.3151ms)
+✔ document state: malformed response (documents not array) → shape error (0.3588ms)
+✔ document state: status:parsed with zero transactions → valid, no error (empty ledger) (0.7057ms)
+✔ pagination: canGoNext and canGoPrev are correct for 3-page dataset (0.2434ms)
+✔ pagination: empty total — both nav buttons disabled (0.1748ms)
+✔ normalizeError: 503 recovery code is extracted from structured detail (0.5506ms)
+✔ normalizeError: 503 without recovery code is not flagged as recovery-pending (0.1418ms)
+✔ normalizeError: 404 produces not-found message (0.183ms)
+✔ isRecoveryPending: all three Sprint 1 recovery codes are recognised (0.4276ms)
+✔ isRecoveryPending: null/undefined input does not throw (0.2328ms)
+(node:29600) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ milestone 2: isValidAnalysisPayload validates conformant payloads (2.131ms)
+✔ milestone 2: analysis contract values use base currency with no second unit scaling (0.8884ms)
+✔ milestone 2: distinct error code classifications (404, 409, 503) (0.3836ms)
+(node:26660) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ milestone 4: bank metrics chart proportions do not fabricate time-series (1.636ms)
+✔ milestone 4: balance sheet liquidity gauge isolates ratio from currency scale (0.4147ms)
+✔ milestone 4: evidence query handling parses sourceRow and checks page membership (0.489ms)
+(node:12480) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ milestone 6: financial numbers handle null, zero, and negative values safely (2.0515ms)
+✔ milestone 6: balance sheet monetary metrics avoid double unit scaling (0.3213ms)
+✔ milestone 6: ratios are formatted as unitless decimal multipliers (0.2839ms)
+✔ milestone 6: unknown or future metric keys are tolerated without crashing (0.3824ms)
+✔ milestone 6: request generation counter drops stale responses across workspace/account switches (0.1935ms)
+✔ milestone 6: balance sheet dashboards never fetch or render transaction ledgers (0.1936ms)
+(node:13296) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ regression A1: production path with no workspace renders empty state, no synthetic fixture fallback (16.6795ms)
+✔ regression A1: missing Person 4 component shows honest unavailable state, no fabricated narrative (1.4188ms)
+✔ regression A2: null currency is preserved without defaulting to INR in header and metric cards (8.2654ms)
+✔ regression A2: transaction zero debit and credit amounts format as 0.00, never as dash (2.1351ms)
+✔ regression A2: unavailable bank metrics are marked unavailable, not plotted as ₹0.00 on charts (0.748ms)
+✔ regression A2: balance sheet chart does not label missing metrics as negative or discrepancy (1.2325ms)
+✔ regression A3: deletion pending state hides all financial views (0.8474ms)
+✔ regression A4: balance sheet dashboard never renders transaction table (3.8868ms)
+✔ regression A5: evidence highlighting requires both matching document_id and source_row (2.4193ms)
+✔ regression A5: evidence focus banner rejects non-positive or malformed sourceRow (1.6572ms)
+✔ regression A5: evidence focus banner shows out-of-page notice when row is not loaded (0.699ms)
+(node:19032) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ bank insights use the dashboard categories, ranked entries and verified balance metrics (48.1395ms)
+✔ a trend requires consecutive observed full months and preserves a zero-flow month (5.4611ms)
+✔ balance insights preserve base-currency values and withhold unsupported comparisons (2.6642ms)
+✔ report currency formatting preserves significant minor units and provides compact long amounts (0.9361ms)
+✔ the demo dashboard renders fixture KPIs and the shared sample report without a workspace ID (20.9865ms)
+✔ generation is explicit and single-flight, with observable loading and success (0.8966ms)
+✔ changing workspace, pending deletion, or signing out invalidates a late response (0.4642ms)
+✔ cooldown survives a workspace switch, expires without replay, and honors missing Retry-After (0.6037ms)
+✔ readiness errors require a context change before another attempt (0.3465ms)
+✔ production API functions consume the verified dashboard envelope and post an empty summary request (31.5145ms)
+✔ reports use backend metrics for bank and balance views and show the API disclaimer last (14.7237ms)
+✔ the actual dashboard keeps KPIs and ledger visible on summary errors and suspends reports during deletion (8.457ms)
+(node:24536) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ milestone 3: pagination logic calculates page bounds accurately (1.4011ms)
+✔ milestone 3: transaction values preserve exact zeros and overdraft balances (0.427ms)
+✔ milestone 3: source row numbers are 1-based provenance references (0.2762ms)
+(node:28396) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ milestone 1: bank statement fixtures contain required metrics (1.0947ms)
+✔ milestone 1: balance sheet fixtures contain corporate liquidity metrics (0.267ms)
+✔ milestone 1: unreliable and insufficient data fixtures surface warnings (0.1479ms)
+✔ milestone 1: financial formatting preserves negative values and zero (0.3432ms)
+(node:23644) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+✔ formatBalance explicitly distinguishes zero from missing values (0.7855ms)
+✔ formatCurrency distinguishes missing amount from zero (0.1142ms)
+✔ formatCurrency handles null currency without inventing INR or prepending null (0.2241ms)
+✔ formatCurrency handles negative balances correctly across currencies (0.0818ms)
+✔ formatCurrency supports foreign currencies without Lakh formatting (0.0568ms)
+✔ formatCurrencyLabel returns Currency unavailable for missing or empty currency (0.0698ms)
+✔ formatDate prevents date shift bug across all timezones (0.1805ms)
+ℹ tests 163
+ℹ suites 0
+ℹ pass 163
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5506.5315
+ℹ start of coverage report
+ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ file                              | line % | branch % | funcs % | uncovered lines
+ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ src                               |        |          |         | 
+ℹ  App.jsx                          |  49.87 |    42.22 |   34.62 | 1-82 120-125 129-130 132-133 135-136 138-139 141-142 144-145 199 220 228-229 231-232 234-237 239-242 271-277 319-322 339-347 353-362 373-375 377-393 416-419 423-431 448-456 477-504 550-551 562-574 583-588 595-599 605-611 620-622 637-642 647-648 651-652 655-656 659-675 681-710 719-722 725-728 737-752 756-838 843-849 894 899-902 918-923 943-1059 1064-1067 1097-1104 1109-1131 1136-1139 1157-1158
+ℹ  components                       |        |          |         | 
+ℹ   layout                          |        |          |         | 
+ℹ    AppLayout.jsx                  |  50.77 |    50.00 |  100.00 | 1-3 5-33
+ℹ    Sidebar.jsx                    |  93.38 |    71.43 |   75.00 | 1-2 4-11
+ℹ  context                          |        |          |         | 
+ℹ   AuthContext.jsx                 |  40.00 |   100.00 |  100.00 | 1-3
+ℹ  features                         |        |          |         | 
+ℹ   assistant                       |        |          |         | 
+ℹ    AssistantIcon.jsx              |  42.55 |   100.00 |  100.00 | 1 3-28
+ℹ    AssistantPage.jsx              |  68.41 |    62.50 |   27.50 | 1-25 37-45 55-59 61-70 72-77 80-84 93-100 102-107 115-120 178 251-255 259 263-265 269-281 285-291 294-299 302-305 308-311 314-322 325-327 330-337 340-343 346-350 353-356 359-360 363-364 367-369 372-381 463-468 486 553-557 562-567 588 605-610 614-622 626-627 633-634 638-648
+ℹ    AssistantTurn.jsx              |  85.27 |    66.00 |   91.67 | 1-2 11-12 118-129 227-235 239-251
+ℹ    catalog.js                     | 100.00 |    94.12 |  100.00 | 
+ℹ    chatService.js                 |  99.24 |    83.67 |   87.50 | 23
+ℹ    conversation.js                | 100.00 |    91.67 |  100.00 | 
+ℹ    ConversationHistory.jsx        |  62.76 |    61.54 |   23.08 | 1-4 63-71 75-78 81-82 122-162 165-190 231-233
+ℹ    demoChat.js                    |  99.14 |    91.30 |  100.00 | 114 157
+ℹ    useAssistantConversation.js    | 100.00 |   100.00 |  100.00 | 
+ℹ   auth                            |        |          |         | 
+ℹ    components                     |        |          |         | 
+ℹ     RequireAuth.jsx               |  98.80 |    84.62 |  100.00 | 1-2
+ℹ    context                        |        |          |         | 
+ℹ     AuthContext.jsx               |  90.99 |    85.71 |   93.33 | 1-23 54-58 146-153 163-164 186-187 273-274 461-471 598 608-612
+ℹ     authContextDefinition.js      | 100.00 |   100.00 |  100.00 | 
+ℹ    hooks                          |        |          |         | 
+ℹ     useAuth.js                    | 100.00 |   100.00 |  100.00 | 
+ℹ    index.js                       | 100.00 |   100.00 |  100.00 | 
+ℹ    LoginPage.jsx                  |  87.50 |   100.00 |  100.00 | 1
+ℹ    pages                          |        |          |         | 
+ℹ     AuthCallbackPage.jsx          |  88.00 |    81.82 |  100.00 | 1-13 102-103 126-127 130-136 157-158 184-187
+ℹ     callbackCoordinator.js        |  98.65 |    88.89 |   90.00 | 62
+ℹ     ForgotPasswordPage.jsx        |  98.68 |    94.44 |  100.00 | 1-2
+ℹ     LoginPage.jsx                 |  96.51 |    86.49 |  100.00 | 1-3 23-24 39-40 77 86
+ℹ     ResetPasswordPage.jsx         |  96.37 |    94.74 |   88.89 | 1-3 25-26 47-50
+ℹ     SignupPage.jsx                |  96.29 |    87.69 |   91.67 | 1-3 28 36 88-89 109-114 116
+ℹ    services                       |        |          |         | 
+ℹ     authClient.js                 |  98.62 |    77.63 |   91.67 | 139-140 286-287
+ℹ    SignUpPage.jsx                 |  25.00 |   100.00 |    0.00 | 1-6
+ℹ    utils                          |        |          |         | 
+ℹ     urlSecurity.js                |  94.78 |    87.80 |  100.00 | 68-69 73-74 78-79
+ℹ   dashboard                       |        |          |         | 
+ℹ    components                     |        |          |         | 
+ℹ     BalanceSheetDashboardView.jsx |  84.29 |    80.00 |  100.00 | 1-3 5-10 21-22
+ℹ     BankDashboardView.jsx         |  96.39 |    90.91 |  100.00 | 1-3
+ℹ     DashboardStates.jsx           |  51.33 |   100.00 |   75.00 | 1 3 40-92
+ℹ     EvidenceFocusBanner.jsx       |  76.71 |    76.92 |  100.00 | 1 36-40 43-46 60-66
+ℹ     FinancialMetricsChart.jsx     |  96.82 |    90.48 |  100.00 | 1-4 220-221 236-239
+ℹ     FinancialSummaryMount.jsx     |  48.18 |    50.00 |   50.00 | 1 3-10 27-28 56-62 78-130
+ℹ     MetricCard.jsx                |  60.95 |    47.37 |   33.33 | 1-2 4-34 70 99-100 124-125 135-162
+ℹ     ReliabilityBanner.jsx         |  93.44 |    25.00 |   50.00 | 45-48
+ℹ     TransactionExplorer.jsx       |  65.15 |    60.71 |   33.33 | 1-5 32-40 49-51 55-57 108-110 116-126 189 195-197 232-300
+ℹ    DashboardPage.jsx              |  73.40 |    79.31 |   25.00 | 1-15 17-21 61-81 83-89 120-129 165-169 222-233
+ℹ    dashboardService.js            |  96.23 |    88.24 |  100.00 | 18-19
+ℹ    useDashboardAnalysis.js        |  72.50 |    66.67 |  100.00 | 32-34 59-62 68-90 106-108
+ℹ   settings                        |        |          |         | 
+ℹ    SettingsPage.jsx               |   0.57 |   100.00 |    0.00 | 2-3 5-7 9-18 20-697
+ℹ   summary                         |        |          |         | 
+ℹ    AISummaryPage.jsx              |  87.10 |    76.82 |   81.58 | 1-10 12-31 33-41 59 73-75 78-79 148-154 205 219-221 372-382 486-488 576-581 584-585 591-596
+ℹ    reportInsights.js              |  98.86 |    62.61 |  100.00 | 119 172-173 336-337
+ℹ    summaryMock.js                 | 100.00 |   100.00 |  100.00 | 
+ℹ    summaryService.js              |  80.75 |    75.95 |  100.00 | 81-85 93-97 100-104 111-115 117-121 124-128 131-135 139-142 145-148 151-153
+ℹ    useFinancialSummary.js         |  72.30 |    90.32 |   66.67 | 35-59 90-95 107-114 144-145
+ℹ   transactions                    |        |          |         | 
+ℹ    TransactionDetailDrawer.jsx    |  65.63 |    13.33 |  100.00 | 1 6-37
+ℹ    TransactionHistoryPage.jsx     |   1.04 |   100.00 |    0.00 | 1-2 4-286
+ℹ   upload                          |        |          |         | 
+ℹ    UploadPage.jsx                 |   0.41 |   100.00 |    0.00 | 1-8 10-11 13-65 67-727
+ℹ    uploadService.js               |  40.68 |   100.00 |    0.00 | 18-42 50-59
+ℹ  hooks                            |        |          |         | 
+ℹ   useAuth.js                      | 100.00 |   100.00 |  100.00 | 
+ℹ  services                         |        |          |         | 
+ℹ   api.js                          |  99.25 |    97.17 |  100.00 | 13 15-16
+ℹ   auth.js                         | 100.00 |    83.33 |  100.00 | 
+ℹ   supabase.js                     |  94.44 |    73.08 |  100.00 | 15 17-18 74-76 104-105
+ℹ  utils                            |        |          |         | 
+ℹ   formatters.js                   |  94.52 |    92.68 |  100.00 | 69-72
+ℹ   transactionAdapter.js           | 100.00 |   100.00 |  100.00 | 
+ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ all files                         |  70.07 |    78.04 |   76.13 | 
+ℹ ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ℹ end of coverage report
