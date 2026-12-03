@@ -6,7 +6,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 export default [
   { ignores: ["dist/**", "node_modules/**"] },
   {
-    files: ["**/*.{js,jsx}"],
+    files: ["**/*.{js,jsx,mjs}"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "module",
@@ -33,7 +33,7 @@ export default [
     },
   },
   {
-    files: ["tests/**", "run-tests.js", "vite.config.js"],
+    files: ["tests/**", "run-tests.js", "vite.config.js", "scripts/**/*.mjs"],
     languageOptions: {
       globals: {
         ...globals.node,
