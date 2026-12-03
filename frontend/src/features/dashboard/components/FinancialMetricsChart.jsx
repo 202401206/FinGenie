@@ -67,7 +67,7 @@ export function FinancialMetricsChart({
       else played.current = true;
       if (
         settings?.animations !== false &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
       ) {
         panel.classList.add("fg-chart-appear");
       }

@@ -52,7 +52,7 @@ export function Modal({
         backdropPointer.current = false;
       }}
     >
-      <div className="fg-modal-body">{children}</div>
+      <div className="fg-modal-body">{open ? children : null}</div>
     </dialog>
   );
 }

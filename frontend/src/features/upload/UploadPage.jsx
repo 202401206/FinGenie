@@ -1,667 +1,308 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { useAuth } from "../../hooks/useAuth.js";
-import { uploadBankStatement } from "./uploadService.js";
-import { usePreferences } from "../../hooks/usePreferences.js";
 import { useToast } from "../../hooks/useToast.js";
-import { isRecoveryPending } from "../../services/api.js";
-import { Modal } from "../../components/layout/Modal.jsx";
+import { usePreferences } from "../../hooks/usePreferences.js";
+import RecoveryPanel from "./RecoveryPanel.jsx";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "./UploadPage.css";
-
-const ALLOWED_EXTENSIONS = [".csv", ".xlsx"];
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MiB
-
-function validateFile(file) {
-  if (!file) {
-    return "Please select a bank statement first.";
-  }
-
-  const fileName = file.name.toLowerCase();
-
-  const hasAllowedExtension = ALLOWED_EXTENSIONS.some((extension) =>
-    fileName.endsWith(extension),
-  );
-
-  if (!hasAllowedExtension) {
-    return "Unsupported file type. Please choose a CSV or XLSX file.";
-  }
-
-  if (file.size === 0) {
-    return "This file is empty. Please select another file.";
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return "File size exceeds 5 MiB. Please select a smaller file.";
-  }
-
-  return "";
-}
-
-function formatFileSize(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatWorkspaceDate(dateValue) {
-  if (!dateValue) {
-    return "Date unavailable";
-  }
-
-  const date = new Date(dateValue);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Date unavailable";
-  }
-
-  return date.toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-export default function UploadPage({
-  onSelectWorkspace,
-  workspaceList,
-  deletionPending,
-}) {
-  const { session, user, loading: authLoading } = useAuth();
-  const fileInputRef = useRef(null);
+import { useAppAuth } from "../../app/authAdapter.js";
+import {
+  mutationTransportAvailable,
+  operationError,
+} from "../../app/confirmedRequest.js";
+import { useFinancialData, useWorkspace } from "../../state/index.js";
+import { Notice } from "../../components/ui/Notice.jsx";
+import { uploadDocument, validateUpload } from "./uploadService.js";
+export default function UploadPage() {
   const notify = useToast();
   const privacy = usePreferences()?.interface?.privacy;
-  const {
-    items: workspaces = [],
-    status: workspaceStatus = "signed-out",
-    error: workspaceError,
-    refresh: handleRefreshWorkspaces,
-  } = workspaceList ?? {};
-
-  // Track the authenticated user ID so we can detect account switches.
-  // A routine access-token refresh for the SAME user does not change this value.
-  const currentUserId = user?.id ?? null;
-
-  // Upload-request generation counter: incremented on each upload attempt and
-  // on account change so a late response from an older user/request is ignored.
-  const uploadGenRef = useRef(0);
-
-  // Form state.
+  const { user } = useAppAuth();
+  const { financialEpoch, deletionPending } = useFinancialData();
+  const { refreshWorkspaces, workspaces, listStatus, listError } =
+    useWorkspace();
+  const navigate = useNavigate();
   const [userType, setUserType] = useState("personal");
+  const [documentType, setDocumentType] = useState("bank_statement");
   const [file, setFile] = useState(null);
-
-  // Status: idle | ready | uploading | success | error | uncertain
-  const [status, setStatus] = useState("idle");
-  const [error, setError] = useState("");
-  const [result, setResult] = useState(null);
-
-  const hasSession = Boolean(
-    currentUserId &&
-    session?.user?.id === currentUserId &&
-    session.access_token,
-  );
-
-  /**
-   * When the authenticated user ID changes (login, logout, account switch),
-   * clear all upload-specific state so the new user cannot see the previous
-   * user's selected file or upload receipt.
-   * A same-user token refresh keeps currentUserId unchanged, so this effect
-   * does NOT fire and the form state is preserved.
-   */
-  useLayoutEffect(() => {
-    // Invalidate any in-flight upload for the previous account
-    uploadGenRef.current += 1;
-
-    // Reset form
-    setFile(null);
-    setStatus("idle");
-    setError("");
-    setResult(null);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const lock = useRef(false);
+  const controller = useRef(null);
+  const scope = `${user?.id}:${financialEpoch}:${deletionPending}`;
+  const current = useRef(scope);
+  current.current = scope;
+  const input = useRef(null);
+  useEffect(() => {
+    current.current = scope;
     return () => {
-      uploadGenRef.current += 1;
+      current.current = null;
+      controller.current?.abort();
     };
-  }, [currentUserId]);
-
-  function resetMessages() {
-    setError("");
-    setResult(null);
-    setStatus("idle");
-  }
-
-  function handleUserTypeChange(event) {
-    setUserType(event.target.value);
-    resetMessages();
-  }
-
-  function handleFileChange(event) {
-    const selectedFile = event.target.files?.[0] ?? null;
-
-    setFile(selectedFile);
-    resetMessages();
-
-    // Allows the user to select the same file again.
-    event.target.value = "";
-  }
-
-  function handleRemoveFile() {
-    setFile(null);
-    resetMessages();
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  }
-
-  /**
-   * Continue validates the selection.
-   * It does NOT upload the file yet.
-   */
-  function handleSubmit(event) {
-    event.preventDefault();
-
-    if (!userType) {
-      setError("Please select Personal or Business account type.");
-      setStatus("error");
-      return;
-    }
-
-    const validationError = validateFile(file);
-
-    if (validationError) {
-      setError(validationError);
-      setStatus("error");
-      return;
-    }
-
-    setError("");
-    setResult(null);
-    setStatus("ready");
-  }
-
-  /**
-   * Import Statement sends the actual upload request.
-   * Associates this upload with the current account (uploadGenRef) so a late
-   * response from a previous account or stale request is silently discarded.
-   */
-  async function handleImportStatement() {
-    if (status === "uploading" || deletionPending) {
-      return;
-    }
-
-    if (authLoading) {
-      setError("Please wait while your sign-in status is being checked.");
-      setStatus("error");
-      return;
-    }
-
-    if (!hasSession) {
-      setError("Please sign in before uploading your bank statement.");
-      setStatus("error");
-      return;
-    }
-
-    setError("");
-    setResult(null);
-    setStatus("uploading");
-
-    // Stamp this upload request; any response with a different generation is stale
-    const uploadGen = ++uploadGenRef.current;
-
+  }, [scope]);
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+  const chooseFile = (candidate) => {
+    if (lock.current || deletionPending) return;
+    setFile(candidate);
+    setError(null);
     try {
-      const response = await uploadBankStatement({
-        userType,
-        file,
-        token: session.access_token,
-      });
-
-      // Discard if account changed or component unmounted while upload was in flight
-      if (uploadGenRef.current !== uploadGen) return;
-
-      // The backend has successfully created the workspace.
-      setResult(response);
-      setStatus("success");
-      notify("Statement uploaded.");
-
-      // Refresh Recent Documents after successful upload.
-      handleRefreshWorkspaces?.({ supersede: true });
-    } catch (uploadError) {
-      // Discard late error responses from a previous account/request
-      if (uploadGenRef.current !== uploadGen) return;
-      const isNetworkError =
-        uploadError instanceof TypeError ||
-        uploadError.code === "NETWORK_ERROR";
-      const isPendingRecovery = isRecoveryPending(uploadError);
-
-      if (isPendingRecovery) {
-        setError(
-          `Upload outcome could not be confirmed immediately (${uploadError.code}). The backend may still be processing or recovering this upload. Please refresh Recent Documents below to inspect your workspace details before attempting another upload. If the outcome remains unclear, contact the backend lead.`,
-        );
-        // Refresh workspaces to check whether the backend saved the file.
-        handleRefreshWorkspaces?.({ supersede: true });
-        setStatus("uncertain");
-        notify("Upload status is uncertain. Check Recent documents.", "error");
-      } else if (isNetworkError) {
-        setError(
-          "The connection was interrupted. Your upload may have reached the backend. Check Recent Documents before attempting another upload.",
-        );
-
-        // Refresh workspaces to check whether the backend saved the file.
-        handleRefreshWorkspaces?.({ supersede: true });
-        setStatus("uncertain");
-        notify("Upload status is uncertain. Check Recent documents.", "error");
-      } else {
-        setError(
-          uploadError instanceof Error
-            ? uploadError.message
-            : "Something went wrong. Please try again.",
-        );
-
-        setStatus("error");
-        notify("Could not upload the statement.", "error");
+      if (candidate)
+        validateUpload({ userType, documentType, file: candidate });
+    } catch (problem) {
+      setError(operationError(problem));
+    }
+  };
+  const submit = async (event) => {
+    event.preventDefault();
+    if (lock.current || deletionPending || uncertain || cooldown > Date.now())
+      return;
+    try {
+      validateUpload({ userType, documentType, file });
+    } catch (problem) {
+      setError(operationError(problem));
+      return;
+    }
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    const stamp = scope;
+    controller.current = new AbortController();
+    try {
+      const result = await uploadDocument(
+        { userType, documentType, file },
+        controller.current.signal,
+      );
+      if (current.current !== stamp) return;
+      refreshWorkspaces();
+      notify("Document uploaded.");
+      setFile(null);
+      navigate(
+        `/workspaces/${encodeURIComponent(result.workspace.id)}/dashboard?documentId=${encodeURIComponent(result.document.id)}`,
+      );
+    } catch (problem) {
+      if (current.current !== stamp) return;
+      const normalized = operationError(problem);
+      setError(normalized);
+      notify("Upload not confirmed.", "error");
+      if (normalized.status === 429) {
+        const receivedAt = Date.now();
+        setNow(receivedAt);
+        setCooldown(receivedAt + (normalized.retryAfterSeconds ?? 60) * 1000);
       }
+      if (
+        normalized.code !== "transport_unavailable" &&
+        (!normalized.status ||
+          normalized.status >= 500 ||
+          normalized.code === "unconfirmed_response")
+      )
+        setUncertain(true);
+    } finally {
+      lock.current = false;
+      if (current.current === stamp) setBusy(false);
     }
-  }
-
-  function handleCancelAndStartOver() {
-    setFile(null);
-    resetMessages();
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  }
-
+  };
+  if (deletionPending)
+    return (
+      <Notice title="Uploads paused during deletion">
+        <Link to="/settings">Resume deletion in Settings</Link>
+      </Notice>
+    );
   return (
-    <div className="fg-page">
+    <section className="fg-page">
       <header className="fg-upload-heading">
-        <h1>Documents</h1>
+        <h1>Upload document</h1>
         <p>
-          Upload a bank statement or reopen a workspace to continue your
-          analysis.
+          UTF-8 comma-separated CSV or ordinary unencrypted XLSX, at most 5 MiB.
+          The server validates the contents and supported layout. One document
+          creates one workspace.
         </p>
       </header>
-
-      {/* Upload and Workspace section */}
-      <section className="fg-workbench">
-        {/* Upload form card */}
-        <section className="fg-form-card">
-          <div className="fg-form-header">
-            <h2>Add a bank statement</h2>
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate>
-            {/* Account type selection */}
-            <fieldset
-              className="fg-account-types"
-              disabled={status === "uploading"}
-            >
-              <legend>Account type</legend>
-              <div>
-                {["personal", "business"].map((type) => (
-                  <label key={type}>
-                    <input
-                      type="radio"
-                      name="user-type"
-                      value={type}
-                      checked={userType === type}
-                      onChange={handleUserTypeChange}
-                    />
-                    <span>{type === "personal" ? "Personal" : "Business"}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            {/* Hidden file input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              id="statement-file-input"
-              hidden
-              accept=".csv,.xlsx"
-              onChange={handleFileChange}
-              disabled={status === "uploading"}
-            />
-
-            <button
-              type="button"
-              className={`fg-dropzone ${file ? "has-file" : ""}`}
-              onClick={() => fileInputRef.current?.click()}
-              disabled={status === "uploading"}
-            >
-              <span className="fg-dropzone-icon" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
+      {!mutationTransportAvailable() && (
+        <Notice
+          title="Uploads unavailable"
+          error="The authenticated connection is awaiting a response-confirmation update. No file will be sent."
+        />
+      )}
+      <div className="fg-workbench">
+        <div className="fg-form-card">
+          <form className="upload-document-form" onSubmit={submit}>
+            <fieldset disabled={busy}>
+              <legend>Document selection</legend>
+              <label>
+                Workspace type
+                <select
+                  value={userType}
+                  onChange={(event) => {
+                    setUserType(event.target.value);
+                    if (event.target.value === "personal")
+                      setDocumentType("bank_statement");
+                  }}
                 >
-                  <path d="M12 16.5V3.75m0 0L7.5 8.25m4.5-4.5 4.5 4.5" />
-                  <path d="M20.25 14.25v4.5a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-4.5" />
-                </svg>
-              </span>
-
-              <span className="fg-dropzone-copy">
-                <strong>
-                  {file ? "Choose a different file" : "Choose statement file"}
-                </strong>
-                <span>CSV or XLSX · up to 5 MiB</span>
-              </span>
-            </button>
-
-            {/* Selected file preview */}
-            {file && (
-              <div className="fg-file-preview">
-                <div className="fg-file-pill">
-                  <div className="fg-file-pill-icon" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                    >
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-                      <path d="M14 2v6h6" />
-                    </svg>
-                  </div>
-
-                  <div className="fg-file-pill-info">
-                    <strong>{file.name}</strong>
-                    <span>{formatFileSize(file.size)}</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="fg-remove-file"
-                    onClick={handleRemoveFile}
-                    aria-label="Remove selected file"
-                    disabled={status === "uploading"}
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Error message */}
-            {error && status === "error" && (
-              <div className="fg-message fg-message-error" role="alert">
-                <strong>Upload issue</strong>
-                <span>
-                  {privacy
-                    ? "Review the selected file and try again when ready."
-                    : error}
-                </span>
-              </div>
-            )}
-
-            {/* Uncertain network or pending-recovery state */}
-            {status === "uncertain" && (
-              <div className="fg-message fg-message-warning" role="status">
-                <strong>Check recent documents</strong>
-                <span>{error}</span>
-
-                <button
-                  type="button"
-                  className="fg-button fg-cancel-button"
-                  onClick={handleRefreshWorkspaces}
+                  <option value="personal">Personal</option>
+                  <option value="business">Business</option>
+                </select>
+              </label>
+              <label>
+                Document type
+                <select
+                  value={documentType}
+                  onChange={(event) => setDocumentType(event.target.value)}
                 >
-                  Refresh Recent Documents
-                </button>
-              </div>
-            )}
-
-            {/* Success state */}
-            {status === "success" && result && (
-              <div className="fg-message fg-message-success" role="status">
-                <strong>Statement uploaded</strong>
-
-                <span>
-                  {!privacy && result.workspace?.name
-                    ? `Your workspace "${result.workspace.name}" has been created.`
-                    : "Your statement has been saved successfully."}
-                </span>
-
-                <div className="fg-upload-recovery-actions">
-                  {onSelectWorkspace && result?.workspace?.id && (
+                  <option value="bank_statement">Bank statement</option>
+                  {userType === "business" && (
+                    <option value="balance_sheet">Balance sheet</option>
+                  )}
+                </select>
+              </label>
+              <div
+                className="fg-dropzone"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (event.dataTransfer.files.length !== 1) {
+                    setError({ message: "Choose exactly one file." });
+                    return;
+                  }
+                  chooseFile(event.dataTransfer.files[0]);
+                }}
+              >
+                <label>
+                  Choose file
+                  <input
+                    className="fg-hidden-file-input"
+                    ref={input}
+                    type="file"
+                    accept=".csv,.xlsx"
+                    onChange={(event) => {
+                      chooseFile(event.target.files[0] ?? null);
+                      event.target.value = "";
+                    }}
+                  />
+                </label>
+                <p>Or drop one file here.</p>
+                {file && (
+                  <>
+                    <p>
+                      {privacy ? "File selected" : file.name} ·{" "}
+                      {file.size.toLocaleString()} bytes
+                    </p>
                     <button
                       type="button"
-                      className="fg-button fg-button--primary fg-import-button"
-                      onClick={() =>
-                        onSelectWorkspace(result.workspace.id, result.workspace)
-                      }
+                      onClick={() => {
+                        chooseFile(null);
+                        if (input.current) input.current.value = "";
+                      }}
                     >
-                      View Transactions Ledger →
+                      Remove file
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    className="fg-button fg-cancel-button"
-                    onClick={handleCancelAndStartOver}
-                  >
-                    Upload another statement
-                  </button>
-                </div>
+                  </>
+                )}
               </div>
-            )}
-
-            {/* Initial form submit button */}
-            {status === "idle" && (
-              <div className="fg-form-actions">
-                <button
-                  type="submit"
-                  className="fg-button fg-button--primary fg-submit-button"
-                  disabled={!file || deletionPending}
-                >
-                  Review upload <span aria-hidden="true">→</span>
-                </button>
-              </div>
-            )}
+              <button
+                className="fg-button fg-button--primary upload-submit-button"
+                type="submit"
+                disabled={
+                  busy ||
+                  uncertain ||
+                  cooldown > now ||
+                  !mutationTransportAvailable()
+                }
+              >
+                {busy ? "Processing…" : "Upload document"}
+              </button>
+            </fieldset>
           </form>
-
-          {/* Step 2: Upload confirmation modal / drawer */}
-          {(status === "ready" || status === "uploading") && (
-            <Modal
-              className="fg-confirm-modal"
-              labelledBy="confirm-modal-title"
-              onDismiss={() => {
-                if (status !== "uploading") handleCancelAndStartOver();
-              }}
-            >
-              <div className="fg-confirm-header">
-                <h3 id="confirm-modal-title">Confirm upload</h3>
-                <p>
-                  Your selected statement will be uploaded and saved to your
-                  financial workspace.
-                </p>
-              </div>
-
-              <div className="fg-confirm-details">
-                <div className="fg-confirm-row">
-                  <span>Account type</span>
-                  <strong>
-                    {userType === "business"
-                      ? "Business account"
-                      : "Personal account"}
-                  </strong>
-                </div>
-
-                <div className="fg-confirm-row">
-                  <span>File name</span>
-                  <strong>{file?.name}</strong>
-                </div>
-
-                <div className="fg-confirm-row">
-                  <span>File size</span>
-                  <strong>{file ? formatFileSize(file.size) : "0 B"}</strong>
-                </div>
-              </div>
-
-              <div className="fg-confirm-actions">
-                <button
-                  type="button"
-                  className="fg-button fg-cancel-button"
-                  autoFocus
-                  onClick={handleCancelAndStartOver}
-                  disabled={status === "uploading"}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="fg-button fg-button--primary fg-import-button"
-                  onClick={handleImportStatement}
-                  disabled={status === "uploading"}
-                >
-                  {status === "uploading" ? (
-                    <>
-                      <span className="fg-button-spinner" aria-hidden="true" />
-                      Uploading statement...
-                    </>
-                  ) : (
-                    "Upload Statement"
-                  )}
-                </button>
-              </div>
-            </Modal>
-          )}
-        </section>
-
-        {/* Recent Documents */}
-        <section className="fg-recent-section">
-          <div className="fg-recent-heading">
-            <div>
-              <h2>Recent documents</h2>
-            </div>
-
+        </div>
+        <section
+          className="fg-recent-section upload-recent-documents"
+          aria-label="Recent documents"
+        >
+          <div className="upload-section-heading">
+            <h2>Recent documents</h2>
             <button
+              className="upload-refresh-button"
               type="button"
-              className="fg-button fg-refresh-button"
-              onClick={handleRefreshWorkspaces}
-              disabled={
-                deletionPending ||
-                ["idle", "loading", "signed-out"].includes(workspaceStatus)
-              }
-              title="Refresh workspaces"
+              disabled={listStatus === "loading"}
+              onClick={refreshWorkspaces}
             >
-              ↻ Refresh
+              <span aria-hidden="true">↻</span> Refresh
             </button>
           </div>
-
-          <div className="fg-recent-list">
-            {["idle", "loading"].includes(workspaceStatus) && (
-              <div className="fg-recent-loading" role="status">
-                <span>Loading recent documents…</span>
-                <div className="fg-recent-skeleton" aria-hidden="true">
-                  <span className="fg-skeleton" />
-                  <span className="fg-skeleton" />
-                  <span className="fg-skeleton" />
-                </div>
+          {listStatus === "loading" && (
+            <div role="status">
+              Loading recent documents…
+              <div className="fg-recent-skeleton" aria-hidden="true">
+                <div className="fg-skeleton" />
+                <div className="fg-skeleton" />
               </div>
-            )}
-
-            {deletionPending && (
-              <p className="fg-recent-note">
-                Documents and uploads are paused during financial data deletion.
-              </p>
-            )}
-            {!deletionPending && workspaceStatus === "signed-out" && (
-              <p className="fg-recent-note">
-                Sign in to view your saved financial workspaces.
-              </p>
-            )}
-
-            {workspaceStatus === "empty" && (
-              <p className="fg-recent-note">
-                You haven't uploaded any statements yet. Your workspaces will
-                appear here after your first successful upload.
-              </p>
-            )}
-
-            {workspaceStatus === "error" && (
-              <div className="fg-message fg-message-error" role="alert">
-                <strong>Unable to load recent documents</strong>
-                <span>
-                  {privacy
-                    ? "Try reloading the document list."
-                    : workspaceError}
-                </span>
-
-                <button
-                  type="button"
-                  className="fg-button fg-cancel-button"
-                  onClick={handleRefreshWorkspaces}
-                >
-                  Try again
-                </button>
-              </div>
-            )}
-
-            {workspaceStatus === "loaded" &&
-              workspaces.map((workspace, index) => (
-                <article className="fg-analysis-card" key={workspace.id}>
-                  <div className="fg-analysis-icon" aria-hidden="true">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                    >
-                      <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />
-                      <path d="M13 2v7h7M8 14h8M8 18h8" />
-                    </svg>
-                  </div>
-
-                  <div className="fg-analysis-details">
-                    <strong>
-                      {privacy ? `Workspace ${index + 1}` : workspace.name}
-                    </strong>
-
-                    <span>
-                      {workspace.user_type === "business"
-                        ? "Business"
-                        : "Personal"}{" "}
-                      • {formatWorkspaceDate(workspace.created_at)}
-                    </span>
-                  </div>
-
-                  <span className="fg-document-type">
-                    {workspace.document_type === "bank_statement"
-                      ? "Bank statement"
-                      : workspace.document_type === "balance_sheet"
-                        ? "Balance sheet"
-                        : workspace.document_type}
-                  </span>
-
-                  <button
-                    type="button"
-                    className="fg-button fg-dashboard-button"
-                    onClick={() =>
-                      onSelectWorkspace &&
-                      onSelectWorkspace(workspace.id, workspace)
-                    }
-                    title={
-                      workspace.document_type === "balance_sheet"
-                        ? "View balance sheet dashboard"
-                        : "View transaction ledger for this workspace"
-                    }
-                  >
-                    {workspace.document_type === "balance_sheet"
-                      ? "View Dashboard"
-                      : "View Transactions"}
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </article>
-              ))}
-          </div>
+            </div>
+          )}
+          {listError && (
+            <Notice
+              title="Recent documents unavailable"
+              error={listError}
+              onRetry={refreshWorkspaces}
+            />
+          )}
+          {listStatus === "ready" && !workspaces.length && (
+            <p>No documents on this page.</p>
+          )}
+          <ul>
+            {(workspaces ?? []).map((workspace) => (
+              <li key={workspace.id}>
+                <Link to={`/documents/${encodeURIComponent(workspace.id)}`}>
+                  {privacy ? "Document hidden" : workspace.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link to="/documents">View document library</Link>
         </section>
-      </section>
-    </div>
+      </div>
+      {busy && (
+        <p role="status">
+          Uploading and processing. Please wait; completion time is unknown.
+        </p>
+      )}
+      {error && (
+        <Notice title="Upload not confirmed" error={error.message}>
+          {error.attemptId && <p>Attempt ID: {error.attemptId}</p>}
+          {error.status === 401 && (
+            <p>
+              <Link to="/login?reauth=1" state={{ returnTo: "/upload" }}>
+                Sign in again
+              </Link>{" "}
+              with the same account before reviewing the attempt.
+            </p>
+          )}
+          {["data_deletion_in_progress", "data_deletion_pending"].includes(
+            error.code,
+          ) && <Link to="/settings">Resume deletion in Settings</Link>}
+          {cooldown > now && (
+            <p>
+              Wait {Math.ceil((cooldown - now) / 1000)} seconds before another
+              deliberate submission.
+            </p>
+          )}
+        </Notice>
+      )}
+      {uncertain && (
+        <Notice title="The upload may have completed">
+          <p>
+            Do not resubmit this file. Review recent upload attempts, including
+            when the response and attempt ID were lost.
+          </p>
+        </Notice>
+      )}
+      <RecoveryPanel
+        key={`${user?.id}:${financialEpoch}`}
+        knownAttemptId={error?.attemptId}
+      />
+    </section>
   );
 }

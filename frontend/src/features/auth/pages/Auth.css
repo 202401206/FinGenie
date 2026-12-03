@@ -1,0 +1,162 @@
+.fg-auth-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 1rem;
+  background: var(--fg-bg);
+  color: var(--fg-text);
+}
+.fg-auth-page .fg-auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--fg-surface);
+  padding: 36px;
+  border-radius: 12px;
+  border: 1px solid var(--fg-border);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+}
+
+.fg-auth-page .fg-auth-title {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 6px 0;
+  color: var(--fg-text);
+}
+
+.fg-auth-page .fg-auth-subtitle {
+  color: var(--fg-muted);
+  font-size: 14px;
+  margin: 0 0 24px 0;
+  line-height: 1.5;
+}
+
+.fg-auth-page .fg-auth-alert {
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fg-auth-page .fg-auth-alert-error {
+  background: var(--fg-negative-bg);
+  color: var(--fg-negative-ink);
+  border: 1px solid var(--fg-negative-border);
+}
+
+.fg-auth-page .fg-auth-alert-success {
+  background: var(--fg-positive-bg);
+  color: var(--fg-primary);
+  border: 1px solid var(--fg-positive-border);
+}
+
+.fg-auth-page .fg-auth-form {
+  padding: 0;
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fg-auth-page .fg-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fg-auth-page .fg-auth-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-text);
+}
+
+.fg-auth-page .fg-auth-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.fg-auth-page .fg-auth-input {
+  width: 100%;
+  padding: 11px 14px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  border: 1.5px solid var(--fg-input-border);
+  font-size: 14px;
+  color: var(--fg-text);
+  background: var(--fg-surface);
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.fg-auth-page .fg-auth-input:focus {
+  border-color: var(--fg-primary);
+  box-shadow: 0 0 0 3px rgba(29, 138, 96, 0.12);
+}
+
+.fg-auth-page .fg-auth-input:disabled {
+  background: var(--fg-bg);
+  cursor: not-allowed;
+}
+
+.fg-auth-page .fg-auth-toggle-pwd {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--fg-muted);
+  padding: 4px;
+}
+
+.fg-auth-page .fg-auth-help-text {
+  font-size: 12px;
+  color: var(--fg-muted);
+  margin-top: 2px;
+}
+
+.fg-auth-page .fg-auth-submit-btn {
+  background: var(--fg-primary);
+  color: var(--fg-on-primary);
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  margin-top: 4px;
+}
+
+.fg-auth-page .fg-auth-submit-btn:hover:not(:disabled) {
+  background: var(--fg-primary);
+}
+
+.fg-auth-page .fg-auth-submit-btn:disabled {
+  background: var(--fg-disabled-bg);
+  cursor: not-allowed;
+}
+
+.fg-auth-page .fg-auth-links {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.fg-auth-page .fg-auth-link {
+  color: var(--fg-primary);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fg-auth-page .fg-auth-link:hover {
+  text-decoration: underline;
+}

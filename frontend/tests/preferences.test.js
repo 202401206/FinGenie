@@ -17,7 +17,7 @@ import {
   DEMO_ANALYSIS,
   DEMO_SUMMARY,
 } from "../src/features/summary/summaryMock.js";
-import AppLayout from "../src/components/layout/AppLayout.jsx";
+import { AppLayout } from "../src/components/layout/AppLayout.jsx";
 import { AuthContext } from "../src/context/authContextDefinition.js";
 import { PreferencesContext } from "../src/hooks/usePreferences.js";
 import SettingsPage from "../src/features/settings/SettingsPage.jsx";
@@ -289,7 +289,7 @@ test("demo Settings renders both previews, enables appearance, and disables acco
 test("the application shell exposes the current page and a mobile navigation control", () => {
   for (const [activePage, label] of [
     ["home", "Documents"],
-    ["upload", "Documents"],
+    ["upload", "Upload"],
     ["settings", "Settings"],
     ["assistant", "AI Assistant"],
     ["dashboard", "Dashboard"],

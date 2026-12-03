@@ -1,5 +1,5 @@
 import { usePreferences } from "../../hooks/usePreferences.js";
-import React, { useState, useEffect } from "react";
+import React from "react";
 import ReliabilityBanner from "./components/ReliabilityBanner.jsx";
 import EvidenceFocusBanner from "./components/EvidenceFocusBanner.jsx";
 import FinancialSummaryMount from "./components/FinancialSummaryMount.jsx";
@@ -33,6 +33,7 @@ export function DashboardPage({
   limit = 50,
   highlightSourceRow = null,
   highlightDocumentId = null,
+  onClearEvidence,
   deletionPending = false,
   userId = null,
   financialEpoch = 0,
@@ -60,46 +61,9 @@ export function DashboardPage({
       deletionPending,
   });
 
-  // Evidence query handling: read ?documentId=...&sourceRow=...
-  const [activeSourceRow, setActiveSourceRow] = useState(null);
-  const [activeDocId, setActiveDocId] = useState(highlightDocumentId);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location?.search) {
-      const params = new URLSearchParams(window.location.search);
-      const rowParam = params.get("sourceRow");
-      const docParam = params.get("documentId");
-      if (rowParam) {
-        const parsed = Number(rowParam);
-        if (Number.isSafeInteger(parsed) && parsed > 0) {
-          setActiveSourceRow(parsed);
-        } else {
-          setActiveSourceRow(null);
-        }
-      } else if (highlightSourceRow !== null) {
-        const parsed = Number(highlightSourceRow);
-        if (Number.isSafeInteger(parsed) && parsed > 0) {
-          setActiveSourceRow(parsed);
-        } else {
-          setActiveSourceRow(null);
-        }
-      } else {
-        setActiveSourceRow(null);
-      }
-      setActiveDocId(docParam || highlightDocumentId || null);
-    } else if (highlightSourceRow !== null) {
-      const parsed = Number(highlightSourceRow);
-      if (Number.isSafeInteger(parsed) && parsed > 0) {
-        setActiveSourceRow(parsed);
-      } else {
-        setActiveSourceRow(null);
-      }
-      setActiveDocId(highlightDocumentId || null);
-    } else {
-      setActiveSourceRow(null);
-      setActiveDocId(highlightDocumentId || null);
-    }
-  }, [highlightSourceRow, highlightDocumentId, workspaceId]);
+  const row = Number(highlightSourceRow);
+  const activeSourceRow = Number.isSafeInteger(row) && row > 0 ? row : null;
+  const activeDocId = highlightDocumentId;
 
   const activeLoading =
     loading ||
@@ -239,10 +203,7 @@ export function DashboardPage({
           limit={limit}
           total={total}
           isBalanceSheet={isBalanceSheet}
-          onClearFocus={() => {
-            setActiveSourceRow(null);
-            setActiveDocId(null);
-          }}
+          onClearFocus={onClearEvidence}
         />
       )}
 

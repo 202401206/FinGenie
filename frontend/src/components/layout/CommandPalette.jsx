@@ -23,8 +23,11 @@ export function CommandPalette({ mode, items, status, onDismiss }) {
   }, [mode]);
 
   useLayoutEffect(() => {
-    listRef.current?.children[selected]?.scrollIntoView({ block: "nearest" });
-  }, [selected, query]);
+    if (open)
+      listRef.current?.children[selected]?.scrollIntoView?.({
+        block: "nearest",
+      });
+  }, [open, selected, query]);
 
   function handleKey(event) {
     if (event.nativeEvent.isComposing || matches.length === 0) return;

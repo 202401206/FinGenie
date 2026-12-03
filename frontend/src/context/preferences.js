@@ -1,10 +1,14 @@
-import { apiRequest } from "../services/api.js";
+import {
+  CURRENCIES,
+  readPreferences,
+  patchPreferences,
+  normalizePreferences as normalizeAccountPreferences,
+} from "../features/settings/settingsService.js";
 import {
   changeInterfacePreference,
   readInterfacePreferences,
 } from "./interfacePreferences.js";
 
-const CURRENCIES = ["INR", "USD", "EUR", "GBP", "AED", "AUD", "CAD", "JPY"];
 export const PAINT_THEME_KEY = "fingenie:paint-theme";
 
 export function isTheme(value) {
@@ -33,20 +37,20 @@ function cacheTheme(scope, value) {
 }
 
 function normalizePreferences(data) {
-  if (!CURRENCIES.includes(data?.default_currency) || !isTheme(data?.theme)) {
-    throw new Error("The server returned invalid settings preferences.");
-  }
-  return { currency: data.default_currency, theme: data.theme };
+  const { default_currency, theme } = normalizeAccountPreferences(data);
+  return { currency: default_currency, theme };
 }
 
-export function createPreferencesStore(scope, request = apiRequest) {
+export function createPreferencesStore(scope, request = null) {
   const demo = scope === "demo";
   const authenticated = scope.startsWith("account:");
   let active = false;
   let loading = false;
   let lifetime = 0;
+  let controller;
   let snapshot = {
     settings: null,
+    confirmed: null,
     cachedTheme: demo || authenticated ? readCachedTheme(scope) : null,
     status: demo ? "demo" : authenticated ? "loading" : scope,
     saving: "",
@@ -62,18 +66,28 @@ export function createPreferencesStore(scope, request = apiRequest) {
   }
 
   async function load(token) {
-    if (!active || !authenticated || !token || loading || snapshot.saving)
-      return;
+    if (!active || !authenticated || loading || snapshot.saving) return;
     loading = true;
     const generation = ++lifetime;
     publish({ status: "loading", error: "", errorField: "" });
 
     try {
-      const data = await request("/me/preferences", { method: "GET" }, token);
+      controller = new AbortController();
+      const data = request
+        ? await request("/me/preferences", { method: "GET" }, token)
+        : await readPreferences(controller.signal);
       if (!active || lifetime !== generation) return;
       const settings = normalizePreferences(data);
       cacheTheme(scope, settings.theme);
-      publish({ settings, cachedTheme: settings.theme, status: "ready" });
+      publish({
+        settings,
+        confirmed: {
+          default_currency: settings.currency,
+          theme: settings.theme,
+        },
+        cachedTheme: settings.theme,
+        status: "ready",
+      });
       try {
         window.localStorage.removeItem("fingenie-settings");
       } catch {
@@ -124,50 +138,86 @@ export function createPreferencesStore(scope, request = apiRequest) {
       return "saved";
     }
 
-    if (!token || snapshot.status !== "ready" || snapshot.saving) return;
-    const previous = snapshot.settings;
-    if (previous[field] === value) {
-      if (field === "theme") updateInterface("followSystem", false);
+    return save(
+      { [field === "currency" ? "default_currency" : field]: value },
+      token,
+      field,
+    );
+  }
+
+  async function save(changes, token, displayField) {
+    if (!active || snapshot.status !== "ready" || snapshot.saving) {
+      if (!displayField) throw new Error("Preferences cannot be saved yet.");
       return;
     }
+    const previous = snapshot.settings;
+    if (
+      Object.keys(changes).some(
+        (key) => !["theme", "default_currency"].includes(key),
+      )
+    )
+      throw new Error("Unsupported preference.");
+    const next = normalizePreferences({ ...snapshot.confirmed, ...changes });
+    const patch = Object.fromEntries(
+      Object.entries(changes).filter(
+        ([key, value]) => snapshot.confirmed[key] !== value,
+      ),
+    );
+    if (!Object.keys(patch).length) {
+      if (displayField === "theme") updateInterface("followSystem", false);
+      return displayField ? undefined : snapshot.confirmed;
+    }
+    const field = displayField || "account";
     const generation = lifetime;
     publish({
-      settings: { ...previous, [field]: value },
+      settings: displayField ? next : previous,
       saving: field,
       error: "",
       errorField: "",
     });
-
+    controller = new AbortController();
     try {
-      const data = await request(
-        "/me/preferences",
-        {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            [field === "currency" ? "default_currency" : "theme"]: value,
-          }),
-        },
-        token,
-      );
-      if (!active || lifetime !== generation) return;
+      const data = request
+        ? await request(
+            "/me/preferences",
+            {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(patch),
+            },
+            token,
+          )
+        : await patchPreferences(patch, controller.signal);
+      if (!active || lifetime !== generation) {
+        if (!displayField)
+          throw new Error("Account changed. Save result ignored.");
+        return;
+      }
       const settings = normalizePreferences(data);
       cacheTheme(scope, settings.theme);
       publish({
         settings,
+        confirmed: {
+          default_currency: settings.currency,
+          theme: settings.theme,
+        },
         cachedTheme: settings.theme,
         saving: "",
-        interface: field === "theme" ? explicitTheme() : snapshot.interface,
+        interface: "theme" in patch ? explicitTheme() : snapshot.interface,
       });
-      return "saved";
+      return displayField ? "saved" : snapshot.confirmed;
     } catch (error) {
-      if (!active || lifetime !== generation) return;
+      if (!active || lifetime !== generation) {
+        if (!displayField) throw error;
+        return;
+      }
       publish({
         settings: previous,
         saving: "",
         error: error.message || "Unable to save your preference.",
         errorField: field,
       });
+      if (!displayField) throw error;
       return "failed";
     }
   }
@@ -184,8 +234,10 @@ export function createPreferencesStore(scope, request = apiRequest) {
         active = false;
         loading = false;
         lifetime += 1;
+        controller?.abort();
       };
     },
+    save,
     load,
     update,
     updateInterface,

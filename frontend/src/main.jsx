@@ -1,16 +1,19 @@
-import React from 'react';
-import './index.css';
-import ReactDOM from 'react-dom/client';
-import { AuthProvider } from './context/AuthContext.jsx';
-import { App } from './App.jsx';
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { AppAuthProvider } from "./app/AuthBoundary.jsx";
+import { App } from "./App.jsx";
+import "./index.css";
 
-const rootEl = document.getElementById('root');
+const rootEl = document.getElementById("root");
 if (rootEl) {
   ReactDOM.createRoot(rootEl).render(
     <React.StrictMode>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </React.StrictMode>
+      <BrowserRouter>
+        <AppAuthProvider>
+          <App />
+        </AppAuthProvider>
+      </BrowserRouter>
+    </React.StrictMode>,
   );
 }

@@ -1,3 +1,10 @@
+import { mutationTransportAvailable } from "../../app/confirmedRequest.js";
+import { useLocation, useNavigate } from "react-router-dom";
+import { WorkspaceExperienceProvider } from "../../state/WorkspaceExperienceProvider.jsx";
+import { FinancialOutlet } from "./FinancialOutlet.jsx";
+import { useAppAuth } from "../../app/authAdapter.js";
+import { useWorkspace, useFinancialData } from "../../state/index.js";
+import { workspacePath } from "../../context/interfacePreferences.js";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Sidebar from "./Sidebar.jsx";
 import { Modal } from "./Modal.jsx";
@@ -22,6 +29,8 @@ function editableTarget(target) {
 }
 
 export function AppLayout({
+  demo = false,
+  pathFor,
   activePage,
   onNavigate,
   user,
@@ -45,17 +54,20 @@ export function AppLayout({
   const collapsed = local.sidebarCollapsed ?? tablet;
   const [picker, setPicker] = useState(null);
   const canChangeTheme =
-    ["ready", "demo"].includes(preferences?.status) && !preferences?.saving;
+    (preferences?.status === "demo" ||
+      (preferences?.status === "ready" && mutationTransportAvailable())) &&
+    !preferences?.saving;
   const nextTheme = preferences?.theme === "dark" ? "light" : "dark";
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const layoutRef = useRef(null);
   const contentRef = useRef(null);
   const focusContent = useRef(false);
   const previousPage = useRef(activePage);
-  const sidebarProps = { activePage, user, onLogout };
+  const sidebarProps = { demo, pathFor, activePage, user, onLogout };
 
   useEffect(() => {
-    const media = window.matchMedia(TABLET_NAV);
+    const media = window.matchMedia?.(TABLET_NAV);
+    if (!media) return;
     const sync = () => setTablet(media.matches);
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
@@ -92,7 +104,7 @@ export function AppLayout({
         !event.ctrlKey &&
         (event.code === "KeyB" || key === "b") &&
         !editableTarget(event.target) &&
-        !window.matchMedia(MOBILE_NAV).matches
+        !window.matchMedia?.(MOBILE_NAV).matches
       ) {
         event.preventDefault();
         preferences?.updateInterface("sidebarCollapsed", !collapsed);
@@ -103,7 +115,8 @@ export function AppLayout({
   }, [preferences, collapsed]);
 
   useEffect(() => {
-    const mobile = window.matchMedia(MOBILE_NAV);
+    const mobile = window.matchMedia?.(MOBILE_NAV);
+    if (!mobile) return;
     function closeAtDesktop(event) {
       if (!event.matches) setMobileNavOpen(false);
     }
@@ -113,12 +126,16 @@ export function AppLayout({
 
   useLayoutEffect(() => {
     const previous = previousPage.current;
-    if (previous !== activePage) window.scrollTo(0, 0);
+    if (previous !== activePage && window.scrollY) window.scrollTo(0, 0);
     previousPage.current = activePage;
+    if (previous !== activePage) {
+      setMobileNavOpen(false);
+      setPicker(null);
+    }
     const animate =
       previous !== activePage &&
       local.animations &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const transition =
       animate &&
       contentRef.current.animate?.(
@@ -128,7 +145,7 @@ export function AppLayout({
         ],
         { duration: 150, easing: "ease-out" },
       );
-    if (focusContent.current) {
+    if (focusContent.current || previous !== activePage) {
       contentRef.current.focus({ preventScroll: true });
       focusContent.current = false;
     }
@@ -184,12 +201,14 @@ export function AppLayout({
     onNavigate(page);
   }
 
-  let pickerItems = PAGES.map(({ id, title }) => ({
-    id,
-    title,
-    detail: id === activePage ? "Current page" : "Page",
-    run: () => choosePage(id),
-  }));
+  let pickerItems = PAGES.filter((page) => !demo || page.id !== "upload").map(
+    ({ id, title }) => ({
+      id,
+      title,
+      detail: id === activePage ? "Current page" : "Page",
+      run: () => choosePage(id),
+    }),
+  );
   let pickerStatus = "";
   if (picker === "workspace") {
     pickerItems = (workspaceList?.items ?? []).map((item, index) => ({
@@ -219,6 +238,8 @@ export function AppLayout({
       ];
     } else if (workspaceList?.status === "signed-out")
       pickerStatus = "Your session has expired. Sign in again.";
+    else if (workspaceList?.paged && pickerItems.length)
+      pickerStatus = "Showing workspaces on the current library page.";
     else if (pickerItems.length === 0) {
       pickerStatus = "No saved workspaces.";
       pickerItems = [
@@ -293,6 +314,9 @@ export function AppLayout({
         isAssistant ? "fg-app-layout fg-app-layout--assistant" : "fg-app-layout"
       }
     >
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Sidebar
         {...sidebarProps}
         onNavigate={onNavigate}
@@ -394,7 +418,12 @@ export function AppLayout({
           </div>
         </header>
 
-        <main ref={contentRef} tabIndex={-1} className="fg-page-content">
+        <main
+          id="main"
+          ref={contentRef}
+          tabIndex={-1}
+          className="fg-page-content"
+        >
           {children}
         </main>
       </div>
@@ -429,4 +458,47 @@ export function AppLayout({
   );
 }
 
-export default AppLayout;
+export default function RoutedLayout({ children }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAppAuth();
+  const owned = useWorkspace();
+  const { deletionPending } = useFinancialData();
+  const segment = pathname.split("/").filter(Boolean).at(-1);
+  const activePage = pathname.startsWith("/documents")
+    ? "home"
+    : segment === "chat"
+      ? "assistant"
+      : segment;
+  const pathFor = (page) => workspacePath(page, owned.workspaceId);
+  async function logout() {
+    const result = await signOut();
+    const logoutNotice =
+      result?.remoteRevoked === false || result?.localCleared === false
+        ? result.error || "Sign-out could not be fully confirmed."
+        : null;
+    navigate("/login", { replace: true, state: { logoutNotice } });
+  }
+  return (
+    <AppLayout
+      activePage={activePage}
+      pathFor={pathFor}
+      onNavigate={(page) => navigate(pathFor(page))}
+      user={user}
+      onLogout={logout}
+      selectedWorkspaceId={owned.workspaceId}
+      workspaceLabel={deletionPending ? undefined : owned.workspace?.name}
+      workspaceList={{
+        paged: owned.page?.total > owned.workspaces?.length,
+        items: owned.workspaces,
+        status: owned.listStatus,
+        refresh: owned.refreshWorkspaces,
+      }}
+      onSelectWorkspace={deletionPending ? undefined : owned.selectWorkspace}
+    >
+      <WorkspaceExperienceProvider>
+        <FinancialOutlet>{children}</FinancialOutlet>
+      </WorkspaceExperienceProvider>
+    </AppLayout>
+  );
+}

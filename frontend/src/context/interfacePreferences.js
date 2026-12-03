@@ -10,6 +10,7 @@ export const INTERFACE_DEFAULTS = Object.freeze({
 
 export const PAGES = [
   { id: "home", title: "Documents" },
+  { id: "upload", title: "Upload" },
   { id: "dashboard", title: "Dashboard", document: true },
   { id: "transactions", title: "Transactions", document: true },
   { id: "summary", title: "AI Summary", document: true },
@@ -63,4 +64,14 @@ export function changeInterfacePreference(scope, previous, name, value) {
     // Preferences remain effective for this session.
   }
   return next;
+}
+
+export function workspacePath(page, workspaceId) {
+  if (page === "home" || page === "documents") return "/documents";
+  if (page === "upload" || page === "settings") return "/" + page;
+  if (!PAGES.some((item) => item.id === page)) return "/documents";
+  const view = page === "assistant" ? "chat" : page;
+  return workspaceId
+    ? `/workspaces/${encodeURIComponent(workspaceId)}/${view}`
+    : "/" + page;
 }

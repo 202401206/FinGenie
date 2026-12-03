@@ -28,9 +28,29 @@ def _normalize_llm_formatting(text: str) -> str:
     cleaned = re.sub(r"(?<=\d)[\u00a0\u202f\u2009](?=\d)", "", text)
     cleaned = re.sub(r"[\u00a0\u202f\u2009]", " ", cleaned).replace("\u2011", "-")
     cleaned = re.sub(
+        r"\u2212(?=\s*(?:(?:INR|USD|EUR|GBP|CAD|AUD|JPY)\b|[₹$€£]|\*\*|\d))",
+        "-",
+        cleaned,
+    )
+    cleaned = re.sub(
         r"^([ \t>]*)\d{1,2}\.[ \t]+(?=[*A-Za-z])", r"\1- ", cleaned, flags=re.M
     )
     cleaned = re.sub(r"\(\s*(-\d[\d,]*(?:\.\d+)?)\s*\)", r"\1", cleaned)
+    cleaned = re.sub(
+        r"(?<![\w.])([+-])\s*(INR|USD|EUR|GBP|CAD|AUD|JPY)\s+(\d[\d,]*(?:\.\d+)?)",
+        r"\2 \1\3",
+        cleaned,
+    )
+    cleaned = re.sub(
+        r"(?<![\w.])([+-])\s*([₹$€£])\s*(\d[\d,]*(?:\.\d+)?)",
+        r"\2\1\3",
+        cleaned,
+    )
+    cleaned = re.sub(
+        r"(?<![\w*])([+-])\*\*(\d[\d,]*(?:\.\d+)?)\*\*",
+        r"**\1\2**",
+        cleaned,
+    )
     cleaned = re.sub(
         r"(?<=\d)\s*/\s*(?:mo|month|months|yr|year|wk|week)\b",
         " per month",
@@ -78,6 +98,7 @@ async def verify_and_retry_text(
             f"- Remove or rephrase qualitatively any flagged hypothetical numbers, benchmarks, or sample percentages.\n"
             f"- Do not include calendar years or numeric dates (use month names or 'this statement period').\n"
             f"- Use dash bullets ('-') instead of numbered lists.\n"
+            f"- Place minus signs directly before digits (write 'INR -<amount>' or '**-<amount>**', never '-INR <amount>' or '-**<amount>**').\n"
             f"- Replace every English number word (such as 'one', 'one-off', 'one-third', 'two', 'three', 'three-month') with non-numeric phrasing ('single', 'standalone', 'a fraction', 'multi-month') or exact tool digits."
         )
         if current_text.strip():
@@ -88,6 +109,7 @@ async def verify_and_retry_text(
                         "Rewrite the draft financial report to fix ONLY the listed Number Guard issues. "
                         "Preserve all Markdown tables, headings, and exact verified tool numbers. "
                         "Replace every flagged English number word (including hyphenated compounds like 'one-off' or 'three-month') with non-numeric phrasing such as 'single', 'standalone', or 'multi-month'. "
+                        "Place negative signs directly touching the digits ('INR -X' or '**-X**', never '-INR X' or '-**X**'). "
                         "Write 'per month' instead of '/month', replace numbered lists with '-', and remove any flagged rounded/hypothetical number or benchmark."
                     ),
                 },

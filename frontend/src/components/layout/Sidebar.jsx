@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import "./Sidebar.css";
@@ -9,6 +10,11 @@ const NAV_GROUPS = [
       {
         id: "home",
         label: "Documents",
+        icon: "documents",
+      },
+      {
+        id: "upload",
+        label: "Upload",
         icon: "documents",
       },
       {
@@ -117,6 +123,8 @@ function NavIcon({ name }) {
 }
 
 export function Sidebar({
+  demo = false,
+  pathFor,
   activePage,
   activeTab,
   onNavigate,
@@ -138,7 +146,7 @@ export function Sidebar({
   }
 
   const page = activePage || activeTab || "home";
-  const currentTab = page === "upload" ? "home" : page;
+  const currentTab = page;
 
   return (
     <aside className="fg-sidebar" onScroll={() => setTooltip(null)}>
@@ -200,30 +208,35 @@ export function Sidebar({
                 {label}
               </span>
             )}
-            {items.map((item) => {
-              const isActive = currentTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className="fg-nav-item"
-                  onClick={() => onNavigate(item.id)}
-                  aria-label={item.label}
-                  title={collapsed ? undefined : item.label}
-                  onFocus={(event) => showTooltip(event, item.label)}
-                  onBlur={() => setTooltip(null)}
-                  onMouseEnter={(event) => showTooltip(event, item.label)}
-                  onMouseLeave={() => setTooltip(null)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") setTooltip(null);
-                  }}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  <NavIcon name={item.icon} />
-                  <span className="fg-nav-label">{item.label}</span>
-                </button>
-              );
-            })}
+            {items
+              .filter((item) => !demo || item.id !== "upload")
+              .map((item) => {
+                const isActive = currentTab === item.id;
+                const Item = pathFor ? Link : "button";
+                return (
+                  <Item
+                    key={item.id}
+                    {...(pathFor
+                      ? { to: pathFor(item.id) }
+                      : { type: "button" })}
+                    className="fg-nav-item"
+                    onClick={pathFor ? onDismiss : () => onNavigate(item.id)}
+                    aria-label={item.label}
+                    title={collapsed ? undefined : item.label}
+                    onFocus={(event) => showTooltip(event, item.label)}
+                    onBlur={() => setTooltip(null)}
+                    onMouseEnter={(event) => showTooltip(event, item.label)}
+                    onMouseLeave={() => setTooltip(null)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setTooltip(null);
+                    }}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    <NavIcon name={item.icon} />
+                    <span className="fg-nav-label">{item.label}</span>
+                  </Item>
+                );
+              })}
           </div>
         ))}
       </nav>

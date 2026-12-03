@@ -7,13 +7,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useToast } from "../hooks/useToast.js";
-import { useAuth } from "../hooks/useAuth.js";
+import { useAppAuth } from "../app/authAdapter.js";
 import { PreferencesContext } from "../hooks/usePreferences.js";
 import {
   createPreferencesStore,
   isTheme,
   PAINT_THEME_KEY,
-} from "./preferences.js";
+} from "../context/preferences.js";
 
 const DARK_SCHEME = "(prefers-color-scheme: dark)";
 
@@ -21,24 +21,16 @@ function systemTheme() {
   return globalThis.matchMedia?.(DARK_SCHEME).matches ? "dark" : "light";
 }
 
-export function PreferencesProvider({ demo, children }) {
-  const { session, user, loading } = useAuth();
+function ScopedPreferences({ scope, children }) {
+  const loading = scope === "loading";
   const notify = useToast();
-  const token = session?.user?.id === user?.id ? session?.access_token : null;
-  const scope = loading
-    ? "loading"
-    : token && user
-      ? `account:${user.id}`
-      : demo
-        ? "demo"
-        : "signed-out";
   const store = useMemo(() => createPreferencesStore(scope), [scope]);
   const preferences = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
     store.getSnapshot,
   );
-  const tokenRef = useRef(token);
+
   const [fallback, setFallback] = useState(systemTheme);
   const initialPaint = useRef(
     globalThis.document?.documentElement.dataset.theme,
@@ -54,7 +46,7 @@ export function PreferencesProvider({ demo, children }) {
           : fallback));
 
   async function updateSetting(field, value) {
-    const outcome = await store.update(field, value, token);
+    const outcome = await store.update(field, value);
     if (outcome === "saved")
       notify(
         field === "theme" ? "Appearance updated." : "Default currency saved.",
@@ -68,17 +60,13 @@ export function PreferencesProvider({ demo, children }) {
       );
   }
 
-  useLayoutEffect(() => {
-    tokenRef.current = token;
-  }, [token]);
-
   useLayoutEffect(() => store.activate(), [store]);
 
   useEffect(() => {
     // Defer until the effect survives Strict Mode's setup/cleanup probe.
     let active = true;
     queueMicrotask(() => {
-      if (active) store.load(tokenRef.current);
+      if (active) store.load();
     });
     return () => {
       active = false;
@@ -86,9 +74,10 @@ export function PreferencesProvider({ demo, children }) {
   }, [store]);
 
   useEffect(() => {
-    const media = window.matchMedia(DARK_SCHEME);
+    const media = window.matchMedia?.(DARK_SCHEME);
     const update = () => setFallback(systemTheme());
     update();
+    if (!media) return;
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
@@ -98,6 +87,11 @@ export function PreferencesProvider({ demo, children }) {
     dataset.theme = theme;
     dataset.density = density;
     dataset.motion = animations ? "on" : "off";
+    return () => {
+      dataset.theme = systemTheme();
+      delete dataset.density;
+      delete dataset.motion;
+    };
   }, [theme, density, animations]);
 
   useLayoutEffect(() => {
@@ -123,6 +117,10 @@ export function PreferencesProvider({ demo, children }) {
     <PreferencesContext.Provider
       value={{
         ...preferences,
+        error: preferences.error ? new Error(preferences.error) : null,
+        preferences: preferences.confirmed,
+        savePreferences: store.save,
+        refreshPreferences: store.load,
         theme,
         scope,
         updateSetting,
@@ -131,10 +129,36 @@ export function PreferencesProvider({ demo, children }) {
           if (value === "system") store.updateInterface("followSystem", true);
           else updateSetting("theme", value);
         },
-        retryPreferences: () => store.load(token),
+        retryPreferences: () => store.load(),
       }}
     >
       {children}
     </PreferencesContext.Provider>
+  );
+}
+
+export function DemoPreferences({ children }) {
+  return <ScopedPreferences scope="demo">{children}</ScopedPreferences>;
+}
+export function PreferencesProvider({ children }) {
+  const { user, status } = useAppAuth();
+  const scope =
+    status === "authenticated" && user?.id
+      ? "account:" + user.id
+      : "signed-out";
+  return (
+    <ScopedPreferences key={scope} scope={scope}>
+      {children}
+    </ScopedPreferences>
+  );
+}
+
+export function AuthPagePreferences({ children }) {
+  const { status } = useAppAuth();
+  const scope = status === "initializing" ? "loading" : "signed-out";
+  return (
+    <ScopedPreferences key={scope} scope={scope}>
+      {children}
+    </ScopedPreferences>
   );
 }
