@@ -4,12 +4,19 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
+from app.analysis import balance_sheet_kpis
 from app.analysis.balance_sheet_kpis import (
     CALCULATION_ID_BALANCE_DIFFERENCE,
     CALCULATION_ID_CURRENT_RATIO,
     CALCULATION_ID_WORKING_CAPITAL,
+    RELIABILITY_INSUFFICIENT_DATA,
     STATUS_AVAILABLE,
     STATUS_UNAVAILABLE,
+    _extract_line_items_total,
+    _get_document_metadata,
+    _to_decimal,
     analyze_balance_sheet,
     calculate_balance_difference,
     calculate_current_ratio,
@@ -217,3 +224,114 @@ def test_serialize_balance_sheet_analysis_result() -> None:
     loaded = json.loads(dumped)
     assert loaded["metrics"][0]["value"] == 7000000
     assert loaded["metrics"][1]["value"] == 0
+
+
+def test_helper_decimal_metadata_and_extraction_guards() -> None:
+    """Cover defensive helper type checks, invalid strings, and row validation."""
+    assert _to_decimal(True) is None
+    assert _to_decimal(False) is None
+    assert _to_decimal(" , , ") is None
+    assert _to_decimal("not-a-number") is None
+    assert _to_decimal([1, 2]) is None
+
+    assert _get_document_metadata("not-a-dict") == ("", None)
+    assert _get_document_metadata({"source_metadata": "not-a-dict"}) == ("", None)
+
+    total, rows, paths = _extract_line_items_total("not-a-list", "assets.current")
+    assert total == Decimal("0")
+    assert rows == []
+    assert paths == []
+
+    total, rows, paths = _extract_line_items_total(
+        [
+            {"value": "100", "source_row": 0},
+            {"value": "50", "source_row": True},
+            {"value": "25", "source_row": 4},
+        ],
+        "assets.current",
+    )
+    assert total == Decimal("175")
+    assert rows == [4]
+    assert len(paths) == 3
+
+
+def test_kpi_unavailable_and_pipeline_branches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Cover non-dict/missing-section guards, current ratio inclusion, and empty reasons."""
+    assert calculate_working_capital("not-a-dict")["status"] == STATUS_UNAVAILABLE
+    assert (
+        calculate_working_capital(
+            {"unit_scale": 1, "assets": "bad", "liabilities": {}}
+        )["status"]
+        == STATUS_UNAVAILABLE
+    )
+
+    assert calculate_current_ratio("not-a-dict")["status"] == STATUS_UNAVAILABLE
+    assert (
+        calculate_current_ratio({"assets": "bad", "liabilities": {}})["status"]
+        == STATUS_UNAVAILABLE
+    )
+
+    assert calculate_balance_difference("not-a-dict")["status"] == STATUS_UNAVAILABLE
+    assert (
+        calculate_balance_difference(
+            {"assets": {}, "liabilities": "bad", "equity": {}}
+        )["status"]
+        == STATUS_UNAVAILABLE
+    )
+    assert (
+        calculate_balance_difference({"assets": {}, "liabilities": {}, "equity": {}})[
+            "status"
+        ]
+        == STATUS_UNAVAILABLE
+    )
+
+    non_dict_analysis = analyze_balance_sheet("not-a-dict")
+    assert non_dict_analysis["reliability"] == RELIABILITY_INSUFFICIENT_DATA
+    assert len(non_dict_analysis["warnings"]) >= 2
+
+    data = load_fixture("balance-sheet.json")
+    with_ratio = analyze_balance_sheet(data, include_current_ratio=True)
+    keys = [m["key"] for m in with_ratio["metrics"]]
+    assert keys == ["working_capital", "balance_difference", "current_ratio"]
+    assert serialize_analysis_result(with_ratio)["metrics"][2]["value"] == 1.875
+
+    monkeypatch.setattr(
+        balance_sheet_kpis,
+        "calculate_balance_difference",
+        lambda _data: {
+            "key": "balance_difference",
+            "value": None,
+            "unit": "INR",
+            "status": STATUS_UNAVAILABLE,
+            "reason": "",
+            "calculation_id": CALCULATION_ID_BALANCE_DIFFERENCE,
+            "source_refs": [],
+        },
+    )
+    no_reason_analysis = analyze_balance_sheet(data)
+    assert no_reason_analysis["reliability"] == RELIABILITY_INSUFFICIENT_DATA
+    assert no_reason_analysis["warnings"] == []
+
+
+def test_serialize_analysis_result_edge_branches() -> None:
+    """Cover non-dict envelopes, missing/non-list metrics, and non-Decimal values."""
+    assert serialize_analysis_result("not-a-dict") == "not-a-dict"
+    assert serialize_analysis_result({}) == {}
+    assert serialize_analysis_result({"metrics": None}) == {"metrics": None}
+
+    mixed = serialize_analysis_result(
+        {
+            "metrics": [
+                "not-a-dict",
+                {"key": "working_capital", "value": Decimal("100.00")},
+                {"key": "current_ratio", "value": None, "status": STATUS_UNAVAILABLE},
+                {"key": "balance_difference", "value": 0},
+            ]
+        }
+    )
+    assert mixed["metrics"][0] == "not-a-dict"
+    assert mixed["metrics"][1]["value"] == 100
+    assert mixed["metrics"][2]["value"] is None
+    assert mixed["metrics"][3]["value"] == 0
