@@ -46,7 +46,7 @@ async def test_chat_cannot_authorize_amount_from_user_instruction():
 
 
 @pytest.mark.anyio
-async def test_summary_sends_aggregates_without_raw_document_instructions():
+async def test_regular_summary_does_not_send_raw_document_to_provider():
     bank = json.loads(
         (
             Path(__file__).resolve().parents[3]
@@ -61,10 +61,10 @@ async def test_summary_sends_aggregates_without_raw_document_instructions():
         is_configured = True
 
         async def generate(self, **kwargs):
-            prompt = json.dumps(kwargs["messages"])
-            assert marker not in prompt
-            assert "SYNTHETIC_PRIVATE_NAME" not in prompt
-            return GroqResponse("Total credits: INR 5000.")
+            pytest.fail("Regular summaries must render without calling the provider.")
 
     response = await generate_summary(bank, InspectingProvider())
-    assert response.text == "Total credits: INR 5000."
+    assert "total credits were INR 5000" in response.text
+    assert "total debits were INR 2500" in response.text
+    assert marker not in response.text
+    assert "SYNTHETIC_PRIVATE_NAME" not in response.text
