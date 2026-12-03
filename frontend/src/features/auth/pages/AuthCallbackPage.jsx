@@ -3,6 +3,7 @@ import {
   supabase,
   getEffectiveSupabaseClient,
 } from "../../../services/supabase.js";
+import { clearOAuthReturnTo } from "../utils/oauthRedirect.js";
 import {
   getInFlightCallbackPromise,
   setInFlightCallbackPromise,
@@ -47,6 +48,7 @@ export function AuthCallbackPage() {
         hashParams.get("error");
 
       if (rawError) {
+        clearOAuthReturnTo();
         if (active) {
           setError(safeDecode(rawError));
           setProcessing(false);
@@ -55,6 +57,7 @@ export function AuthCallbackPage() {
       }
 
       if (!client || !client.auth) {
+        clearOAuthReturnTo();
         if (active) {
           setError("Authentication client is not configured.");
           setProcessing(false);
@@ -79,6 +82,7 @@ export function AuthCallbackPage() {
         if (!active) return;
 
         if (result.error) {
+          clearOAuthReturnTo();
           setError(result.error);
           setProcessing(false);
         } else if (result.notice) {
@@ -89,6 +93,7 @@ export function AuthCallbackPage() {
         }
       } catch (err) {
         if (!active) return;
+        clearOAuthReturnTo();
         setError(err?.message || "Unexpected authentication callback error.");
         setProcessing(false);
       }

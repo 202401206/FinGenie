@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth.js";
+import { GoogleSignInButton } from "../components/GoogleSignInButton.jsx";
 import "./Auth.css";
 
 export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
@@ -15,6 +16,8 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const busy = loading || googleLoading;
   const [isConfirmationNotice, setIsConfirmationNotice] = useState(false);
 
   // Resend confirmation state
@@ -64,6 +67,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy) return;
 
     if (!fullName.trim() || !email.trim() || !password) {
       setError("Please fill in all required fields.");
@@ -253,6 +257,15 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
             Get started with your personal or business workspace
           </p>
 
+          <GoogleSignInButton
+            disabled={loading || status === "initializing"}
+            onBusyChange={setGoogleLoading}
+            onError={setError}
+          />
+          <div className="fg-auth-divider">
+            <span>or use your email</span>
+          </div>
+
           {error && (
             <div className="fg-auth-alert fg-auth-alert-error" role="alert">
               <span aria-hidden="true">⚠️</span>
@@ -274,7 +287,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aditya Sharma"
                 className="fg-auth-input"
-                disabled={loading}
+                disabled={busy}
               />
             </div>
 
@@ -291,7 +304,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="aditya@example.com"
                 className="fg-auth-input"
-                disabled={loading}
+                disabled={busy}
               />
             </div>
 
@@ -310,7 +323,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
                   placeholder="At least 8 characters"
                   className="fg-auth-input"
                   style={{ paddingRight: "44px" }}
-                  disabled={loading}
+                  disabled={busy}
                 />
                 <button
                   type="button"
@@ -338,7 +351,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
 
             <button
               type="submit"
-              disabled={loading || !fullName || !email || password.length < 8}
+              disabled={busy || !fullName || !email || password.length < 8}
               className="fg-auth-submit-btn"
             >
               {loading ? "Creating account..." : "Create Account"}

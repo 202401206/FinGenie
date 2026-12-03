@@ -1,5 +1,9 @@
 import { sanitizeReturnPath } from "../utils/urlSecurity.js";
 import {
+  clearOAuthReturnTo,
+  consumeOAuthReturnTo,
+} from "../utils/oauthRedirect.js";
+import {
   recordRecoveryIntent,
   isRecoveryIntentForSession,
 } from "./callbackCoordinator.js";
@@ -25,6 +29,7 @@ function clearCallbackUrl(originalUrl) {
 function signInRequired(url, recovery) {
   clearCallbackUrl(url);
   if (recovery) {
+    clearOAuthReturnTo();
     return {
       notice: {
         title: "Request a new reset link",
@@ -37,7 +42,9 @@ function signInRequired(url, recovery) {
   }
   const query = new URLSearchParams({
     reauth: "1",
-    returnTo: sanitizeReturnPath(url.searchParams.get("returnTo")),
+    returnTo:
+      consumeOAuthReturnTo() ||
+      sanitizeReturnPath(url.searchParams.get("returnTo")),
   });
   return {
     notice: {
@@ -118,10 +125,12 @@ export async function completeAuthCallback(client, url) {
     await new Promise((resolve) => setTimeout(resolve, 0));
     recovery ||= isRecoveryIntentForSession(session);
     clearCallbackUrl(url);
+    if (recovery) clearOAuthReturnTo();
     return {
       destination: recovery
         ? "/reset-password"
-        : sanitizeReturnPath(url.searchParams.get("returnTo")),
+        : consumeOAuthReturnTo() ||
+          sanitizeReturnPath(url.searchParams.get("returnTo")),
     };
   } catch (error) {
     if (code && missingVerifier(error)) return signInRequired(url, recovery);

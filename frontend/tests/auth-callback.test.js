@@ -7,6 +7,11 @@ import { AuthCallbackPage } from "../src/features/auth/pages/AuthCallbackPage.js
 import { AuthProvider } from "../src/features/auth/context/AuthContext.jsx";
 import { setSupabaseClientForTesting } from "../src/services/supabase.js";
 import { resetCallbackPromiseForTesting } from "../src/features/auth/pages/callbackCoordinator.js";
+import {
+  clearOAuthReturnTo,
+  consumeOAuthReturnTo,
+  rememberOAuthReturnTo,
+} from "../src/features/auth/utils/oauthRedirect.js";
 
 const USER = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -94,10 +99,12 @@ function makeClient({
 
 test.beforeEach(() => {
   resetCallbackPromiseForTesting();
+  clearOAuthReturnTo();
 });
 
 test.afterEach(async () => {
   cleanup();
+  clearOAuthReturnTo();
   await client?.auth.dispose();
   client = null;
   setSupabaseClientForTesting(null);
@@ -195,6 +202,7 @@ test("an unrelated stored session is not proof that an unprocessed confirmation 
 });
 
 test("expired startup PKCE codes retain the actual error without retrying or trusting an old session", async () => {
+  rememberOAuthReturnTo("/settings");
   const sdk = makeClient({
     path: "/auth/callback?code=synthetic-expired-code",
     verifier: "synthetic-expired-verifier",
@@ -212,6 +220,7 @@ test("expired startup PKCE codes retain the actual error without retrying or tru
   assert.deepEqual(destinations, []);
   assert.equal(sdk.tokenRequests().length, 1);
   assert.equal(sdk.manualExchanges(), 0);
+  assert.equal(consumeOAuthReturnTo(), null);
 });
 
 test("late PKCE recovery uses its SDK recovery event even when the URL has no type flag", async () => {
@@ -231,6 +240,7 @@ test("late PKCE recovery uses its SDK recovery event even when the URL has no ty
 });
 
 test("startup PKCE recovery waits for the SDK notification before choosing its destination", async () => {
+  rememberOAuthReturnTo("/settings");
   const sdk = makeClient({
     path: "/auth/callback?code=synthetic-startup-recovery",
     verifier: "synthetic-startup-verifier/recovery",
@@ -242,9 +252,11 @@ test("startup PKCE recovery waits for the SDK notification before choosing its d
   await waitFor(() => assert.deepEqual(destinations, ["/reset-password"]));
   assert.equal(sdk.tokenRequests().length, 1);
   assert.equal(sdk.manualExchanges(), 0);
+  assert.equal(consumeOAuthReturnTo(), null);
 });
 
 test("missing recovery state requires a new reset link rather than granting password-reset access", async () => {
+  rememberOAuthReturnTo("/settings");
   const sdk = makeClient({
     path: "/auth/callback?type=recovery&code=synthetic-missing-recovery",
   });
@@ -261,6 +273,73 @@ test("missing recovery state requires a new reset link rather than granting pass
   );
   assert.deepEqual(destinations, []);
   assert.equal(sdk.tokenRequests().length, 0);
+  assert.equal(consumeOAuthReturnTo(), null);
+});
+
+for (const late of [false, true]) {
+  test(`Google callback ${late ? "after" : "during"} SDK startup restores its saved destination with one exchange`, async () => {
+    const sdk = makeClient(
+      late
+        ? { path: "/login" }
+        : {
+            path: "/auth/callback?code=synthetic-google-code&returnTo=%2Fupload",
+            verifier: "synthetic-google-verifier",
+          },
+    );
+    if (late) {
+      await client.auth.initializePromise;
+      const started = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: "http://localhost:3000/auth/callback",
+          skipBrowserRedirect: true,
+        },
+      });
+      assert.equal(started.error, null);
+      assert.ok(new URL(started.data.url).searchParams.get("code_challenge"));
+      setLocation(
+        "/auth/callback?code=synthetic-google-code&returnTo=%2Fupload",
+      );
+    }
+    rememberOAuthReturnTo("/workspaces/owned/summary");
+    const destinations = [];
+    globalThis.__mockLocationAssign = (url) => destinations.push(url);
+    render(
+      <React.StrictMode>
+        <AuthCallbackPage />
+      </React.StrictMode>,
+    );
+
+    await waitFor(() =>
+      assert.deepEqual(destinations, ["/workspaces/owned/summary"]),
+    );
+    assert.equal(sdk.tokenRequests().length, 1);
+    assert.equal(sdk.manualExchanges(), late ? 1 : 0);
+    assert.equal(consumeOAuthReturnTo(), null);
+    assert.equal(window.location.search, "");
+  });
+}
+
+test("missing Google verifier preserves its destination in the explicit sign-in link and clears saved navigation", async () => {
+  const sdk = makeClient({
+    path: "/auth/callback?code=synthetic-google-without-verifier",
+  });
+  await client.auth.initializePromise;
+  rememberOAuthReturnTo("/settings");
+  const destinations = [];
+  globalThis.__mockLocationAssign = (url) => destinations.push(url);
+  const view = render(<AuthCallbackPage />);
+
+  await view.findByRole("heading", { name: "Continue to sign in" });
+  const target = new URL(
+    view.getByRole("link", { name: "Sign in to continue" }).href,
+  );
+  assert.equal(target.pathname, "/login");
+  assert.equal(target.searchParams.get("reauth"), "1");
+  assert.equal(target.searchParams.get("returnTo"), "/settings");
+  assert.equal(consumeOAuthReturnTo(), null);
+  assert.equal(sdk.tokenRequests().length, 0);
+  assert.deepEqual(destinations, []);
 });
 
 test("a rejected late code is exchanged only once and preserves its actual failure", async () => {
