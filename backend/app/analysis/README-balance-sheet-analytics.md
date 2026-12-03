@@ -32,7 +32,7 @@ Deterministic calculation module for corporate balance sheet analytics, financia
 ### 4. Full Analysis Envelope (`analyze_balance_sheet`)
 - Conforms to [`contracts/examples/balance-sheet-analysis.json`](../../../contracts/examples/balance-sheet-analysis.json).
 - Returns `workspace_id`, `document_type: "balance_sheet"`, `currency`, `reliability`, `metrics`, and `warnings`.
-- Validates missing currency, missing unit scale, and missing sections defensively.
+- Validates missing currency, missing unit scale, missing sections, booleans, and non-finite inputs (`NaN`, `Infinity`) defensively.
 
 ---
 
@@ -40,10 +40,13 @@ Deterministic calculation module for corporate balance sheet analytics, financia
 
 Automated test cases are located in [`backend/tests/analysis/test_balance_sheet_kpis.py`](../../tests/analysis/test_balance_sheet_kpis.py).
 
-To execute tests from `backend/`:
+To execute tests and branch coverage from `backend/`:
 ```bash
 python -m pytest tests/analysis/test_balance_sheet_kpis.py -v
+python -m pytest tests/analysis/test_balance_sheet_kpis.py --cov=app.analysis.balance_sheet_kpis --cov-branch --cov-report=term-missing
 ```
+
+Coverage on `app/analysis/balance_sheet_kpis.py`: **100% statements (180/180)** and **100% branches (76/76)** across **16 passing tests**.
 
 Verified Scenarios:
 - `test_working_capital_contract_fixture`: Exact 7,000,000 INR working capital matching contract fixture.
@@ -57,3 +60,8 @@ Verified Scenarios:
 - `test_missing_unit_scale_triggers_insufficient_data`: Safeguards against unscaled amounts.
 - `test_defensive_type_checks_dirty_corrupt_data`: Robust handling of dirty and malformed line items.
 - `test_serialize_balance_sheet_analysis_result`: JSON serialization verification.
+- `test_helper_decimal_metadata_and_extraction_guards`: Guards booleans, non-finite values (`NaN`/`Infinity`), invalid metadata, and invalid source rows.
+- `test_kpi_unavailable_and_pipeline_branches`: Covers non-dict/missing-section guards, optional `current_ratio` inclusion, and unavailable reason propagation.
+- `test_serialize_analysis_result_edge_branches`: Covers non-dict envelopes, missing/non-list metrics, and non-`Decimal` metric values.
+- `test_analyze_balance_sheet_matches_contract_example_exactly`: Exact end-to-end serialized parity with `contracts/examples/balance-sheet-analysis.json`.
+- `test_negative_working_capital_and_decimal_precision`: Verifies deficit working capital and exact sub-unit `Decimal` scaling without floating-point drift.
