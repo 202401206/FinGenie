@@ -456,7 +456,8 @@ def test_saved_workspace_supports_dashboard_chat_and_projections_then_deletion(
         assert result.status_code == 200, result.text
     metrics = {item["key"]: item for item in analysis.json()["metrics"]}
     assert metrics["net_cash_flow"]["value"] == -9000
-    assert chat.json()["text"] == "Verified amount is INR -9000."
+    assert chat.json()["text"] == "Net cash flow: INR -9000."
+    assert not state.provider_requests
     assert chat.json()["calculation_ids"] == ["bank.net_cash_flow.v1"]
     assert chat.json()["source_refs"][0]["document_id"] == saved["document"]["id"]
     assert projections.json()["points"][-1] == {
