@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { PreferencesProvider } from "./context/PreferencesProvider.jsx";
 import { useAuth } from "./hooks/useAuth.js";
 import { LoginPage } from "./features/auth/LoginPage.jsx";
 import { SignUpPage } from "./features/auth/SignUpPage.jsx";
@@ -26,55 +27,6 @@ import {
 import { adaptTransactionList } from "./utils/transactionAdapter.js";
 import { DEMO_TRANSACTIONS } from "./features/summary/summaryMock.js";
 
-function PlaceholderPage({ title, description }) {
-  return (
-    <section
-      className="fg-placeholder-page"
-      style={{ padding: "64px 24px", textAlign: "center" }}
-    >
-      <span
-        style={{
-          display: "inline-block",
-          fontSize: "11px",
-          fontWeight: 700,
-          color: "#1D8A60",
-          background: "#E7F3EB",
-          padding: "4px 10px",
-          borderRadius: "20px",
-          marginBottom: "12px",
-          letterSpacing: "0.8px",
-        }}
-      >
-        SPRINT 2 ROADMAP
-      </span>
-      <h2
-        style={{
-          fontSize: "22px",
-          fontWeight: 700,
-          margin: "8px 0",
-          color: "#18352F",
-        }}
-      >
-        {title}
-      </h2>
-      <p
-        style={{
-          color: "#66776D",
-          fontSize: "14px",
-          maxWidth: "480px",
-          margin: "0 auto 16px auto",
-          lineHeight: 1.5,
-        }}
-      >
-        {description}
-      </p>
-      <div style={{ fontSize: "12px", color: "#88998E" }}>
-        This module is scheduled for Sprint 2 per team specification.
-      </div>
-    </section>
-  );
-}
-
 /**
  * Ledger state: holds everything associated with one workspace+page load.
  * Published atomically so the UI never mixes results from different contexts.
@@ -101,11 +53,21 @@ const EMPTY_DOCUMENT = {
 };
 
 export function App() {
-  const { session, user, loading, signOut } = useAuth();
-  const [authView, setAuthView] = useState("login"); // 'login' | 'signup'
-  const [activePage, setActivePage] = useState("home");
+  const { session, user } = useAuth();
   const [demoRequested, setDemoRequested] = useState(false);
   const isDemoMode = demoRequested && !session && !user;
+
+  return (
+    <PreferencesProvider demo={isDemoMode}>
+      <AppContent isDemoMode={isDemoMode} setDemoRequested={setDemoRequested} />
+    </PreferencesProvider>
+  );
+}
+
+function AppContent({ isDemoMode, setDemoRequested }) {
+  const { session, user, loading, signOut } = useAuth();
+  const [authView, setAuthView] = useState("login");
+  const [activePage, setActivePage] = useState("home");
   const [demoDocumentType, setDemoDocumentType] = useState("bank_statement");
 
   // The drawer binds to the workspace it was opened from.
@@ -158,7 +120,7 @@ export function App() {
   useEffect(() => {
     clearWorkspace();
     setDemoRequested(false);
-  }, [currentUserId, clearWorkspace]);
+  }, [currentUserId, clearWorkspace, setDemoRequested]);
 
   const handleDeletionState = useCallback((userId, state) => {
     setDeletionByUser(previous => ({ ...previous, [userId]: state }));
@@ -490,18 +452,11 @@ export function App() {
   // ── Auth loading screen ─────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div
-        style={{
-          display: "flex",
-          height: "100vh",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#F4F7F5",
-          color: "#18352F",
-          fontFamily: "sans-serif",
-        }}
-      >
-        <div>Loading FinGenie authentication...</div>
+      <div className="fg-auth-loading" role="status">
+        <div>
+          <span className="fg-skeleton" aria-hidden="true" />
+          <p>Loading FinGenie…</p>
+        </div>
       </div>
     );
   }
@@ -561,9 +516,17 @@ export function App() {
       case "transactions":
         if (deletionState) {
           return (
-            <p role="status">
-              Transactions are hidden while financial data deletion is pending. Open Settings to check progress.
-            </p>
+            <section className="fg-empty-panel" role="status">
+              <h1>Deletion in progress</h1>
+              <p>Financial records are hidden while your deletion request is pending.</p>
+              <button
+                type="button"
+                className="fg-button"
+                onClick={() => handleNavigate("settings")}
+              >
+                Open Settings
+              </button>
+            </section>
           );
         }
         if (isDemoMode) {
@@ -590,66 +553,27 @@ export function App() {
 
         if (docContext.metadata?.document_type === "balance_sheet") {
           return (
-            <section className="fg-placeholder-page">
-              <h2>Balance sheet selected</h2>
+            <section className="fg-empty-panel">
+              <h1>Balance sheet selected</h1>
               <p>Transaction history is available for bank statements. View the balance sheet in the dashboard.</p>
-              <button type="button" onClick={() => handleNavigate("dashboard")}>Open dashboard</button>
+              <button type="button" className="fg-button" onClick={() => handleNavigate("dashboard")}>Open dashboard</button>
             </section>
           );
         }
 
         if (!ledger.workspaceId) {
           return (
-            <div style={{ padding: "64px 32px", textAlign: "center" }}>
-              <div
-                style={{
-                  maxWidth: "480px",
-                  margin: "0 auto",
-                  background: "white",
-                  padding: "36px",
-                  borderRadius: "12px",
-                  border: "1px solid #e5ebe7",
-                }}
+            <section className="fg-empty-panel">
+              <h1>No workspace selected</h1>
+              <p>Upload a bank statement or open a workspace from Recent Documents.</p>
+              <button
+                type="button"
+                className="fg-button fg-button--primary"
+                onClick={() => handleNavigate("home")}
               >
-                <div style={{ fontSize: "32px", marginBottom: "12px" }}>📊</div>
-                <h2
-                  style={{
-                    fontSize: "20px",
-                    fontWeight: 700,
-                    margin: "0 0 8px 0",
-                    color: "#18352f",
-                  }}
-                >
-                  No workspace selected
-                </h2>
-                <p
-                  style={{
-                    color: "#66776d",
-                    fontSize: "14px",
-                    lineHeight: 1.5,
-                    margin: "0 0 20px 0",
-                  }}
-                >
-                  Upload a bank statement or select an existing workspace from
-                  your Recent Documents.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActivePage("home")}
-                  style={{
-                    background: "#1d8a60",
-                    color: "white",
-                    border: "none",
-                    padding: "10px 18px",
-                    borderRadius: "8px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Go to Upload / Recent Documents →
-                </button>
-              </div>
-            </div>
+                Go to documents <span aria-hidden="true">↗</span>
+              </button>
+            </section>
           );
         }
 
@@ -740,14 +664,6 @@ export function App() {
             onDemoDocumentChange={setDemoDocumentType}
             onRetryDocument={handleRetry}
             onChooseDocument={() => handleNavigate("home")}
-          />
-        );
-
-      case "chat-history":
-        return (
-          <PlaceholderPage
-            title="Audit & Chat History"
-            description="Your past AI questions and calculation provenance traces will be stored here."
           />
         );
 

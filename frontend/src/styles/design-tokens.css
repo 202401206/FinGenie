@@ -1,26 +1,137 @@
-/**
- * FinGenie Design System Tokens
- * Palette engineered for trust, clarity, and precision in Indian Fintech
- */
+/* Base theme and the isolated light appearance preview. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --fg-bg: #f4f5f6;
+  --fg-surface: #ffffff;
+  --fg-surface-2: #f4f5f6;
+  --fg-elevated: #ffffff;
+  --fg-text: #101113;
+  --fg-text-2: #64748b;
+  /* Supporting copy also appears on the off-white application background. */
+  --fg-muted: #55657b;
+  --fg-border: #e2e5e9;
+  --fg-divider: #e2e5e9;
+  --fg-primary: #047857;
+  --fg-primary-hover: #065f46;
+  --fg-on-primary: #ffffff;
+  --fg-hover: #edf0f2;
+  --fg-selected: #e7f5ef;
+  --fg-active: #dfe7e4;
+  --fg-positive: #047857;
+  --fg-positive-bg: #e7f5ef;
+  --fg-positive-border: #b6dbca;
+  --fg-negative: #dc2626;
+  --fg-negative-ink: #b91c1c;
+  --fg-negative-bg: #fff1f1;
+  --fg-negative-border: #f2c4c4;
+  --fg-warning: #b45309;
+  --fg-warning-ink: #92400e;
+  --fg-warning-bg: #fff6e6;
+  --fg-warning-hover: #fbeacb;
+  --fg-warning-border: #d6aa63;
+  --fg-info: #145783;
+  --fg-info-bg: #eaf6fc;
+  --fg-info-border: #bad9eb;
+  --fg-method: #4d4b9e;
+  --fg-method-bg: #edeeff;
+  --fg-input: #ffffff;
+  --fg-input-border: #858f9c;
+  --fg-placeholder: #64748b;
+  --fg-disabled: #55657b;
+  --fg-disabled-bg: #e9edf0;
+  --fg-focus: #047857;
+  --fg-chart-positive: #047857;
+  --fg-chart-negative: #bf3535;
+  --fg-chart-info: #166b94;
+  --fg-chart-warning: #99550c;
+  --fg-chart-net: #565ec0;
+  --fg-chart-balanced: #7048be;
+  --fg-chart-grid: #e8ebef;
+  --fg-hero: #101113;
+  --fg-overlay: rgb(16 17 19 / 48%);
+  --shadow-subtle: 0 1px 3px rgb(16 17 19 / 6%);
+  --shadow-card: 0 3px 10px rgb(16 17 19 / 6%);
+  --shadow-floating: 0 10px 28px rgb(16 17 19 / 12%);
+  --shadow-drawer: 0 4px 28px rgb(16 17 19 / 20%);
+}
 
+[data-theme="dark"] {
+  color-scheme: dark;
+  --fg-bg: #101113;
+  --fg-surface: #1d2024;
+  --fg-surface-2: #22262b;
+  --fg-elevated: #262a30;
+  --fg-text: #f5f7fa;
+  --fg-text-2: #a1a1aa;
+  --fg-muted: #a1a1aa;
+  --fg-border: #34383d;
+  --fg-divider: #34383d;
+  --fg-primary: #34d399;
+  --fg-primary-hover: #6ee7b7;
+  --fg-on-primary: #101113;
+  --fg-hover: #2b3036;
+  --fg-selected: #16352b;
+  --fg-active: #214739;
+  --fg-positive: #34d399;
+  --fg-positive-bg: #16352b;
+  --fg-positive-border: #30604d;
+  --fg-negative: #f87171;
+  --fg-negative-ink: #fca5a5;
+  --fg-negative-bg: #381f23;
+  --fg-negative-border: #70464b;
+  --fg-warning: #f59e0b;
+  --fg-warning-ink: #f8bc5a;
+  --fg-warning-bg: #372a1b;
+  --fg-warning-hover: #493821;
+  --fg-warning-border: #956c39;
+  --fg-info: #94d9fb;
+  --fg-info-bg: #183341;
+  --fg-info-border: #365f75;
+  --fg-method: #bbbdff;
+  --fg-method-bg: #2c2c49;
+  --fg-input: #1d2024;
+  --fg-input-border: #747d89;
+  --fg-placeholder: #a1a1aa;
+  --fg-disabled: #a1a1aa;
+  --fg-disabled-bg: #2b3036;
+  --fg-focus: #34d399;
+  --fg-chart-positive: #34d399;
+  --fg-chart-negative: var(--fg-analytics-coral);
+  --fg-chart-info: var(--fg-analytics-sky);
+  --fg-chart-warning: var(--fg-analytics-amber);
+  --fg-chart-net: var(--fg-analytics-indigo);
+  --fg-chart-balanced: var(--fg-analytics-violet);
+  --fg-chart-grid: #34383d;
+  --fg-hero: #262a30;
+  --fg-overlay: rgb(0 0 0 / 63%);
+  --shadow-subtle: 0 1px 3px rgb(0 0 0 / 14%);
+  --shadow-card: 0 3px 10px rgb(0 0 0 / 18%);
+  --shadow-floating: 0 10px 28px rgb(0 0 0 / 26%);
+  --shadow-drawer: 0 4px 28px rgb(0 0 0 / 34%);
+}
+
+/* Shared accents and surfaces that keep their identity in both themes. */
 :root {
-  /* Brand & Semantic Colors */
-  --fg-forest-green: #10251E;
-  --fg-emerald-green: #1D8A60;
-  --fg-emerald-hover: #15734E;
-  --fg-pale-mint: #E7F4EC;
-  --fg-warm-white: #F5F7F5;
-  --fg-pure-white: #FFFFFF;
-  --fg-charcoal: #202923;
-  --fg-muted-grey: #68746D;
-  --fg-light-grey-green: #E1E8E2;
-  --fg-soft-red: #C94C4C;
-  --fg-soft-red-light: #FDF2F2;
-  --fg-amber: #D99A32;
-  --fg-amber-light: #FEF9EE;
+  --fg-obsidian: #101113;
+  --fg-obsidian-raised: #1d2024;
+  --fg-inverse-text: #f5f7fa;
+  --fg-inverse-muted: #a1a1aa;
+  --fg-inverse-border: #707780;
+  --fg-inverse-divider: #34383d;
+  --fg-on-emerald: #101113;
+  --fg-emerald: #34d399;
+  --fg-emerald-hover: #6ee7b7;
+  --fg-emerald-tinted: #16352b;
+  --fg-analytics-indigo: #818cf8;
+  --fg-analytics-sky: #38bdf8;
+  --fg-analytics-amber: #f59e0b;
+  --fg-analytics-coral: #f87171;
+  --fg-analytics-violet: #a78bfa;
 
   /* Typography Scale */
-  --font-family-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family-primary:
+    "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-size-kpi: 32px;
   --font-size-h1: 28px;
   --font-size-h2: 20px;
@@ -46,85 +157,54 @@
   --spacing-12: 48px;
 
   /* Layout Constants */
-  --sidebar-width: 240px;
-  --topbar-height: 70px;
+  --sidebar-width: clamp(13rem, 17vw, 15.5rem);
+  --topbar-height: 58px;
   --content-max-width: 1440px;
 
   /* Radii */
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-card: 14px;
+  --radius-card: 16px;
   --radius-pill: 9999px;
 
-  /* Elevation Shadows (Restrained & Sophisticated) */
-  --shadow-subtle: 0 1px 3px rgba(16, 37, 30, 0.04), 0 1px 2px rgba(16, 37, 30, 0.02);
-  --shadow-card: 0 2px 8px rgba(16, 37, 30, 0.05), 0 1px 2px rgba(16, 37, 30, 0.03);
-  --shadow-floating: 0 10px 25px -5px rgba(16, 37, 30, 0.08), 0 8px 10px -6px rgba(16, 37, 30, 0.04);
-  --shadow-drawer: -4px 0 24px rgba(16, 37, 30, 0.12);
-
   /* Transitions */
-  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 150ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  --transition-normal: 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
-/* Base resets & typography */
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--fg-warm-white);
-  color: var(--fg-charcoal);
-  font-family: var(--font-family-primary);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-normal);
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Reusable card surfaces */
+/* Reusable card and status styles */
 .fg-card {
-  background: var(--fg-pure-white);
-  border: 1px solid var(--fg-light-grey-green);
+  background: var(--fg-surface);
+  border: 1px solid var(--fg-border);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-.fg-card:hover {
-  border-color: rgba(29, 138, 96, 0.3);
-}
-
-/* Badges and status pills */
-.badge-credit {
-  background-color: var(--fg-pale-mint);
-  color: var(--fg-emerald-green);
+.badge-credit,
+.badge-debit,
+.badge-upi,
+.badge-neft {
   font-weight: 600;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
   font-size: var(--font-size-caption);
+}
+
+.badge-credit {
+  background: var(--fg-positive-bg);
+  color: var(--fg-positive);
 }
 
 .badge-debit {
-  background-color: var(--fg-soft-red-light);
-  color: var(--fg-soft-red);
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-caption);
+  background: var(--fg-negative-bg);
+  color: var(--fg-negative-ink);
 }
 
 .badge-upi {
-  background-color: #EEF2FF;
-  color: #4F46E5;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-caption);
+  background: var(--fg-method-bg);
+  color: var(--fg-method);
 }
 
 .badge-neft {
-  background-color: #FEF3C7;
-  color: #92400E;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: var(--font-size-caption);
+  background: var(--fg-warning-bg);
+  color: var(--fg-warning-ink);
 }

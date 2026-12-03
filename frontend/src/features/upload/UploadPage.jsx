@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../hooks/useAuth.js";
-import {
-  uploadBankStatement,
-  getWorkspaces,
-} from "./uploadService.js";
+import { uploadBankStatement, getWorkspaces } from "./uploadService.js";
 import { isRecoveryPending } from "../../services/api.js";
+import { Modal } from "../../components/layout/Modal.jsx";
 import "./UploadPage.css";
 
 const ALLOWED_EXTENSIONS = [".csv", ".xlsx"];
@@ -18,7 +16,7 @@ function validateFile(file) {
   const fileName = file.name.toLowerCase();
 
   const hasAllowedExtension = ALLOWED_EXTENSIONS.some((extension) =>
-    fileName.endsWith(extension)
+    fileName.endsWith(extension),
   );
 
   if (!hasAllowedExtension) {
@@ -148,9 +146,7 @@ export default function UploadPage({ onSelectWorkspace }) {
 
         if (!isActive) return;
 
-        const items = Array.isArray(response?.items)
-          ? response.items
-          : [];
+        const items = Array.isArray(response?.items) ? response.items : [];
 
         setWorkspaces(items);
         setWorkspaceStatus(items.length > 0 ? "loaded" : "empty");
@@ -160,12 +156,10 @@ export default function UploadPage({ onSelectWorkspace }) {
         setWorkspaceError(
           loadError instanceof Error
             ? loadError.message
-            : "Unable to load your recent documents."
+            : "Unable to load your recent documents.",
         );
 
-        setWorkspaceStatus(
-          loadError.status === 401 ? "signed-out" : "error"
-        );
+        setWorkspaceStatus(loadError.status === 401 ? "signed-out" : "error");
       }
     }
 
@@ -174,12 +168,7 @@ export default function UploadPage({ onSelectWorkspace }) {
     return () => {
       isActive = false;
     };
-  }, [
-    authLoading,
-    session?.access_token,
-    hasSession,
-    workspaceRefreshKey,
-  ]);
+  }, [authLoading, session?.access_token, hasSession, workspaceRefreshKey]);
 
   function resetMessages() {
     setError("");
@@ -291,14 +280,14 @@ export default function UploadPage({ onSelectWorkspace }) {
 
       if (isPendingRecovery) {
         setError(
-          `Upload outcome could not be confirmed immediately (${uploadError.code}). The backend may still be processing or recovering this upload. Please refresh Recent Documents below to inspect your workspace details before attempting another upload. If the outcome remains unclear, contact the backend lead.`
+          `Upload outcome could not be confirmed immediately (${uploadError.code}). The backend may still be processing or recovering this upload. Please refresh Recent Documents below to inspect your workspace details before attempting another upload. If the outcome remains unclear, contact the backend lead.`,
         );
         // Refresh workspaces to check whether the backend saved the file.
         setWorkspaceRefreshKey((current) => current + 1);
         setStatus("uncertain");
       } else if (isNetworkError) {
         setError(
-          "The connection was interrupted. Your upload may have reached the backend. Check Recent Documents before attempting another upload."
+          "The connection was interrupted. Your upload may have reached the backend. Check Recent Documents before attempting another upload.",
         );
 
         // Refresh workspaces to check whether the backend saved the file.
@@ -308,7 +297,7 @@ export default function UploadPage({ onSelectWorkspace }) {
         setError(
           uploadError instanceof Error
             ? uploadError.message
-            : "Something went wrong. Please try again."
+            : "Something went wrong. Please try again.",
         );
 
         setStatus("error");
@@ -330,93 +319,64 @@ export default function UploadPage({ onSelectWorkspace }) {
   }
 
   return (
-    <main className="fg-page">
-      {/* Main heading */}
-      <section className="fg-hero">
-        <div className="fg-eyebrow">
-          <span className="fg-status-dot" />
-          YOUR FINANCES, ORGANIZED
-        </div>
-
-        <h1>
-          Understand your money.
-          <br />
-          <span>Start with a statement.</span>
-        </h1>
-
+    <div className="fg-page">
+      <header className="fg-upload-heading">
+        <h1>Documents</h1>
         <p>
-          Upload a bank statement to create your financial workspace.
-          Your parsed transactions and verified records will be accessible
-          in the transactions ledger.
+          Upload a bank statement or reopen a workspace to continue your
+          analysis.
         </p>
-      </section>
+      </header>
 
       {/* Upload and Workspace section */}
       <section className="fg-workbench">
         {/* Upload form card */}
         <section className="fg-form-card">
           <div className="fg-form-header">
-            <div>
-              <span className="fg-step-label">STEP 1 OF 2</span>
-              <h2>Add a bank statement</h2>
-            </div>
+            <h2>Add a bank statement</h2>
           </div>
 
           <form onSubmit={handleSubmit} noValidate>
             {/* Account type selection */}
-            <div className="fg-bank-section">
-              <label className="fg-section-label" htmlFor="user-type">
-                Account type
-              </label>
-
-              <select
-                id="user-type"
-                className="fg-bank-select"
-                value={userType}
-                onChange={handleUserTypeChange}
-                disabled={status === "uploading"}
-              >
-                <option value="personal">Personal account</option>
-                <option value="business">Business account</option>
-              </select>
-
-              <span className="fg-field-hint">
-                Sprint 1 supports bank statements for both account types.
-              </span>
-            </div>
+            <fieldset
+              className="fg-account-types"
+              disabled={status === "uploading"}
+            >
+              <legend>Account type</legend>
+              <div>
+                {["personal", "business"].map((type) => (
+                  <label key={type}>
+                    <input
+                      type="radio"
+                      name="user-type"
+                      value={type}
+                      checked={userType === type}
+                      onChange={handleUserTypeChange}
+                    />
+                    <span>{type === "personal" ? "Personal" : "Business"}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
               type="file"
               id="statement-file-input"
-              className="fg-hidden-file-input"
+              hidden
               accept=".csv,.xlsx"
               onChange={handleFileChange}
               disabled={status === "uploading"}
             />
 
-            {/* Dropzone */}
-            <div
+            <button
+              type="button"
               className={`fg-dropzone ${file ? "has-file" : ""}`}
-              onClick={() => {
-                if (status !== "uploading") {
-                  fileInputRef.current?.click();
-                }
-              }}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(event) => {
-                if (
-                  (event.key === "Enter" || event.key === " ") &&
-                  status !== "uploading"
-                ) {
-                  event.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
+              onClick={() => fileInputRef.current?.click()}
+              disabled={status === "uploading"}
             >
-              <div className="fg-dropzone-icon" aria-hidden="true">
+              <span className="fg-dropzone-icon" aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -426,13 +386,15 @@ export default function UploadPage({ onSelectWorkspace }) {
                   <path d="M12 16.5V3.75m0 0L7.5 8.25m4.5-4.5 4.5 4.5" />
                   <path d="M20.25 14.25v4.5a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-4.5" />
                 </svg>
-              </div>
+              </span>
 
-              <div className="fg-dropzone-copy">
-                <strong>Click to choose a statement file</strong>
-                <span>Supports CSV and XLSX files up to 5 MiB</span>
-              </div>
-            </div>
+              <span className="fg-dropzone-copy">
+                <strong>
+                  {file ? "Choose a different file" : "Choose statement file"}
+                </strong>
+                <span>CSV or XLSX · up to 5 MiB</span>
+              </span>
+            </button>
 
             {/* Selected file preview */}
             {file && (
@@ -484,7 +446,7 @@ export default function UploadPage({ onSelectWorkspace }) {
 
                 <button
                   type="button"
-                  className="fg-cancel-button"
+                  className="fg-button fg-cancel-button"
                   onClick={handleRefreshWorkspaces}
                 >
                   Refresh Recent Documents
@@ -495,7 +457,7 @@ export default function UploadPage({ onSelectWorkspace }) {
             {/* Success state */}
             {status === "success" && result && (
               <div className="fg-message fg-message-success" role="status">
-                <strong>Statement uploaded successfully!</strong>
+                <strong>Statement uploaded</strong>
 
                 <span>
                   {result.workspace?.name
@@ -503,19 +465,21 @@ export default function UploadPage({ onSelectWorkspace }) {
                     : "Your statement has been saved successfully."}
                 </span>
 
-                <div style={{ display: 'flex', gap: '10px', marginTop: '12px' }}>
+                <div className="fg-upload-recovery-actions">
                   {onSelectWorkspace && result?.workspace?.id && (
                     <button
                       type="button"
-                      className="fg-import-button"
-                      onClick={() => onSelectWorkspace(result.workspace.id, result.workspace)}
+                      className="fg-button fg-button--primary fg-import-button"
+                      onClick={() =>
+                        onSelectWorkspace(result.workspace.id, result.workspace)
+                      }
                     >
                       View Transactions Ledger →
                     </button>
                   )}
                   <button
                     type="button"
-                    className="fg-cancel-button"
+                    className="fg-button fg-cancel-button"
                     onClick={handleCancelAndStartOver}
                   >
                     Upload another statement
@@ -529,10 +493,10 @@ export default function UploadPage({ onSelectWorkspace }) {
               <div className="fg-form-actions">
                 <button
                   type="submit"
-                  className="fg-submit-button"
+                  className="fg-button fg-button--primary fg-submit-button"
                   disabled={!file}
                 >
-                  Continue to Confirmation →
+                  Review upload <span aria-hidden="true">→</span>
                 </button>
               </div>
             )}
@@ -540,74 +504,69 @@ export default function UploadPage({ onSelectWorkspace }) {
 
           {/* Step 2: Upload confirmation modal / drawer */}
           {(status === "ready" || status === "uploading") && (
-            <div className="fg-confirm-overlay">
-              <div
-                className="fg-confirm-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="confirm-modal-title"
-              >
-                <div className="fg-confirm-header">
-                  <span className="fg-step-label">STEP 2 OF 2</span>
-                  <h3 id="confirm-modal-title">Confirm upload</h3>
-                  <p>
-                    Your selected statement will be uploaded and saved
-                    to your financial workspace.
-                  </p>
+            <Modal
+              className="fg-confirm-modal"
+              labelledBy="confirm-modal-title"
+              onDismiss={() => {
+                if (status !== "uploading") handleCancelAndStartOver();
+              }}
+            >
+              <div className="fg-confirm-header">
+                <h3 id="confirm-modal-title">Confirm upload</h3>
+                <p>
+                  Your selected statement will be uploaded and saved to your
+                  financial workspace.
+                </p>
+              </div>
+
+              <div className="fg-confirm-details">
+                <div className="fg-confirm-row">
+                  <span>Account type</span>
+                  <strong>
+                    {userType === "business"
+                      ? "Business account"
+                      : "Personal account"}
+                  </strong>
                 </div>
 
-                <div className="fg-confirm-details">
-                  <div className="fg-confirm-row">
-                    <span>Account type</span>
-                    <strong>
-                      {userType === "business"
-                        ? "Business account"
-                        : "Personal account"}
-                    </strong>
-                  </div>
-
-                  <div className="fg-confirm-row">
-                    <span>File name</span>
-                    <strong>{file?.name}</strong>
-                  </div>
-
-                  <div className="fg-confirm-row">
-                    <span>File size</span>
-                    <strong>{file ? formatFileSize(file.size) : "0 B"}</strong>
-                  </div>
+                <div className="fg-confirm-row">
+                  <span>File name</span>
+                  <strong>{file?.name}</strong>
                 </div>
 
-                <div className="fg-confirm-actions">
-                  <button
-                    type="button"
-                    className="fg-import-button"
-                    onClick={handleImportStatement}
-                    disabled={status === "uploading"}
-                  >
-                    {status === "uploading" ? (
-                      <>
-                        <span
-                          className="fg-button-spinner"
-                          aria-hidden="true"
-                        />
-                        Uploading statement...
-                      </>
-                    ) : (
-                      "Upload Statement"
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="fg-cancel-button"
-                    onClick={handleCancelAndStartOver}
-                    disabled={status === "uploading"}
-                  >
-                    Cancel
-                  </button>
+                <div className="fg-confirm-row">
+                  <span>File size</span>
+                  <strong>{file ? formatFileSize(file.size) : "0 B"}</strong>
                 </div>
               </div>
-            </div>
+
+              <div className="fg-confirm-actions">
+                <button
+                  type="button"
+                  className="fg-button fg-cancel-button"
+                  autoFocus
+                  onClick={handleCancelAndStartOver}
+                  disabled={status === "uploading"}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="fg-button fg-button--primary fg-import-button"
+                  onClick={handleImportStatement}
+                  disabled={status === "uploading"}
+                >
+                  {status === "uploading" ? (
+                    <>
+                      <span className="fg-button-spinner" aria-hidden="true" />
+                      Uploading statement...
+                    </>
+                  ) : (
+                    "Upload Statement"
+                  )}
+                </button>
+              </div>
+            </Modal>
           )}
         </section>
 
@@ -615,16 +574,12 @@ export default function UploadPage({ onSelectWorkspace }) {
         <section className="fg-recent-section">
           <div className="fg-recent-heading">
             <div>
-              <span className="fg-step-label">YOUR WORKSPACE</span>
-              <h2>Recent financial analyses</h2>
-              <p>
-                Continue from your previously created financial workspaces.
-              </p>
+              <h2>Recent documents</h2>
             </div>
 
             <button
               type="button"
-              className="fg-refresh-button"
+              className="fg-button fg-refresh-button"
               onClick={handleRefreshWorkspaces}
               disabled={workspaceStatus === "loading"}
               title="Refresh workspaces"
@@ -635,9 +590,14 @@ export default function UploadPage({ onSelectWorkspace }) {
 
           <div className="fg-recent-list">
             {workspaceStatus === "loading" && (
-              <p className="fg-recent-note">
-                Loading your recent documents...
-              </p>
+              <div className="fg-recent-loading" role="status">
+                <span>Loading recent documents…</span>
+                <div className="fg-recent-skeleton" aria-hidden="true">
+                  <span className="fg-skeleton" />
+                  <span className="fg-skeleton" />
+                  <span className="fg-skeleton" />
+                </div>
+              </div>
             )}
 
             {workspaceStatus === "signed-out" && (
@@ -648,8 +608,8 @@ export default function UploadPage({ onSelectWorkspace }) {
 
             {workspaceStatus === "empty" && (
               <p className="fg-recent-note">
-                You haven't uploaded any statements yet. Your workspaces
-                will appear here after your first successful upload.
+                You haven't uploaded any statements yet. Your workspaces will
+                appear here after your first successful upload.
               </p>
             )}
 
@@ -660,7 +620,7 @@ export default function UploadPage({ onSelectWorkspace }) {
 
                 <button
                   type="button"
-                  className="fg-cancel-button"
+                  className="fg-button fg-cancel-button"
                   onClick={handleRefreshWorkspaces}
                 >
                   Try again
@@ -694,7 +654,7 @@ export default function UploadPage({ onSelectWorkspace }) {
                     </span>
                   </div>
 
-                  <span className="fg-demo-badge">
+                  <span className="fg-document-type">
                     {workspace.document_type === "bank_statement"
                       ? "Bank statement"
                       : workspace.document_type === "balance_sheet"
@@ -704,11 +664,20 @@ export default function UploadPage({ onSelectWorkspace }) {
 
                   <button
                     type="button"
-                    className="fg-dashboard-button"
-                    onClick={() => onSelectWorkspace && onSelectWorkspace(workspace.id, workspace)}
-                    title={workspace.document_type === "balance_sheet" ? "View balance sheet dashboard" : "View transaction ledger for this workspace"}
+                    className="fg-button fg-dashboard-button"
+                    onClick={() =>
+                      onSelectWorkspace &&
+                      onSelectWorkspace(workspace.id, workspace)
+                    }
+                    title={
+                      workspace.document_type === "balance_sheet"
+                        ? "View balance sheet dashboard"
+                        : "View transaction ledger for this workspace"
+                    }
                   >
-                    {workspace.document_type === "balance_sheet" ? "View Dashboard" : "View Transactions"}
+                    {workspace.document_type === "balance_sheet"
+                      ? "View Dashboard"
+                      : "View Transactions"}
                     <span aria-hidden="true">→</span>
                   </button>
                 </article>
@@ -716,12 +685,6 @@ export default function UploadPage({ onSelectWorkspace }) {
           </div>
         </section>
       </section>
-
-      {/* Footer */}
-      <footer className="fg-footer">
-        <span>FinGenie</span>
-        <span>Financial analysis, built together.</span>
-      </footer>
-    </main>
+    </div>
   );
 }

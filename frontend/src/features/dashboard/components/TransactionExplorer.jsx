@@ -193,6 +193,7 @@ export function TransactionExplorer({
                       aria-pressed={selectedTx?.id === tx.id}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
                           setSelectedTx(selectedTx?.id === tx.id ? null : tx);
                         }
                       }}

@@ -4,32 +4,26 @@ import { formatCurrency } from "../../../utils/formatters.js";
 const METRIC_LABELS = {
   total_credit: {
     label: "Total Inflow / Credits",
-    icon: "💰",
     description: "Total deposits recorded in statement",
   },
   total_debit: {
     label: "Total Outflow / Debits",
-    icon: "💸",
     description: "Total withdrawals and expenses",
   },
   net_cash_flow: {
     label: "Net Cash Flow",
-    icon: "📊",
     description: "Net surplus or deficit (Credits - Debits)",
   },
   working_capital: {
     label: "Working Capital",
-    icon: "💼",
     description: "Current Assets minus Current Liabilities",
   },
   current_ratio: {
     label: "Current Ratio (Liquidity)",
-    icon: "⚖️",
     description: "Current Assets divided by Current Liabilities",
   },
   balance_difference: {
     label: "Balance Difference",
-    icon: "🔍",
     description: "Assets minus (Liabilities + Equity)",
   },
 };
@@ -38,7 +32,12 @@ const METRIC_LABELS = {
  * Renders an individual KPI card from the backend analysis contract.
  * Preserves raw base currency, zero values, negative amounts, and document evidence.
  */
-export function MetricCard({ metric, currency = null, onInspectEvidence }) {
+export function MetricCard({
+  metric,
+  currency = null,
+  onInspectEvidence,
+  lead = false,
+}) {
   const [showEvidence, setShowEvidence] = useState(false);
 
   if (!metric) return null;
@@ -55,7 +54,6 @@ export function MetricCard({ metric, currency = null, onInspectEvidence }) {
 
   const meta = METRIC_LABELS[key] || {
     label: key ? key.replace(/_/g, " ").toUpperCase() : "UNKNOWN METRIC",
-    icon: "📈",
     description: null,
   };
 
@@ -80,24 +78,23 @@ export function MetricCard({ metric, currency = null, onInspectEvidence }) {
 
   return (
     <div
-      className={`fg-kpi-card ${!isAvailable ? "unavailable" : ""}`}
+      className={`fg-kpi-card ${!isAvailable ? "unavailable" : ""}${lead ? " fg-kpi-lead" : ""}`}
       data-metric-key={key}
     >
       <div className="fg-kpi-card-header">
         <span className="fg-kpi-card-label">{meta.label}</span>
-        <span className="fg-kpi-card-icon" aria-hidden="true">
-          {meta.icon}
-        </span>
       </div>
 
       <div className="fg-kpi-card-body">
-        <div className={`fg-kpi-card-value ${isNegative ? "negative" : ""}`}>
+        <div
+          className={`fg-kpi-card-value ${isNegative ? "negative" : isAvailable && lead ? "positive" : ""}`}
+        >
           {displayValue}
         </div>
 
         {!isAvailable && reason && (
           <p className="fg-kpi-unavailable-reason" role="note">
-            ⚠️ {reason}
+            {reason}
           </p>
         )}
 
@@ -106,30 +103,34 @@ export function MetricCard({ metric, currency = null, onInspectEvidence }) {
         )}
       </div>
 
-      <div className="fg-kpi-card-footer">
-        {calculation_id && (
-          <span
-            className="fg-kpi-calc-id"
-            title={`Engine calculation ID: ${calculation_id}`}
-          >
-            {calculation_id}
-          </span>
-        )}
+      {(calculation_id || source_refs?.length > 0) && (
+        <div className="fg-kpi-card-footer">
+          {calculation_id && (
+            <span
+              className="fg-kpi-calc-id"
+              title={`Engine calculation ID: ${calculation_id}`}
+            >
+              {calculation_id}
+            </span>
+          )}
 
-        {source_refs && source_refs.length > 0 && (
-          <button
-            type="button"
-            className="fg-kpi-evidence-btn"
-            onClick={() => {
-              setShowEvidence(!showEvidence);
-              if (onInspectEvidence) onInspectEvidence(metric);
-            }}
-            aria-expanded={showEvidence}
-          >
-            {showEvidence ? "Hide Source" : `Evidence (${source_refs.length})`}
-          </button>
-        )}
-      </div>
+          {source_refs && source_refs.length > 0 && (
+            <button
+              type="button"
+              className="fg-kpi-evidence-btn"
+              onClick={() => {
+                setShowEvidence(!showEvidence);
+                if (onInspectEvidence) onInspectEvidence(metric);
+              }}
+              aria-expanded={showEvidence}
+            >
+              {showEvidence
+                ? "Hide Source"
+                : `Evidence (${source_refs.length})`}
+            </button>
+          )}
+        </div>
+      )}
 
       {showEvidence && source_refs && source_refs.length > 0 && (
         <div className="fg-kpi-evidence-drawer">

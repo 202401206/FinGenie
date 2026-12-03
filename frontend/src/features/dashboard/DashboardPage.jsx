@@ -100,31 +100,31 @@ export function DashboardPage({
 
   if (deletionPending) {
     return (
-      <main className="fg-dashboard-page">
+      <div className="fg-dashboard-page">
         <DashboardDeletionPendingState />
-      </main>
+      </div>
     );
   }
 
   // 1. Loading State
   if (activeLoading) {
     return (
-      <main className="fg-dashboard-page" aria-busy="true">
+      <div className="fg-dashboard-page" aria-busy="true">
         <DashboardLoadingState />
-      </main>
+      </div>
     );
   }
 
   // 2. Error State
   if (activeError) {
     return (
-      <main className="fg-dashboard-page">
+      <div className="fg-dashboard-page">
         <DashboardErrorState
           error={activeError}
           onRetry={handleRetryAction}
           onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
-      </main>
+      </div>
     );
   }
 
@@ -134,11 +134,11 @@ export function DashboardPage({
   // 4. Empty State: No workspace selected, or no analysis and no document metadata
   if ((!isDemoMode && !workspaceId) || (!activeAnalysis && !documentMetadata)) {
     return (
-      <main className="fg-dashboard-page">
+      <div className="fg-dashboard-page">
         <DashboardEmptyState
           onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
-      </main>
+      </div>
     );
   }
 
@@ -170,7 +170,7 @@ export function DashboardPage({
     });
 
   return (
-    <main className="fg-dashboard-page">
+    <div className="fg-dashboard-page">
       {/* Workspace / Document Header */}
       <header className="fg-dashboard-page-header">
         <div>
@@ -181,23 +181,16 @@ export function DashboardPage({
           </h1>
           <div className="fg-dashboard-page-meta">
             {isDemoMode && (
-              <>
-                <strong>Demo · Sample data</strong>
-                <span>•</span>
-              </>
+              <span className="fg-dashboard-demo">Demo · Sample data</span>
             )}
             {filename && (
-              <>
-                <span>
-                  Source: <strong>{filename}</strong>
-                </span>
-                <span>•</span>
-              </>
+              <span>
+                Source: <strong>{filename}</strong>
+              </span>
             )}
             <span>
               Currency: <strong>{formatCurrencyLabel(currency)}</strong>
             </span>
-            <span>•</span>
             <span
               className={`fg-doc-type-badge ${isBalanceSheet ? "balance" : ""}`}
             >
@@ -273,9 +266,11 @@ export function DashboardPage({
         workspaceId={workspaceId}
         SummaryComponent={SummaryComponent}
         summaryProps={summaryProps}
-        onNavigateChat={!summaryProps && onNavigate ? () => onNavigate("chat") : null}
+        onNavigateChat={
+          !summaryProps && onNavigate ? () => onNavigate("assistant") : null
+        }
       />
-    </main>
+    </div>
   );
 }
 

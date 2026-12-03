@@ -1,39 +1,76 @@
-import React from 'react';
-import './Sidebar.css';
+import React from "react";
+import "./Sidebar.css";
 
-const NAV_ITEMS = [
-  { id: 'home', label: 'Upload Statement', icon: 'home' },
-  { id: 'transactions', label: 'Transactions Ledger', icon: 'transactions' },
-  { id: 'dashboard', label: 'Financial Dashboard', icon: 'dashboard' },
-  { id: 'summary', label: 'AI Summary', icon: 'summary' },
-  { id: 'assistant', label: 'AI Assistant', icon: 'assistant' },
-  { id: 'chat-history', label: 'Chat History', icon: 'history' },
-  { id: 'settings', label: 'Settings', icon: 'settings' }
+const NAV_GROUPS = [
+  {
+    label: "Workspace",
+    items: [
+      {
+        id: "home",
+        label: "Documents",
+        icon: "documents",
+      },
+      {
+        id: "dashboard",
+        label: "Dashboard",
+        icon: "dashboard",
+      },
+      {
+        id: "transactions",
+        label: "Transactions",
+        icon: "transactions",
+      },
+    ],
+  },
+  {
+    label: "Intelligence",
+    items: [
+      {
+        id: "summary",
+        label: "AI Summary",
+        name: "AI Summary",
+        icon: "summary",
+      },
+      {
+        id: "assistant",
+        label: "AI Assistant",
+        icon: "assistant",
+      },
+    ],
+  },
+  {
+    items: [{ id: "settings", label: "Settings", icon: "settings" }],
+  },
 ];
 
 function NavIcon({ name }) {
   const common = {
     width: 20,
     height: 20,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
     strokeWidth: 1.8,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    'aria-hidden': true
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
   };
 
   switch (name) {
-    case 'home':
+    case "documents":
       return (
         <svg {...common}>
-          <path d="m3 10 9-7 9 7" />
-          <path d="M5 9v11h14V9" />
-          <path d="M9 20v-7h6v7" />
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+          <path d="M7 12h10" />
         </svg>
       );
-    case 'transactions':
+    case "logout":
+      return (
+        <svg {...common}>
+          <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m5-12 5 5-5 5m-6-5h11" />
+        </svg>
+      );
+    case "transactions":
       return (
         <svg {...common}>
           <path d="M7 7h13l-3-3" />
@@ -42,7 +79,7 @@ function NavIcon({ name }) {
           <path d="m4 17 3-3" />
         </svg>
       );
-    case 'dashboard':
+    case "dashboard":
       return (
         <svg {...common}>
           <rect x="3" y="3" width="7" height="7" rx="1.5" />
@@ -51,13 +88,14 @@ function NavIcon({ name }) {
           <rect x="14" y="14" width="7" height="7" rx="1.5" />
         </svg>
       );
-    case 'summary':
-  return (
-    <svg {...common}>
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-      <path d="M14 2v6h6M8 13h8M8 17h5" />
-    </svg>
-  );case 'assistant':
+    case "summary":
+      return (
+        <svg {...common}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+          <path d="M14 2v6h6M8 13h8M8 17h5" />
+        </svg>
+      );
+    case "assistant":
       return (
         <svg {...common}>
           <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
@@ -65,15 +103,7 @@ function NavIcon({ name }) {
           <path d="m5 16 .7 1.3L7 18l-1.3.7L5 20l-.7-1.3L3 18l1.3-.7L5 16Z" />
         </svg>
       );
-    case 'history':
-      return (
-        <svg {...common}>
-          <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-          <path d="M3 3v5h5" />
-          <path d="M12 7v5l3 2" />
-        </svg>
-      );
-    case 'settings':
+    case "settings":
       return (
         <svg {...common}>
           <circle cx="12" cy="12" r="3" />
@@ -85,62 +115,91 @@ function NavIcon({ name }) {
   }
 }
 
-export function Sidebar({ activePage, activeTab, onNavigate, user, onLogout }) {
-  const currentTab = activePage || activeTab || 'home';
+export function Sidebar({
+  activePage,
+  activeTab,
+  onNavigate,
+  user,
+  onLogout,
+  onDismiss,
+}) {
+  const page = activePage || activeTab || "home";
+  const currentTab = page === "upload" ? "home" : page;
 
   return (
     <aside className="fg-sidebar">
       <div className="fg-sidebar-brand">
-        <div className="fg-sidebar-logo">F</div>
-        <span>FinGenie</span>
+        <span className="fg-sidebar-logo" aria-hidden="true">
+          F
+        </span>
+        <span className="fg-sidebar-wordmark">FinGenie</span>
+        {onDismiss && (
+          <button
+            type="button"
+            autoFocus
+            className="fg-sidebar-close"
+            aria-label="Close navigation"
+            onClick={onDismiss}
+          >
+            ×
+          </button>
+        )}
       </div>
 
       <nav className="fg-sidebar-nav" aria-label="Main navigation">
-        {NAV_ITEMS.map((item) => {
-          const isActive = currentTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`fg-nav-item ${isActive ? 'active' : ''}`}
-              onClick={() => onNavigate(item.id)}
-              aria-label={item.label}
-              aria-current={isActive ? 'page' : undefined}
-            >
-              <NavIcon name={item.icon} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+        {NAV_GROUPS.map(({ label, items }) => (
+          <div
+            key={label ?? items[0].id}
+            className="fg-nav-group"
+            role={label ? "group" : undefined}
+            aria-label={label}
+          >
+            {label && (
+              <span className="fg-nav-heading" aria-hidden="true">
+                {label}
+              </span>
+            )}
+            {items.map((item) => {
+              const isActive = currentTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="fg-nav-item"
+                  onClick={() => onNavigate(item.id)}
+                  aria-label={item.label}
+                  title={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <NavIcon name={item.icon} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <div className="fg-sidebar-footer">
         <div className="fg-account-avatar">
-          {user?.email ? user.email.charAt(0).toUpperCase() : 'F'}
+          {user?.email ? user.email.charAt(0).toUpperCase() : "F"}
         </div>
 
-        <div className="fg-account-details" style={{ flex: 1, minWidth: 0 }}>
-          <strong>{user?.email || 'FinGenie Account'}</strong>
-          <span>{user?.email ? 'Active Session' : 'Financial Workspace'}</span>
+        <div className="fg-account-details">
+          <strong title={user?.email}>
+            {user?.email || "FinGenie Account"}
+          </strong>
         </div>
 
         {onLogout && (
           <button
             type="button"
             onClick={onLogout}
-            title="Sign out of FinGenie"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'var(--fg-soft-red, #dc2626)',
-              cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: 600,
-              padding: '6px 8px',
-              borderRadius: '6px'
-            }}
+            aria-label="Sign out"
+            title="Sign out"
+            className="fg-sidebar-logout"
           >
-            Logout
+            <NavIcon name="logout" />
           </button>
         )}
       </div>

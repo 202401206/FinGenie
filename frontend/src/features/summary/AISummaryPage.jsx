@@ -405,6 +405,12 @@ function ReportNotice({ title, children, action, onClick, busy = false }) {
     <div className="fg-report-notice" role="status" aria-busy={busy}>
       <h3>{title}</h3>
       {children && <p>{children}</p>}
+      {busy && (
+        <div className="fg-report-skeleton" aria-hidden="true">
+          <span className="fg-skeleton" />
+          <span className="fg-skeleton" />
+        </div>
+      )}
       {action && (
         <button className="fg-report-button" type="button" onClick={onClick}>
           {action}
@@ -535,7 +541,7 @@ export function FinancialSummary({
       <header className="fg-report-header">
         <div>
           {isDemoMode && <p className="fg-report-demo">Demo · Sample data</p>}
-          <h2>{title}</h2>
+          {embedded ? <h2>{title}</h2> : <h1>{title}</h1>}
         </div>
         {!isDemoMode && !deletionPending && (
           <button

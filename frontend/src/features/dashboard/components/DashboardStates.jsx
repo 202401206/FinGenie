@@ -5,12 +5,16 @@ export function DashboardLoadingState({
 }) {
   return (
     <div
-      className="fg-dashboard-state-container"
+      className="fg-dashboard-state-container fg-dashboard-loading"
       role="status"
       aria-live="polite"
     >
-      <div className="fg-loading-spinner" aria-hidden="true" />
       <p className="fg-loading-message">{message}</p>
+      <div className="fg-dashboard-loading-grid" aria-hidden="true">
+        <span className="fg-skeleton" />
+        <span className="fg-skeleton" />
+        <span className="fg-skeleton" />
+      </div>
     </div>
   );
 }
@@ -18,10 +22,7 @@ export function DashboardLoadingState({
 export function DashboardEmptyState({ onNavigateUpload }) {
   return (
     <div className="fg-dashboard-state-container fg-empty-state">
-      <div className="fg-state-icon" aria-hidden="true">
-        📊
-      </div>
-      <h3 className="fg-state-title">No Document Loaded</h3>
+      <h1 className="fg-state-title">No Document Loaded</h1>
       <p className="fg-state-desc">
         Select an active workspace from your documents or upload a new bank
         statement / balance sheet to explore financial KPIs.
@@ -63,10 +64,7 @@ export function DashboardErrorState({ error, onRetry, onNavigateUpload }) {
 
   return (
     <div className="fg-dashboard-state-container fg-error-state" role="alert">
-      <div className="fg-state-icon" aria-hidden="true">
-        ⚠️
-      </div>
-      <h3 className="fg-state-title">{title}</h3>
+      <h1 className="fg-state-title">{title}</h1>
       <p className="fg-state-desc">{desc}</p>
       <div className="fg-state-actions">
         {onRetry && (
@@ -99,10 +97,7 @@ export function DashboardDeletionPendingState() {
       role="status"
       aria-live="polite"
     >
-      <div className="fg-state-icon" aria-hidden="true">
-        🗑️
-      </div>
-      <h3 className="fg-state-title">Deletion In Progress</h3>
+      <h1 className="fg-state-title">Deletion In Progress</h1>
       <p className="fg-state-desc">
         Workspace financial records and associated statement data are currently
         being deleted. Financial content is hidden and new mutations are
