@@ -94,8 +94,9 @@ export async function uploadDocument(values, signal) {
     201,
   );
   if (
-    !result?.workspace?.id ||
-    !result?.document?.id ||
+    ![result?.workspace?.id, result?.document?.id].every(
+      (id) => typeof id === "string" && /^[\w-]+$/.test(id),
+    ) ||
     result.document.status !== "parsed"
   )
     throw Object.assign(

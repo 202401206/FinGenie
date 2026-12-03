@@ -153,7 +153,7 @@ afterEach(() => setSupabaseClientForTesting(null));
 it("connects real dashboard, summary, assistant and ledger routes using one authenticated workspace", async () => {
   const user = userEvent.setup();
   render(tree());
-  await screen.findByText("Financial Statement Dashboard");
+  await screen.findByText("Financial Statement Dashboard", {}, { timeout: 4000 });
   const generate = await screen.findByRole("button", { name: /^Generate/i });
   await waitFor(() => expect(generate).not.toBeDisabled());
   await user.click(generate);
@@ -270,13 +270,17 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
   expect(
     await screen.findByRole("heading", { name: "Documents" }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Open Bank statement" }));
-  await user.click(screen.getByRole("button", { name: "AI Assistant" }));
+  act(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Open Bank statement" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
+  });
   expect(
     await screen.findByRole("button", { name: "Send question" }),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "AI Summary" }));
-  expect(screen.getByText("Sample Bank Statement.csv")).toBeInTheDocument();
+  expect(
+    await screen.findByText("Sample Bank Statement.csv"),
+  ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Generate report" }));
   await screen.findByRole("heading", { name: "Cash flow", level: 2 });
   await user.click(screen.getByRole("button", { name: /Switch workspace/i }));

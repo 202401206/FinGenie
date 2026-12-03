@@ -305,10 +305,9 @@ export async function getCurrentSession() {
       ? getEffectiveSupabaseClient()
       : supabase;
   if (!client || !client.auth) return null;
-  const {
-    data: { session },
-  } = await client.auth.getSession();
-  return session;
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  return data?.session ?? null;
 }
 
 /**

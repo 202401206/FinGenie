@@ -70,9 +70,9 @@ if (validation.valid) {
         flowType: "pkce",
       },
     });
-  } catch (err) {
+  } catch {
     clientInstance = null;
-    clientError = err?.message || "Failed to initialize Supabase client.";
+    clientError = "Failed to initialize the Supabase client.";
   }
 }
 

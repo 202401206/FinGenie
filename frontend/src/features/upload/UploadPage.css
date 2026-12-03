@@ -157,3 +157,13 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.fg-upload-page .drop-zone[data-dragging="true"] {
+  border-color: var(--fg-primary);
+  background: var(--fg-hover);
+}
+
+.fg-upload-page .drop-zone .fg-upload-eligibility {
+  color: var(--fg-text);
+  font-weight: 600;
+}

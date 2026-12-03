@@ -27,6 +27,56 @@ import {
   rememberOAuthReturnTo,
 } from "../utils/oauthRedirect.js";
 
+const expiredSession = {
+  reason: "expired_session",
+  message: "Your session has expired. Please sign in again.",
+};
+
+const sessionReadFailure = {
+  reason: "session_unavailable",
+  message:
+    "Your browser session could not be restored. Check your connection to Supabase, then try again.",
+};
+
+function sessionRestorationFailure(error) {
+  return error?.status === 401 ||
+    error?.name === "AuthSessionMissingError" ||
+    [
+      "session_not_found",
+      "session_expired",
+      "refresh_token_not_found",
+      "refresh_token_already_used",
+    ].includes(error?.code)
+    ? expiredSession
+    : sessionReadFailure;
+}
+
+function verificationFailure(error) {
+  if (error?.code === "network_error" || error?.status === 0)
+    return {
+      reason: "backend_unreachable",
+      message:
+        "The app could not reach the backend to verify your session. Check that the backend is running and that VITE_API_BASE_URL and CORS match this app.",
+    };
+  if (error?.status >= 500)
+    return {
+      reason: "service_unavailable",
+      message:
+        "The backend authentication service is temporarily unavailable. Please retry.",
+    };
+  if (error?.status === 404)
+    return {
+      reason: "verification_failed",
+      message:
+        "The backend session verification endpoint was not found. Check that VITE_API_BASE_URL points to the backend and ends in /api.",
+    };
+  return {
+    reason: "verification_failed",
+    message:
+      "The backend could not verify this session. Check that the frontend and backend use the same Supabase project, then try again.",
+  };
+}
+
 export function AuthProvider({ children }) {
   // Status: 'initializing' | 'authenticated' | 'unauthenticated' | 'unavailable'
   const [status, setStatus] = useState("initializing");
@@ -131,7 +181,7 @@ export function AuthProvider({ children }) {
         setSession(null);
         setUser(null);
         setStatus("unauthenticated");
-        setError("Your session has expired. Please sign in again.");
+        setError(expiredSession);
       }
     });
 
@@ -175,7 +225,7 @@ export function AuthProvider({ children }) {
           setSession(null);
           setUser(null);
           setStatus("unauthenticated");
-          setError(mismatchMsg);
+          setError({ reason: "identity_mismatch", message: mismatchMsg });
           return { verified: false, stale: false, error: mismatchMsg };
         }
 
@@ -191,35 +241,28 @@ export function AuthProvider({ children }) {
           return { verified: false, stale: true, error: null };
         }
 
-        if (err.status === 503) {
-          const msg =
-            "Authentication service is temporarily unavailable. Please retry.";
-          // Backend auth service temporary outage: retain SDK session, mark unavailable for retry
-          syncRefs(activeSession, activeSession.user);
-          setSession(activeSession);
-          setUser(activeSession.user);
-          setStatus("unavailable");
-          setError(msg);
-          return { verified: false, stale: false, error: msg };
-        } else if (err.status === 401) {
-          const msg = "Your session has expired. Please sign in again.";
+        if (err?.status === 401) {
           syncRefs(null, null);
           setSession(null);
           setUser(null);
           setStatus("unauthenticated");
-          setError(msg);
-          return { verified: false, stale: false, error: msg };
-        } else {
-          const msg =
-            err.message ||
-            "Unable to verify session with authentication server.";
-          syncRefs(activeSession, activeSession.user);
-          setSession(activeSession);
-          setUser(activeSession.user);
-          setStatus("unavailable");
-          setError(msg);
-          return { verified: false, stale: false, error: msg };
+          setError(expiredSession);
+          return {
+            verified: false,
+            stale: false,
+            error: expiredSession.message,
+          };
         }
+
+        // Preserve the SDK session for retry. Protected routes still require
+        // a successful verification for this exact user and token.
+        const failure = verificationFailure(err);
+        syncRefs(activeSession, activeSession.user);
+        setSession(activeSession);
+        setUser(activeSession.user);
+        setStatus("unavailable");
+        setError(failure);
+        return { verified: false, stale: false, error: failure.message };
       }
     },
     [syncRefs],
@@ -229,10 +272,10 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!isLiveSupabase) {
       setStatus("unavailable");
-      setError(
-        supabaseConfigError ||
-          "Supabase credentials are not configured. Check your frontend environment settings.",
-      );
+      setError({
+        reason: "configuration",
+        message: `${supabaseConfigError ?? "Supabase is not configured."} Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, then restart the frontend.`,
+      });
       return;
     }
 
@@ -260,19 +303,22 @@ export function AuthProvider({ children }) {
           setError(null);
         }
       })
-      .catch((err) => {
+      .catch((error) => {
         if (!isMounted) return;
         if (lifecycleGenRef.current !== initialLifecycleGen) return;
-        console.warn("Initial session check failed:", err);
-        setStatus("unavailable");
-        setError(err.message || "Failed to initialize authentication session.");
+        const failure = sessionRestorationFailure(error);
+        setStatus(
+          failure === expiredSession ? "unauthenticated" : "unavailable",
+        );
+        setError(failure);
       });
 
     // 2. Auth state subscription (handles SIGNED_IN, SIGNED_OUT, TOKEN_REFRESHED, USER_UPDATED, PASSWORD_RECOVERY)
     const {
       data: { subscription },
     } = onAuthStateChange((event, newSession) => {
-      if (!isMounted) return;
+      // The explicit session read above owns initialization and its errors.
+      if (!isMounted || event === "INITIAL_SESSION") return;
 
       if (event === "PASSWORD_RECOVERY" && newSession) {
         recordRecoveryIntent(newSession);
@@ -631,43 +677,44 @@ export function AuthProvider({ children }) {
   }, []);
 
   const retrySessionVerification = useCallback(async () => {
+    if (!isLiveSupabase) return;
     const intent = startAuthIntent("retry");
+    setStatus("initializing");
+    setError(null);
     let current;
+    let readFailure = null;
     try {
       current = await getCurrentSession();
-    } catch {
-      current = null;
+    } catch (error) {
+      readFailure = sessionRestorationFailure(error);
     } finally {
       intent.settled = true;
       unsettledCancelledIntentsRef.current.delete(intent);
     }
 
+    if (activeIntentRef.current !== intent) return;
+    activeIntentRef.current = null;
     if (
       intent.cancelled ||
       lifecycleGenRef.current !== intent.boundLifecycleGen
-    ) {
-      if (activeIntentRef.current === intent) {
-        activeIntentRef.current = null;
-      }
+    )
       return;
-    }
 
-    if (current) {
+    if (readFailure === sessionReadFailure) {
+      setStatus("unavailable");
+      setError(readFailure);
+    } else if (current) {
       const gen = ++lifecycleGenRef.current;
-      intent.observedLifecycleGen = gen;
       syncRefs(null, null);
       setSession(null);
       setUser(null);
-      setStatus("initializing");
-      setError(null);
       await verifySessionWithBackend(current, gen);
     } else {
+      syncRefs(null, null);
+      setSession(null);
+      setUser(null);
       setStatus("unauthenticated");
-      setError(null);
-    }
-
-    if (activeIntentRef.current === intent) {
-      activeIntentRef.current = null;
+      setError(readFailure);
     }
   }, [verifySessionWithBackend, startAuthIntent, syncRefs]);
 
@@ -676,7 +723,8 @@ export function AuthProvider({ children }) {
     user,
     session,
     status,
-    error,
+    error: typeof error === "string" ? error : (error?.message ?? null),
+    errorReason: error?.reason ?? null,
     // Backward compatibility for existing components expecting `loading`
     loading: status === "initializing",
     // Auth operations
