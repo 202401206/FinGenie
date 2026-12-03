@@ -36,6 +36,7 @@ from app.analysis import (
     detect_recurring_transactions,
     detect_unusual_transactions,
 )
+from app.core.config import get_settings
 from app.core.security import get_auth_client
 from app.main import app
 from app.schemas.bank_statement import BankStatement
@@ -942,26 +943,38 @@ class TestEndToEndBlackBoxApiWorkflows:
 
         class BadProvider:
             is_configured = True
+            calls = 0
 
-            async def generate_with_tools(self, *args, **kwargs):
+            async def generate(self, messages, **kwargs):
+                self.calls += 1
+                claims = next(
+                    message["content"].split("\n", 1)[1]
+                    for message in messages
+                    if message["content"].startswith("Verified claims:\n")
+                )
+                payload = json.loads(claims)
+                cash_flow = next(
+                    claim
+                    for claim in payload["claims"]
+                    if claim["metric"] == "bank_net_cash_flow"
+                )
+                cash_flow["value"] = "999999"
                 return SimpleNamespace(
-                    content="Your verified net cash flow is INR 999999.",
-                    tool_calls=[],
+                    content=json.dumps(payload), finish_reason="stop"
                 )
 
-            async def generate(self, *args, **kwargs):
-                return SimpleNamespace(
-                    content="Your verified net cash flow is INR 999999.",
-                    tool_calls=[],
-                )
-
-        monkeypatch.setattr("app.ai.summary.GroqProvider", lambda: BadProvider())
-        monkeypatch.setattr("app.ai.chatbot.GroqProvider", lambda: BadProvider())
+        # Regular summaries on main are rendered locally. This case exercises
+        # the provider-backed strict path and its rejection of a wrong value.
+        monkeypatch.setattr(get_settings(), "number_guard_strict", True)
+        provider = BadProvider()
+        monkeypatch.setattr("app.ai.summary._default_provider", lambda: provider)
         res = client.post(
             f"/api/workspaces/{ws_id}/summary", headers=OWNER_HEADERS, json={}
         )
+        assert provider.calls == 3
         assert res.status_code == 502
         assert res.json()["detail"]["code"] == "ai_validation_failed"
+        assert "999999" not in res.text
 
     def test_tc_bb_sys_010_balance_sheet_transactions_409_and_pagination_bounds(
         self, blackbox_client
