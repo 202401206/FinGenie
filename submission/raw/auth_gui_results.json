@@ -55,7 +55,7 @@
       "pass": true,
       "details": {
         "userBEmailRendered": true,
-        "uploadWorkspaceRendered": true,
+        "userBWorkspaceRendered": true,
         "noUserADataLeak": true
       },
       "screenshot": "09_account_switch_user_b.png"
