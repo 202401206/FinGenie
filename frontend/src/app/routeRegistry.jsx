@@ -1,8 +1,4 @@
-import {
-  ForgotPasswordPage,
-  ResetPasswordPage,
-  AuthCallbackPage,
-} from "../features/auth/index.js";
+import { lazy } from "react";
 import {
   RoutedDashboard,
   RoutedSummary,
@@ -10,6 +6,16 @@ import {
   RoutedTransactions,
 } from "./WorkspacePages.jsx";
 import { Notice } from "../components/ui/Notice.jsx";
+const ForgotPasswordPage = lazy(
+  () => import("../features/auth/pages/ForgotPasswordPage.jsx"),
+);
+const ResetPasswordPage = lazy(
+  () => import("../features/auth/pages/ResetPasswordPage.jsx"),
+);
+const AuthCallbackPage = lazy(
+  () => import("../features/auth/pages/AuthCallbackPage.jsx"),
+);
+
 const pages = {
   auth: { ForgotPasswordPage, ResetPasswordPage, AuthCallbackPage },
   dashboard: { DashboardPage: RoutedDashboard },

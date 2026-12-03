@@ -12,7 +12,6 @@ import {
   requestSummary,
   summaryErrorState,
 } from "./summaryService.js";
-import { requestSummaryV2 } from "../ai-v2/api.js";
 import { DEMO_ANALYSIS, DEMO_SUMMARY } from "./summaryMock.js";
 
 const noSubscribe = () => () => {};
@@ -98,14 +97,16 @@ export function useFinancialSummary({
   const [session] = useState(() =>
     createSummarySession({
       cooldown,
-      request: (workspaceId, documentId, signal, options) =>
-        options?.version === "2.0"
-          ? requestSummaryV2(
-              { workspaceId, documentId, documentType: options.documentType },
-              signal,
-              options.token,
-            )
-          : requestSummary(workspaceId, documentId, signal),
+      async request(workspaceId, documentId, signal, options) {
+        if (options?.version !== "2.0")
+          return requestSummary(workspaceId, documentId, signal);
+        const { requestSummaryV2 } = await import("../ai-v2/api.js");
+        return requestSummaryV2(
+          { workspaceId, documentId, documentType: options.documentType },
+          signal,
+          options.token,
+        );
+      },
     }),
   );
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);

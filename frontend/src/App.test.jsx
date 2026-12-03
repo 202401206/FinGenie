@@ -96,7 +96,7 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
     renderWithAuth("/upload");
 
     expect(
-      screen.getByRole("heading", { name: "Upload document" }),
+      await screen.findByRole("heading", { name: "Upload document" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Upload" })).toHaveAttribute(
       "aria-current",
@@ -124,7 +124,9 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
 
     const { container } = renderWithAuth("/upload");
 
-    const menuButton = screen.getByRole("button", { name: "Open navigation" });
+    const menuButton = await screen.findByRole("button", {
+      name: "Open navigation",
+    });
     const drawer = container.querySelector("#fg-mobile-navigation");
 
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
@@ -176,7 +178,9 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
 
     renderWithAuth("/settings");
 
-    expect(screen.getByLabelText("Full name")).toHaveValue("Shlok Thakkar");
+    expect(await screen.findByLabelText("Full name")).toHaveValue(
+      "Shlok Thakkar",
+    );
     const emailInput = screen.getByLabelText("Email address");
     expect(emailInput).toHaveValue("shlok@example.test");
     expect(emailInput).toHaveAttribute("readonly");

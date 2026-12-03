@@ -1,8 +1,5 @@
+import { lazy } from "react";
 import { WorkspaceFeature } from "./app/WorkspaceFeature.jsx";
-import SettingsPage from "./features/settings/SettingsPage.jsx";
-import UploadPage from "./features/upload/UploadPage.jsx";
-import DocumentsPage from "./features/documents/DocumentsPage.jsx";
-import DocumentDetail from "./features/documents/DocumentDetail.jsx";
 import {
   Outlet,
   BrowserRouter,
@@ -25,9 +22,19 @@ import {
 } from "./state/PreferencesProvider.jsx";
 import { usePreferences } from "./hooks/usePreferences.js";
 import { landingPage, workspacePath } from "./context/interfacePreferences.js";
-import AppLayout from "./components/layout/AppLayout.jsx";
 import { Notice } from "./components/ui/Notice.jsx";
-import DemoPage from "./features/demo/DemoPage.jsx";
+import { RouteContent } from "./app/RouteContent.jsx";
+
+const RoutedLayout = lazy(() => import("./components/layout/RoutedLayout.jsx"));
+const DemoPage = lazy(() => import("./features/demo/DemoPage.jsx"));
+const DocumentsPage = lazy(
+  () => import("./features/documents/DocumentsPage.jsx"),
+);
+const DocumentDetail = lazy(
+  () => import("./features/documents/DocumentDetail.jsx"),
+);
+const UploadPage = lazy(() => import("./features/upload/UploadPage.jsx"));
+const SettingsPage = lazy(() => import("./features/settings/SettingsPage.jsx"));
 function SelectedWorkspace({ view }) {
   const workspace = useWorkspace();
   const location = useLocation();
@@ -41,6 +48,8 @@ function SelectedWorkspace({ view }) {
       to={`/workspaces/${encodeURIComponent(workspaceId)}/${view}`}
       replace
     />
+  ) : view === "chat" ? (
+    <OwnerPage feature="assistant" name="ChatPage" />
   ) : (
     <Notice title="Choose a workspace">
       <Link to="/documents">Open documents to select a workspace</Link>
@@ -62,7 +71,9 @@ function PrivateApp() {
     <Protected>
       <ToastProvider scope={user?.id}>
         <AppProviders key={user?.id ?? "signed-out"}>
-          <AppLayout />
+          <RouteContent>
+            <RoutedLayout />
+          </RouteContent>
         </AppProviders>
       </ToastProvider>
     </Protected>
@@ -74,7 +85,9 @@ function AppRoutes() {
       <Route
         element={
           <AuthPagePreferences>
-            <Outlet />
+            <RouteContent>
+              <Outlet />
+            </RouteContent>
           </AuthPagePreferences>
         }
       >
@@ -98,7 +111,9 @@ function AppRoutes() {
         element={
           <ToastProvider scope="demo">
             <DemoPreferences>
-              <DemoPage />
+              <RouteContent>
+                <DemoPage />
+              </RouteContent>
             </DemoPreferences>
           </ToastProvider>
         }

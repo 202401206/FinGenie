@@ -1,10 +1,4 @@
 import { mutationTransportAvailable } from "../../app/confirmedRequest.js";
-import { useLocation, useNavigate } from "react-router-dom";
-import { WorkspaceExperienceProvider } from "../../state/WorkspaceExperienceProvider.jsx";
-import { FinancialOutlet } from "./FinancialOutlet.jsx";
-import { useAppAuth } from "../../app/authAdapter.js";
-import { useWorkspace, useFinancialData } from "../../state/index.js";
-import { workspacePath } from "../../context/interfacePreferences.js";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Sidebar from "./Sidebar.jsx";
 import { Modal } from "./Modal.jsx";
@@ -209,14 +203,12 @@ export function AppLayout({
     onNavigate(page);
   }
 
-  let pickerItems = PAGES.filter((page) => !demo || page.id !== "upload").map(
-    ({ id, title }) => ({
-      id,
-      title,
-      detail: id === activePage ? "Current page" : "Page",
-      run: () => choosePage(id),
-    }),
-  );
+  let pickerItems = PAGES.map(({ id, title }) => ({
+    id,
+    title,
+    detail: id === activePage ? "Current page" : "Page",
+    run: () => choosePage(id),
+  }));
   let pickerStatus = "";
   if (picker === "workspace") {
     pickerItems = (workspaceList?.items ?? []).map((item, index) => ({
@@ -470,59 +462,5 @@ export function AppLayout({
         onDismiss={() => setPicker(null)}
       />
     </div>
-  );
-}
-
-export default function RoutedLayout({ children }) {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { user, signOut } = useAppAuth();
-  const owned = useWorkspace();
-  const { deletionPending } = useFinancialData();
-  const signingOut = useRef(false);
-  const segment = pathname.split("/").filter(Boolean).at(-1);
-  const activePage = pathname.startsWith("/documents")
-    ? "home"
-    : segment === "chat"
-      ? "assistant"
-      : segment;
-  const pathFor = (page) => workspacePath(page, owned.workspaceId);
-  const currentSeparate =
-    owned.workspace &&
-    !owned.workspaces.some(({ id }) => id === owned.workspace.id);
-  const pickerWorkspaces = currentSeparate
-    ? [owned.workspace, ...owned.workspaces]
-    : owned.workspaces;
-  async function logout() {
-    if (signingOut.current) return;
-    signingOut.current = true;
-    const result = await signOut();
-    const logoutNotice =
-      result?.remoteRevoked === false || result?.localCleared === false
-        ? result.error || "Sign-out could not be fully confirmed."
-        : null;
-    navigate("/login", { replace: true, state: { logoutNotice } });
-  }
-  return (
-    <AppLayout
-      activePage={activePage}
-      pathFor={pathFor}
-      onNavigate={(page) => navigate(pathFor(page))}
-      user={user}
-      onLogout={logout}
-      selectedWorkspaceId={owned.workspaceId}
-      workspaceLabel={deletionPending ? undefined : owned.workspace?.name}
-      workspaceList={{
-        paged: owned.page?.total > owned.workspaces?.length,
-        items: pickerWorkspaces,
-        status: owned.listStatus,
-        refresh: owned.refreshWorkspaces,
-      }}
-      onSelectWorkspace={deletionPending ? undefined : owned.selectWorkspace}
-    >
-      <WorkspaceExperienceProvider>
-        <FinancialOutlet>{children}</FinancialOutlet>
-      </WorkspaceExperienceProvider>
-    </AppLayout>
   );
 }

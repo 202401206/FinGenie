@@ -10,6 +10,7 @@ import {
   Findings,
   Recommendations,
 } from "../ai-v2/components/FinancialInsights.jsx";
+import "../ai-v2/financial.css";
 import "./SummaryV2Page.css";
 
 const bankSections = [

@@ -10,7 +10,7 @@ import { adaptTransactionList } from "../utils/transactionAdapter.js";
 import { useFinancialSummary } from "../features/summary/useFinancialSummary.js";
 import { useAssistantConversation } from "../features/assistant/useAssistantConversation.js";
 
-import { assistantVersion } from "../features/ai-v2/api.js";
+import { assistantVersion } from "../features/ai-v2/config.js";
 import { createAiCooldown } from "../features/ai-v2/cooldown.js";
 
 const summaryVersion =

@@ -11,6 +11,9 @@ export default defineConfig({
       allow: [
         searchForWorkspaceRoot(fileURLToPath(new URL(".", import.meta.url))),
         fileURLToPath(new URL("../contracts/examples/ai-v2/", import.meta.url)),
+        fileURLToPath(
+          new URL("../contracts/examples/bank-statement.json", import.meta.url),
+        ),
       ],
     },
   },

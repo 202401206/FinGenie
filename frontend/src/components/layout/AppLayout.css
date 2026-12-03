@@ -215,3 +215,25 @@
   min-height: 0;
   overflow: hidden;
 }
+
+.fg-page {
+  min-width: 0;
+  container: documents / inline-size;
+}
+
+.fg-upload-heading {
+  margin-bottom: clamp(20px, 4vw, 40px);
+}
+
+.fg-upload-heading h1 {
+  margin: 0;
+  font-size: clamp(32px, 4.2vw, 56px);
+  font-weight: 750;
+  line-height: 1.05;
+  letter-spacing: -0.065em;
+}
+
+.fg-upload-heading p {
+  margin: 8px 0 0;
+  color: var(--fg-muted);
+}

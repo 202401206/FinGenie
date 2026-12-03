@@ -1,0 +1,87 @@
+.fg-capability-modal {
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: min(80dvh, 45rem);
+  border: 1px solid var(--fg-border);
+  border-radius: var(--radius-card);
+  padding: 0;
+  background: var(--fg-surface);
+  color: var(--fg-text);
+}
+
+.fg-capability-modal > .fg-modal-body {
+  padding: clamp(1rem, 4vw, 1.7rem);
+}
+
+.fg-capability-header,
+.fg-capability-item-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.85rem;
+  flex-wrap: wrap;
+}
+
+.fg-capability-header {
+  align-items: center;
+}
+
+.fg-capability-modal :is(h2, h3, p) {
+  margin-block: 0 0.35rem;
+}
+
+.fg-capability-filters {
+  display: grid;
+  gap: 0.6rem;
+  margin-block: 0.8rem;
+}
+
+.fg-capability-filters label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.fg-capability-filters input[type="search"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--fg-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--fg-input);
+  color: var(--fg-text);
+  font: inherit;
+}
+
+.fg-capability-filters .fg-capability-scope {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.fg-capability-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.fg-capability-list > li {
+  padding-block: max(0.6rem, var(--fg-row-pad));
+  border-top: 1px solid var(--fg-divider);
+}
+
+.fg-capability-list h3 {
+  font-size: 1rem;
+}
+
+.fg-capability-item-heading span,
+.fg-capability-notes,
+.fg-capability-count,
+.fg-capability-example {
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+}
+
+.fg-capability-list button {
+  text-align: start;
+  min-height: 36px;
+}

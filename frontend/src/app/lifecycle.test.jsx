@@ -108,7 +108,7 @@ it("runs the Shlok Thakkar upload/library/direct-dashboard path using the real p
   await screen.findByRole("link", { name: "Synthetic workspace" });
   await user.click(screen.getByRole("link", { name: "Upload" }));
   await user.upload(
-    screen.getByLabelText("Choose file"),
+    await screen.findByLabelText("Choose file"),
     new File(["date,amount\n2026-01-01,0"], "synthetic.csv"),
   );
   await user.click(screen.getByRole("button", { name: "Upload document" }));
@@ -389,7 +389,9 @@ it("keeps Sign out available when collapsed and from the mobile drawer, using se
 it("exits the demo directly to sign-in without ending an existing authenticated session", async () => {
   const user = userEvent.setup();
   mount("/demo");
-  expect(screen.getByText("Demo mode", { exact: true })).toBeInTheDocument();
+  expect(
+    await screen.findByText("Demo mode", { exact: true }),
+  ).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Sign out" }),
   ).not.toBeInTheDocument();
@@ -415,7 +417,7 @@ it("requires authentication before the demo upload link can open the real upload
   const user = userEvent.setup();
   mount("/demo");
   await user.click(
-    screen.getByRole("link", { name: "sign in to upload a file" }),
+    await screen.findByRole("link", { name: "sign in to upload a file" }),
   );
   expect(
     await screen.findByRole("button", { name: /sign in/i }),

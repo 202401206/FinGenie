@@ -517,3 +517,8 @@ body:has(.fg-app-layout--assistant) .fg-toast-stack {
   display: grid;
   gap: 1rem;
 }
+
+.fg-route-loading {
+  margin: clamp(1rem, 3vw, 2rem);
+  color: var(--fg-muted);
+}

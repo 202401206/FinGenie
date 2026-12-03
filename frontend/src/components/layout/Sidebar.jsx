@@ -8,13 +8,13 @@ const NAV_GROUPS = [
     label: "Workspace",
     items: [
       {
-        id: "home",
-        label: "Documents",
+        id: "upload",
+        label: "Upload",
         icon: "documents",
       },
       {
-        id: "upload",
-        label: "Upload",
+        id: "home",
+        label: "Documents",
         icon: "documents",
       },
       {
@@ -218,35 +218,31 @@ export function Sidebar({
                 {label}
               </span>
             )}
-            {items
-              .filter((item) => !demo || item.id !== "upload")
-              .map((item) => {
-                const isActive = currentTab === item.id;
-                const Item = pathFor ? Link : "button";
-                return (
-                  <Item
-                    key={item.id}
-                    {...(pathFor
-                      ? { to: pathFor(item.id) }
-                      : { type: "button" })}
-                    className="fg-nav-item"
-                    onClick={pathFor ? onDismiss : () => onNavigate(item.id)}
-                    aria-label={item.label}
-                    title={collapsed ? undefined : item.label}
-                    onFocus={(event) => showTooltip(event, item.label)}
-                    onBlur={() => setTooltip(null)}
-                    onMouseEnter={(event) => showTooltip(event, item.label)}
-                    onMouseLeave={() => setTooltip(null)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setTooltip(null);
-                    }}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    <NavIcon name={item.icon} />
-                    <span className="fg-nav-label">{item.label}</span>
-                  </Item>
-                );
-              })}
+            {items.map((item) => {
+              const isActive = currentTab === item.id;
+              const Item = pathFor ? Link : "button";
+              return (
+                <Item
+                  key={item.id}
+                  {...(pathFor ? { to: pathFor(item.id) } : { type: "button" })}
+                  className="fg-nav-item"
+                  onClick={pathFor ? onDismiss : () => onNavigate(item.id)}
+                  aria-label={item.label}
+                  title={collapsed ? undefined : item.label}
+                  onFocus={(event) => showTooltip(event, item.label)}
+                  onBlur={() => setTooltip(null)}
+                  onMouseEnter={(event) => showTooltip(event, item.label)}
+                  onMouseLeave={() => setTooltip(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setTooltip(null);
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <NavIcon name={item.icon} />
+                  <span className="fg-nav-label">{item.label}</span>
+                </Item>
+              );
+            })}
           </div>
         ))}
       </nav>

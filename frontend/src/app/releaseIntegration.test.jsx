@@ -163,7 +163,9 @@ it("connects real dashboard, summary, assistant and ledger routes using one auth
   expect(requests.filter((r) => r.path.endsWith("/summary/v2"))).toHaveLength(
     1,
   );
-  await user.click(screen.getAllByRole("button", { name: /Ask Assistant/ })[0]);
+  await user.click(
+    (await screen.findAllByRole("button", { name: /Ask Assistant/ }))[0],
+  );
   const draft = await screen.findByRole("textbox", {
     name: /question|message/i,
   });
@@ -266,7 +268,7 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
     </MemoryRouter>,
   );
   expect(
-    screen.getByRole("heading", { name: "Documents" }),
+    await screen.findByRole("heading", { name: "Documents" }),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Open Bank statement" }));
   await user.click(screen.getByRole("button", { name: "AI Assistant" }));
@@ -304,7 +306,9 @@ it("shows scoped sample ledgers, dashboard figures, evidence and Assistant acros
     </MemoryRouter>,
   );
   await user.click(
-    screen.getByRole("button", { name: "Inspect Partial bank statement" }),
+    await screen.findByRole("button", {
+      name: "Inspect Partial bank statement",
+    }),
   );
   expect(
     screen.getByRole("heading", { name: "Partial bank statement" }),
@@ -410,4 +414,119 @@ it("uses keyboard navigation and account-local privacy and motion controls witho
   expect(requests.filter((r) => r.path.endsWith("/workspaces"))).toHaveLength(
     1,
   );
+});
+
+it("finds Assistant tools locally and fills an example without posting a chat request", async () => {
+  const user = userEvent.setup();
+  render(tree(`/workspaces/${workspace.id}/chat`));
+  const composer = await screen.findByRole("textbox", {
+    name: "Your question",
+  });
+  await waitFor(() => expect(composer).toBeEnabled());
+  for (const message of ["/help", "What can you do?", "/tools cash flow"]) {
+    await user.type(composer, message);
+    await user.click(screen.getByRole("button", { name: "Send question" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Assistant tools",
+    });
+    const search = within(dialog).getByRole("searchbox", {
+      name: "Search tools",
+    });
+    expect(search).toHaveFocus();
+    if (message === "/tools cash flow") {
+      expect(search).toHaveValue("cash flow");
+      await user.click(
+        within(dialog).getByRole("button", {
+          name: "What was my net cash flow for the statement period?",
+        }),
+      );
+      expect(composer).toHaveValue(
+        "What was my net cash flow for the statement period?",
+      );
+      await waitFor(() => expect(composer).toHaveFocus());
+    } else {
+      expect(within(dialog).getByText("19 tools found")).toBeInTheDocument();
+      await user.type(search, "current ratio");
+      expect(
+        within(dialog).getByText(/Balance sheets · Balance sheets only/),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).queryByRole("button", { name: /current ratio/i }),
+      ).not.toBeInTheDocument();
+      await user.click(
+        within(dialog).getByRole("button", { name: "Close Assistant tools" }),
+      );
+    }
+  }
+  expect(requests.filter(({ path }) => path.includes("/chat"))).toHaveLength(0);
+});
+
+it("lets a demo visitor browse the Assistant tools before selecting a sample", async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={["/demo?view=assistant"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: "Explore Assistant tools" }),
+  );
+  const dialog = screen.getByRole("dialog", { name: "Assistant tools" });
+  expect(within(dialog).getByText("19 tools found")).toBeInTheDocument();
+  expect(
+    within(dialog).getAllByText(/Bank statements · Choose a document/).length,
+  ).toBeGreaterThan(0);
+  expect(requests).toHaveLength(0);
+});
+
+it("uses the original upload controls in demo and opens only the chosen built-in sample", async () => {
+  const user = userEvent.setup({ applyAccept: false });
+  render(
+    <MemoryRouter initialEntries={["/demo"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Upload" }));
+  expect(
+    await screen.findByRole("heading", { name: "Upload document" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByLabelText("Synthetic upload simulation"),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("heading", { name: "Documents", level: 1 }),
+  ).not.toBeInTheDocument();
+  const picker = screen.getByLabelText("Choose file");
+  await user.upload(picker, new File(["invalid"], "test.pdf"));
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "Only CSV and XLSX files are supported.",
+  );
+  await user.click(screen.getByRole("button", { name: "Simulate upload" }));
+  expect(
+    screen.getByRole("heading", { name: "Upload document" }),
+  ).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("Workspace type"), "business");
+  await user.selectOptions(
+    screen.getByLabelText("Document type"),
+    "balance_sheet",
+  );
+  const file = new File(["opaque test input"], "local-only.xlsx");
+  const read = vi.fn();
+  Object.defineProperties(file, {
+    text: { value: read },
+    arrayBuffer: { value: read },
+  });
+  await user.upload(picker, file);
+  await user.click(screen.getByRole("button", { name: "Simulate upload" }));
+  expect(
+    await screen.findByRole("heading", { name: "Balance Sheet Dashboard" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/Sample Balance Sheet.xlsx/)).toBeInTheDocument();
+  expect(screen.queryByText(/local-only.xlsx/)).not.toBeInTheDocument();
+  expect(read).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "Documents" }));
+  expect(
+    await screen.findByRole("heading", { name: "Documents", level: 1 }),
+  ).toBeInTheDocument();
+  expect(requests).toHaveLength(0);
 });

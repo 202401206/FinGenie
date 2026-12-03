@@ -3,7 +3,7 @@ import { usePreferences } from "../../hooks/usePreferences.js";
 import RecoveryPanel from "./RecoveryPanel.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "./UploadPage.css";
+import { UploadDocumentScreen } from "./UploadDocumentScreen.jsx";
 import { useAppAuth } from "../../app/authAdapter.js";
 import {
   mutationTransportAvailable,
@@ -20,9 +20,6 @@ export default function UploadPage() {
   const { refreshWorkspaces, workspaces, listStatus, listError } =
     useWorkspace();
   const navigate = useNavigate();
-  const [userType, setUserType] = useState("personal");
-  const [documentType, setDocumentType] = useState("bank_statement");
-  const [file, setFile] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -33,7 +30,6 @@ export default function UploadPage() {
   const scope = `${user?.id}:${financialEpoch}:${deletionPending}`;
   const current = useRef(scope);
   current.current = scope;
-  const input = useRef(null);
   useEffect(() => {
     current.current = scope;
     return () => {
@@ -46,23 +42,11 @@ export default function UploadPage() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [cooldown]);
-  const chooseFile = (candidate) => {
-    if (lock.current || deletionPending) return;
-    setFile(candidate);
-    setError(null);
-    try {
-      if (candidate)
-        validateUpload({ userType, documentType, file: candidate });
-    } catch (problem) {
-      setError(operationError(problem));
-    }
-  };
-  const submit = async (event) => {
-    event.preventDefault();
+  const submit = async (values) => {
     if (lock.current || deletionPending || uncertain || cooldown > Date.now())
       return;
     try {
-      validateUpload({ userType, documentType, file });
+      validateUpload(values);
     } catch (problem) {
       setError(operationError(problem));
       return;
@@ -73,14 +57,10 @@ export default function UploadPage() {
     const stamp = scope;
     controller.current = new AbortController();
     try {
-      const result = await uploadDocument(
-        { userType, documentType, file },
-        controller.current.signal,
-      );
+      const result = await uploadDocument(values, controller.current.signal);
       if (current.current !== stamp) return;
       refreshWorkspaces();
       notify("Document uploaded.");
-      setFile(null);
       navigate(
         `/workspaces/${encodeURIComponent(result.workspace.id)}/dashboard?documentId=${encodeURIComponent(result.document.id)}`,
       );
@@ -113,119 +93,31 @@ export default function UploadPage() {
       </Notice>
     );
   return (
-    <section className="fg-page">
-      <header className="fg-upload-heading">
-        <h1>Upload document</h1>
-        <p>
-          UTF-8 comma-separated CSV or ordinary unencrypted XLSX, at most 5 MiB.
-          The server validates the contents and supported layout. One document
-          creates one workspace.
-        </p>
-      </header>
-      {!mutationTransportAvailable() && (
-        <Notice
-          title="Uploads unavailable"
-          error="The authenticated connection is awaiting a response-confirmation update. No file will be sent."
-        />
-      )}
-      <div className="fg-workbench">
-        <div className="fg-form-card">
-          <form className="upload-document-form" onSubmit={submit}>
-            <fieldset disabled={busy}>
-              <legend>Document selection</legend>
-              <label>
-                Workspace type
-                <select
-                  value={userType}
-                  onChange={(event) => {
-                    setUserType(event.target.value);
-                    if (event.target.value === "personal")
-                      setDocumentType("bank_statement");
-                  }}
-                >
-                  <option value="personal">Personal</option>
-                  <option value="business">Business</option>
-                </select>
-              </label>
-              <label>
-                Document type
-                <select
-                  value={documentType}
-                  onChange={(event) => setDocumentType(event.target.value)}
-                >
-                  <option value="bank_statement">Bank statement</option>
-                  {userType === "business" && (
-                    <option value="balance_sheet">Balance sheet</option>
-                  )}
-                </select>
-              </label>
-              <div
-                className="fg-dropzone"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  if (event.dataTransfer.files.length !== 1) {
-                    setError({ message: "Choose exactly one file." });
-                    return;
-                  }
-                  chooseFile(event.dataTransfer.files[0]);
-                }}
-              >
-                <label>
-                  Choose file
-                  <input
-                    className="fg-hidden-file-input"
-                    ref={input}
-                    type="file"
-                    accept=".csv,.xlsx"
-                    onChange={(event) => {
-                      chooseFile(event.target.files[0] ?? null);
-                      event.target.value = "";
-                    }}
-                  />
-                </label>
-                <p>Or drop one file here.</p>
-                {file && (
-                  <>
-                    <p>
-                      {privacy ? "File selected" : file.name} ·{" "}
-                      {file.size.toLocaleString()} bytes
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        chooseFile(null);
-                        if (input.current) input.current.value = "";
-                      }}
-                    >
-                      Remove file
-                    </button>
-                  </>
-                )}
-              </div>
-              <button
-                className="fg-button fg-button--primary upload-submit-button"
-                type="submit"
-                disabled={
-                  busy ||
-                  uncertain ||
-                  cooldown > now ||
-                  !mutationTransportAvailable()
-                }
-              >
-                {busy ? "Processing…" : "Upload document"}
-              </button>
-            </fieldset>
-          </form>
-        </div>
+    <UploadDocumentScreen
+      busy={busy}
+      privacy={privacy}
+      disabled={uncertain || cooldown > now || !mutationTransportAvailable()}
+      onSubmit={submit}
+      onSelectionChange={() => {
+        if (!uncertain) setError(null);
+      }}
+      warning={
+        !mutationTransportAvailable() && (
+          <Notice
+            title="Uploads unavailable"
+            error="The authenticated connection is awaiting a response-confirmation update. No file will be sent."
+          />
+        )
+      }
+      recent={
         <section
-          className="fg-recent-section upload-recent-documents"
+          className="upload-recent-documents"
           aria-label="Recent documents"
         >
           <div className="upload-section-heading">
             <h2>Recent documents</h2>
             <button
-              className="upload-refresh-button"
+              className="fg-button upload-refresh-button"
               type="button"
               disabled={listStatus === "loading"}
               onClick={refreshWorkspaces}
@@ -263,7 +155,8 @@ export default function UploadPage() {
           </ul>
           <Link to="/documents">View document library</Link>
         </section>
-      </div>
+      }
+    >
       {busy && (
         <p role="status">
           Uploading and processing. Please wait; completion time is unknown.
@@ -303,6 +196,6 @@ export default function UploadPage() {
         key={`${user?.id}:${financialEpoch}`}
         knownAttemptId={error?.attemptId}
       />
-    </section>
+    </UploadDocumentScreen>
   );
 }

@@ -1,24 +1,38 @@
-import { useCallback, useState } from "react";
+import { lazy, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppLayout } from "../../components/layout/AppLayout.jsx";
 import { Notice } from "../../components/ui/Notice.jsx";
 import { usePreferences } from "../../hooks/usePreferences.js";
 import { landingPage, PAGES } from "../../context/interfacePreferences.js";
-import { useOwnedRead } from "../../state/useOwnedRead.js";
-import { formatDate } from "../../utils/formatters.js";
 import { adaptTransactionList } from "../../utils/transactionAdapter.js";
-import SettingsPage from "../settings/SettingsPage.jsx";
-import { TransactionHistoryPage } from "../transactions/TransactionHistoryPage.jsx";
-import { TransactionDetailDrawer } from "../transactions/TransactionDetailDrawer.jsx";
-import SummaryV2Page from "../summary/SummaryV2Page.jsx";
-import { FinancialChart } from "../ai-v2/components/FinancialChart.jsx";
-import { FinancialTable } from "../ai-v2/components/FinancialTable.jsx";
-import { MetricLine } from "../ai-v2/components/FinancialInsights.jsx";
 import { useAssistantConversation } from "../assistant/useAssistantConversation.js";
-import { AssistantPage } from "../assistant/AssistantPage.jsx";
-import { demoDocuments, demoLedger, loadDemoReport } from "./demoDocuments.js";
+import {
+  demoDocuments,
+  demoLedger,
+  demoReportingPeriod,
+} from "./demoDocuments.js";
 import { useDemoSummaryV2 } from "./useDemoSummaryV2.js";
+import { RouteContent } from "../../app/RouteContent.jsx";
+import "../ai-v2/financial.css";
 import "./DemoPage.css";
+
+const SettingsPage = lazy(() => import("../settings/SettingsPage.jsx"));
+const DemoUploadPage = lazy(() => import("./DemoUploadPage.jsx"));
+const SampleDashboard = lazy(() => import("./SampleDashboard.jsx"));
+const SummaryV2Page = lazy(() => import("../summary/SummaryV2Page.jsx"));
+const AssistantPage = lazy(() =>
+  import("../assistant/AssistantPage.jsx").then(({ AssistantPage }) => ({
+    default: AssistantPage,
+  })),
+);
+const TransactionHistoryPage = lazy(() =>
+  import("../transactions/TransactionHistoryPage.jsx").then(
+    ({ TransactionHistoryPage }) => ({ default: TransactionHistoryPage }),
+  ),
+);
+const TransactionDetailDrawer = lazy(
+  () => import("../transactions/TransactionDetailDrawer.jsx"),
+);
 
 const samples = Object.entries(demoDocuments);
 const workspaceItems = samples.map(([, { workspaceId, name, document }]) => ({
@@ -26,17 +40,7 @@ const workspaceItems = samples.map(([, { workspaceId, name, document }]) => ({
   name,
   document_type: document.document_type,
 }));
-const availablePages = [
-  "home",
-  "detail",
-  ...PAGES.map(({ id }) => id).filter((id) => id !== "upload"),
-];
-
-function period(document) {
-  return document.reporting_date
-    ? formatDate(document.reporting_date)
-    : `${formatDate(document.period_start)} – ${formatDate(document.period_end)}`;
-}
+const availablePages = ["detail", ...PAGES.map(({ id }) => id)];
 
 function DocumentLibrary({ current, privacy, onSelect, onInspect }) {
   return (
@@ -52,7 +56,7 @@ function DocumentLibrary({ current, privacy, onSelect, onInspect }) {
               <h2>{name}</h2>
               <p>
                 {privacy ? "Sample document" : document.original_filename} ·{" "}
-                {period(document)}
+                {demoReportingPeriod(document)}
               </p>
             </div>
             <div className="actions">
@@ -106,7 +110,7 @@ function SampleDetail({ sample, privacy, onNavigate }) {
         </div>
         <div>
           <dt>{bank ? "Statement period" : "Reporting date"}</dt>
-          <dd>{period(document)}</dd>
+          <dd>{demoReportingPeriod(document)}</dd>
         </div>
         <div>
           <dt>Currency</dt>
@@ -139,55 +143,6 @@ function SampleDetail({ sample, privacy, onNavigate }) {
   );
 }
 
-function SampleDashboard({ sample, document, summaryProps, context, privacy }) {
-  const load = useCallback(() => loadDemoReport(sample), [sample]);
-  const result = useOwnedRead(sample, load, !privacy);
-  const report = result.data;
-  const bank = document.document_type === "bank_statement";
-  const section =
-    report?.sections[bank ? "cash_flow_trends" : "position_and_reconciliation"];
-  return (
-    <section className="fg-page fg-demo-dashboard">
-      <header className="fg-upload-heading">
-        <h1>
-          {bank ? "Financial Statement Dashboard" : "Balance Sheet Dashboard"}
-        </h1>
-        <p>
-          {privacy ? "Source document hidden" : document.original_filename} ·{" "}
-          {period(document)}
-        </p>
-      </header>
-      {privacy ? (
-        <Notice title="Financial amounts hidden in Privacy mode" />
-      ) : result.error ? (
-        <Notice
-          title="The sample could not be loaded"
-          onRetry={result.refresh}
-        />
-      ) : !report ? (
-        <Notice title="Loading sample dashboard…" />
-      ) : (
-        <>
-          {section?.reconciled === false && (
-            <Notice title="Unreconciled balance sheet">
-              Reported assets do not equal liabilities plus equity. Liquidity
-              and leverage ratios are unavailable.
-            </Notice>
-          )}
-          <MetricLine metrics={report.metrics} context={context} />
-          {bank && section?.charts[0] && (
-            <FinancialChart chart={section.charts[0]} context={context} />
-          )}
-          {!bank && section?.tables[0] && (
-            <FinancialTable table={section.tables[0]} context={context} />
-          )}
-        </>
-      )}
-      <SummaryV2Page {...summaryProps} embedded />
-    </section>
-  );
-}
-
 export default function DemoPage() {
   const prefs = usePreferences();
   const privacy = Boolean(prefs?.interface?.privacy);
@@ -207,7 +162,7 @@ export default function DemoPage() {
         Boolean(document),
         document?.document_type,
       );
-  const activePage = view === "detail" || view === "upload" ? "home" : view;
+  const activePage = view === "detail" ? "home" : view;
   const [prompt, setPrompt] = useState(null);
   const [selection, setSelection] = useState(null);
   const summary = useDemoSummaryV2(sample);
@@ -272,94 +227,103 @@ export default function DemoPage() {
       selectedWorkspaceId={workspaceId}
       onSelectWorkspace={selectWorkspace}
     >
-      {activePage === "home" ? (
-        view === "detail" && sample ? (
-          <SampleDetail sample={sample} privacy={privacy} onNavigate={open} />
-        ) : (
-          <DocumentLibrary
-            current={sample}
+      <RouteContent>
+        {activePage === "home" ? (
+          view === "detail" && sample ? (
+            <SampleDetail sample={sample} privacy={privacy} onNavigate={open} />
+          ) : (
+            <DocumentLibrary
+              current={sample}
+              privacy={privacy}
+              onSelect={(key, page) => open(page, key)}
+              onInspect={(key) => open("detail", key)}
+            />
+          )
+        ) : view === "upload" ? (
+          <DemoUploadPage
             privacy={privacy}
-            onSelect={(key, page) => open(page, key)}
-            onInspect={(key) => open("detail", key)}
+            onOpenDocument={(key) => open("detail", key)}
+            onOpenLibrary={() => open("home")}
+            onComplete={(key) => open("dashboard", key)}
           />
-        )
-      ) : view === "settings" ? (
-        <SettingsPage />
-      ) : !document ? (
-        <Notice title="Choose a sample document">
-          <button
-            type="button"
-            className="fg-button"
-            onClick={() => open("home")}
-          >
-            Open Documents
-          </button>
-        </Notice>
-      ) : view === "transactions" ? (
-        rows ? (
-          <>
-            <TransactionHistoryPage
-              key={sample}
-              transactions={adaptTransactionList(rows, document)}
-              total={rows.length}
-              documentMetadata={document}
-              onSelectTransaction={(row) => setSelection({ sample, row })}
-            />
-            <TransactionDetailDrawer
-              isOpen={!privacy && selection?.sample === sample}
-              transaction={
-                !privacy && selection?.sample === sample
-                  ? adaptTransactionList([selection.row], document)[0]
-                  : null
-              }
-              onClose={() => setSelection(null)}
-            />
-          </>
-        ) : (
-          <Notice title="No transaction ledger for this balance sheet">
+        ) : view === "settings" ? (
+          <SettingsPage />
+        ) : !document && view !== "assistant" ? (
+          <Notice title="Choose a sample document">
             <button
               type="button"
               className="fg-button"
-              onClick={() => open("dashboard")}
+              onClick={() => open("home")}
             >
-              Open financial position
+              Open Documents
             </button>
           </Notice>
-        )
-      ) : view === "assistant" ? (
-        <AssistantPage
-          key={sample}
-          conversation={conversation}
-          version="2.0"
-          demo
-          demoSample={sample}
-          summaryQuestion={prompt?.sample === sample ? prompt.question : null}
-          onSummaryQuestionUsed={() => setPrompt(null)}
-          workspaceId={workspaceId}
-          document={document}
-          documentType={document.document_type}
-          token={null}
-          onChooseDocument={() => open("home")}
-          {...evidence}
-        />
-      ) : view === "summary" ? (
-        <SummaryV2Page key={sample} {...summaryProps} />
-      ) : (
-        <SampleDashboard
-          key={sample}
-          sample={sample}
-          document={document}
-          privacy={privacy}
-          summaryProps={summaryProps}
-          context={{
-            workspaceId,
-            documentId: document.id,
-            bank: rows !== null,
-            demo: true,
-            ...evidence,
-          }}
-        />
-      )}
+        ) : view === "transactions" ? (
+          rows ? (
+            <>
+              <TransactionHistoryPage
+                key={sample}
+                transactions={adaptTransactionList(rows, document)}
+                total={rows.length}
+                documentMetadata={document}
+                onSelectTransaction={(row) => setSelection({ sample, row })}
+              />
+              <TransactionDetailDrawer
+                isOpen={!privacy && selection?.sample === sample}
+                transaction={
+                  !privacy && selection?.sample === sample
+                    ? adaptTransactionList([selection.row], document)[0]
+                    : null
+                }
+                onClose={() => setSelection(null)}
+              />
+            </>
+          ) : (
+            <Notice title="No transaction ledger for this balance sheet">
+              <button
+                type="button"
+                className="fg-button"
+                onClick={() => open("dashboard")}
+              >
+                Open financial position
+              </button>
+            </Notice>
+          )
+        ) : view === "assistant" ? (
+          <AssistantPage
+            key={sample}
+            conversation={conversation}
+            version="2.0"
+            demo
+            demoSample={sample}
+            summaryQuestion={prompt?.sample === sample ? prompt.question : null}
+            onSummaryQuestionUsed={() => setPrompt(null)}
+            workspaceId={workspaceId}
+            document={document}
+            documentType={document?.document_type}
+            token={null}
+            onChooseDocument={() => open("home")}
+            {...evidence}
+          />
+        ) : view === "summary" ? (
+          <SummaryV2Page key={sample} {...summaryProps} />
+        ) : (
+          <SampleDashboard
+            key={sample}
+            sample={sample}
+            document={document}
+            privacy={privacy}
+            summaryProps={summaryProps}
+            context={{
+              workspaceId,
+              documentId: document.id,
+              bank: rows !== null,
+              demo: true,
+              ...evidence,
+            }}
+          />
+        )}
+      </RouteContent>
     </AppLayout>
   );
 }

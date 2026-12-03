@@ -1,7 +1,5 @@
 import { useAuth } from "../hooks/useAuth.js";
-import * as ownerAuth from "../features/auth/index.js";
 import { isLiveSupabase } from "../services/supabase.js";
-export const authContract = ownerAuth;
 export function useAppAuth() {
   const auth = useAuth();
   const status =

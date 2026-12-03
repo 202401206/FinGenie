@@ -1,14 +1,20 @@
+import { lazy } from "react";
 import { Navigate, useLocation, useNavigate, useMatch } from "react-router-dom";
-import { AuthProvider as LegacyProvider } from "../context/AuthContext.jsx";
-import { LoginPage } from "../features/auth/LoginPage.jsx";
-import { SignUpPage } from "../features/auth/SignUpPage.jsx";
-import { authContract, useAppAuth } from "./authAdapter.js";
+import { AuthProvider } from "../context/AuthContext.jsx";
+import { useAppAuth } from "./authAdapter.js";
 import { Notice } from "../components/ui/Notice.jsx";
 import { sanitizeReturnPath } from "../features/auth/utils/urlSecurity.js";
-const Provider = authContract?.AuthProvider ?? LegacyProvider;
+import { RouteContent } from "./RouteContent.jsx";
+
+const LoginPage = lazy(() =>
+  import("../features/auth/LoginPage.jsx").then(({ LoginPage }) => ({
+    default: LoginPage,
+  })),
+);
+const SignUpPage = lazy(() => import("../features/auth/SignUpPage.jsx"));
 export function AppAuthProvider({ children }) {
   const demo = useMatch("/demo");
-  return demo ? children : <Provider>{children}</Provider>;
+  return demo ? children : <AuthProvider>{children}</AuthProvider>;
 }
 export function Protected({ children }) {
   const auth = useAppAuth();
@@ -96,7 +102,7 @@ export function AuthEntry({ signup = false }) {
           {location.state.logoutNotice}
         </p>
       )}
-      {form}
+      <RouteContent>{form}</RouteContent>
     </>
   );
 }

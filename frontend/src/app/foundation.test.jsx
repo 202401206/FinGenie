@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../context/authContextDefinition.js";
 import { Protected } from "./AuthBoundary.jsx";
-import AppLayout from "../components/layout/AppLayout.jsx";
+import AppLayout from "../components/layout/RoutedLayout.jsx";
 import { FinancialContext, WorkspaceContext } from "../state/contexts.js";
 import { Dialog } from "../components/ui/Dialog.jsx";
 describe("foundation", () => {

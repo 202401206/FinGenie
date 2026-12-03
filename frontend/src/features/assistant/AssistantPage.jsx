@@ -32,6 +32,9 @@ import {
   requestDemoChatV2,
 } from "../demo/demoChatV2.js";
 import { demoPrompts } from "../demo/demoConversation.js";
+import { CapabilityExplorer } from "./CapabilityExplorer.jsx";
+import { capabilityHelpQuery } from "./capabilities.js";
+import "../ai-v2/financial.css";
 import "./AssistantPage.css";
 
 function documentStatus({
@@ -244,6 +247,7 @@ export function AssistantPage({
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [tools, setTools] = useState(null);
   const [scenario, setScenario] = useState("");
   const [atLatest, setAtLatest] = useState(true);
   const viewportRef = useRef(null);
@@ -297,6 +301,7 @@ export function AssistantPage({
   const validDraft =
     isValidQuestion(draft) && (!editing || draft !== editing.message);
   const length = messageLength(draft);
+  const helpQuery = !editing && validDraft ? capabilityHelpQuery(draft) : null;
 
   useLayoutEffect(() => {
     if (!v2) return;
@@ -398,6 +403,11 @@ export function AssistantPage({
   }
 
   function sendDraft() {
+    if (!privacy && available && helpQuery !== null) {
+      setTools({ query: helpQuery, returnToComposer: true });
+      setDraft("");
+      return;
+    }
     if (!canAsk || !validDraft) return;
     const accepted = editing
       ? conversation.edit(editing.id, draft, ask)
@@ -504,40 +514,54 @@ export function AssistantPage({
                   <p title={chatTitle(currentChat)}>{chatTitle(currentChat)}</p>
                 )}
               </div>
-              {available && !privacy && (
-                <div className="fg-chat-header-actions">
-                  <button
-                    ref={historyToggleRef}
-                    className="fg-chat-quiet fg-chat-icon-button"
-                    type="button"
-                    onClick={
-                      historyOpen ? closeHistory : () => setShowHistory(true)
-                    }
-                    aria-expanded={historyOpen}
-                    aria-controls="fg-chat-history"
-                    aria-label={
-                      historyOpen
-                        ? "Collapse chat history"
-                        : "Open chat history"
-                    }
-                    title="Chat history"
-                  >
-                    <AssistantIcon name="history" size={19} />
-                  </button>
-                  {!historyOpen && (
+              <div className="fg-chat-header-actions">
+                <button
+                  type="button"
+                  className="fg-chat-quiet fg-chat-icon-button"
+                  aria-label="Explore Assistant tools"
+                  title="Explore Assistant tools"
+                  aria-haspopup="dialog"
+                  onClick={() =>
+                    setTools({ query: "", returnToComposer: false })
+                  }
+                >
+                  <AssistantIcon name="sources" size={19} />
+                </button>
+                {available && !privacy && (
+                  <>
                     <button
-                      className="fg-chat-quiet fg-chat-start"
+                      ref={historyToggleRef}
+                      className="fg-chat-quiet fg-chat-icon-button"
                       type="button"
-                      onClick={newChat}
-                      aria-label="New chat"
-                      title="New chat"
+                      onClick={
+                        historyOpen ? closeHistory : () => setShowHistory(true)
+                      }
+                      aria-expanded={historyOpen}
+                      aria-controls="fg-chat-history"
+                      aria-label={
+                        historyOpen
+                          ? "Collapse chat history"
+                          : "Open chat history"
+                      }
+                      title="Chat history"
                     >
-                      <AssistantIcon name="plus" size={19} />
-                      <span>New chat</span>
+                      <AssistantIcon name="history" size={19} />
                     </button>
-                  )}
-                </div>
-              )}
+                    {!historyOpen && (
+                      <button
+                        className="fg-chat-quiet fg-chat-start"
+                        type="button"
+                        onClick={newChat}
+                        aria-label="New chat"
+                        title="New chat"
+                      >
+                        <AssistantIcon name="plus" size={19} />
+                        <span>New chat</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
             <div className="fg-chat-context">
               <div className="fg-chat-context-file">
@@ -786,7 +810,7 @@ export function AssistantPage({
                     privacy
                       ? "Privacy mode is on"
                       : available
-                        ? "Ask about your document…"
+                        ? "Ask about your document or type /help…"
                         : "An active, processed document is required"
                   }
                   aria-describedby="fg-chat-context-note fg-chat-length"
@@ -816,7 +840,10 @@ export function AssistantPage({
                   <button
                     className="fg-chat-send"
                     type="submit"
-                    disabled={!canAsk || !validDraft}
+                    disabled={
+                      (!canAsk || !validDraft) &&
+                      (helpQuery === null || privacy || !available)
+                    }
                     aria-label={
                       editing ? "Resend edited question" : "Send question"
                     }
@@ -855,6 +882,31 @@ export function AssistantPage({
           </div>
         </footer>
       </div>
+      {tools !== null && (
+        <CapabilityExplorer
+          query={tools.query}
+          documentType={documentType}
+          version={version}
+          demo={demo}
+          demoSample={demoSample}
+          canPrefill={available && !privacy}
+          onClose={() => {
+            setTools(null);
+            if (tools.returnToComposer)
+              requestAnimationFrame(() =>
+                composerRef.current?.focus({ preventScroll: true }),
+              );
+          }}
+          onPrompt={(question) => {
+            setDraft(question);
+            setEditing(null);
+            setTools(null);
+            requestAnimationFrame(() =>
+              composerRef.current?.focus({ preventScroll: true }),
+            );
+          }}
+        />
+      )}
     </section>
   );
 }

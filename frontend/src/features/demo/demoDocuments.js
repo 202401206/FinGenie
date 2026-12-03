@@ -1,4 +1,4 @@
-import { decodeSummary } from "../ai-v2/contracts.js";
+import { formatDate } from "../../utils/formatters.js";
 import partialBank from "../../../../contracts/examples/bank-statement.json" with { type: "json" };
 
 const documentId = "30000000-0000-4000-8000-000000000001";
@@ -62,7 +62,11 @@ export const demoDocuments = {
 
 export async function loadDemoReport(key) {
   const sample = demoDocuments[key];
-  return decodeSummary((await sample.load()).default, {
+  const [{ decodeSummary }, { default: raw }] = await Promise.all([
+    import("../ai-v2/contracts.js"),
+    sample.load(),
+  ]);
+  return decodeSummary(raw, {
     workspaceId: sample.workspaceId,
     documentId,
     documentType: sample.document.document_type,
@@ -103,4 +107,10 @@ export function demoLedger(key) {
       document_id: documentId,
     })) ?? null
   );
+}
+
+export function demoReportingPeriod(document) {
+  return document.reporting_date
+    ? formatDate(document.reporting_date)
+    : `${formatDate(document.period_start)} – ${formatDate(document.period_end)}`;
 }
