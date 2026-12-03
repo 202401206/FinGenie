@@ -161,9 +161,11 @@ Raw full-backend table: [backend_coverage_report.txt](./raw/backend_coverage_rep
 | `app/services/workspace_projections.py` | 16 | 1 | 6 | 1 | 91% |
 | **Overall Backend (83 non-empty modules)** | **7480** | **523** | **2910** | **297** | **91%** |
 
-### 4C. Frontend Per-File Coverage (Compiled from Shlok Patel, PR `#25`, commit `92aabb8`)
+### 4C. Consolidated Per-File Frontend Coverage (Compiled from Shlok Patel, PR `#25`)
 
-Measured via Node built-in V8 coverage (`npm run coverage`: `163 passed, 0 failed`; **70.07% line, 78.04% branch, 76.13% function** across `src/**/*.js` and `src/**/*.jsx`, excluding CSS and `src/mocks/**`).
+- **Branch / Commits:** `codex/frontend-person-2-auth` (`92aabb8`, submission docs `824c35b`)
+- **Command:** `cd frontend && npm run coverage` (`node --enable-source-maps --import ./tests/setup/register-loader.js --test --experimental-test-coverage --test-coverage-include="src/**/*.js" --test-coverage-include="src/**/*.jsx" --test-coverage-exclude="src/**/*.css" --test-coverage-exclude="src/mocks/**" tests/*.test.js`)
+- **Whole-Frontend Aggregate (`56` tracked modules):** `163 passed, 0 failed` (`eslint` `0 errors`, `vite build` `136` modules); **70.07% line | 78.04% branch | 76.13% function**
 
 | Group / File | Line % | Branch % | Funcs % | Owner / Notes |
 | :--- | ---: | ---: | ---: | :--- |
