@@ -290,6 +290,13 @@ test("A later email sign-in supersedes pending Google authorization", async () =
   assert.deepEqual(navigations, []);
 });
 
+function autoExchangedSession() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("code");
+  window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  return { data: { session }, error: null };
+}
+
 test("Google callback restores the saved path under StrictMode and never manually exchanges the PKCE code", async () => {
   window.history.replaceState({}, "", "/auth/callback?code=synthetic-code");
   rememberOAuthReturnTo("/workspaces/owned/summary");
@@ -297,7 +304,7 @@ test("Google callback restores the saved path under StrictMode and never manuall
   setSupabaseClientForTesting(
     makeClient({
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({ data: { session }, error: null }),
+      getSession: async () => autoExchangedSession(),
       exchangeCodeForSession: async () => {
         exchanges++;
         throw new Error("SDK owns exchange");
@@ -324,7 +331,7 @@ test("Google session cannot reveal private UI until the backend verifies its ide
   setSupabaseClientForTesting(
     makeClient({
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({ data: { session }, error: null }),
+      getSession: async () => autoExchangedSession(),
     }),
   );
   global.fetch = async (_url, options) => {
@@ -380,7 +387,7 @@ test("Password recovery takes priority over a saved Google return path", async (
   setSupabaseClientForTesting(
     makeClient({
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({ data: { session }, error: null }),
+      getSession: async () => autoExchangedSession(),
     }),
   );
   render(<AuthCallbackPage />);
