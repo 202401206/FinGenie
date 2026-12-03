@@ -34,7 +34,13 @@ MUTATIONS = [
         'result.status != "available"',
         'result.status == "available"',
     ),
-    ("NG03", "ROR", "ai/number_guard.py", "len(text) > 20000", "len(text) > 20001"),
+    (
+        "NG03",
+        "CR",
+        "ai/number_guard.py",
+        "    if len(text) > 20000:\n",
+        "    if len(text) > 20001:\n",
+    ),
     (
         "NG04",
         "SDL",
@@ -56,7 +62,7 @@ MUTATIONS = [
         'units.append("percent")',
         "pass  # mutation: delete percentage constraint",
     ),
-    ("NG07", "ROR", "ai/number_guard.py", "len(raw) > 128", "len(raw) > 129"),
+    ("NG07", "CR", "ai/number_guard.py", "len(raw) > 128", "len(raw) > 129"),
     (
         "NG08",
         "ROR",

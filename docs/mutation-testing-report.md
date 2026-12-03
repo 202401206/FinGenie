@@ -52,8 +52,17 @@ The runner records failures, surviving changes, execution errors and timeouts se
 
 | Stage | Tests passing on original code | Faults introduced | Detected | Missed | Mutation score |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Before improvement | 273 | 16 | 15 | 1 | 93.75% |
-| After improvement | 274 | 16 | 16 | 0 | 100% |
+| Original campaign before improvement | 273 | 16 | 15 | 1 | 93.75% |
+| Original campaign after improvement | 274 | 16 | 16 | 0 | 100% |
+
+The same selected faults were rerun on backend release revision `2f529fefd9001fb7dbc5fdd1a52b1e529c800849`.
+
+| Release retest | Baseline tests passed | Detected | Missed | Invalid | Timeout | Score |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial suite | 648 | 15 | 1 | 0 | 0 | 93.75% |
+| With the NG07 boundary test | 649 | 16 | 0 | 0 | 0 | 100% |
+
+The initial release run again missed NG07. The boundary test detected it on retest. Testing ran locally in disposable copies of the release source. The [release mutation evidence](testing-evidence/mutation-results-2f529fe.json) includes both runs and the tested source hashes.
 
 The calculation for the final score is **16 detected faults ÷ 16 executable faults × 100 = 100%**. No mutants were excluded as equivalent, invalid or timed out.
 
@@ -82,10 +91,10 @@ With this test added, the version allowing 129 characters fails. All 15 previous
 | --- | --- | --- |
 | Arithmetic Operator Replacement (AOR) | Changes a mathematical operation | Subtraction becomes addition in net cash flow. |
 | Relational Operator Replacement (ROR) | Changes a comparison or decision | Equality becomes inequality in value matching. |
-| Boundary change | Moves a comparison limit | The token limit increases from 128 to 129. |
+| Constant replacement (CR) | Changes a numeric constant without changing the comparison operator | The token limit increases from 128 to 129. |
 | Statement Deletion (SDL) | Removes an instruction | The explicit currency constraint is removed. |
 
-The runner groups boundary and validity-decision changes under ROR. The descriptions below identify the exact behavior changed.
+NG03 and NG07 are constant replacements. The archived JSON retains the ROR labels recorded when the runs were executed. The current runner uses CR for both. NG03 targets the original free-text check by matching the full line, since the release code also checks the same length in a separate scoped path.
 
 ## 8. Record of the 16 selected faults
 
@@ -145,5 +154,6 @@ The saved evidence contains the exact source changes, original source hashes, fa
 
 - [Mutation runner](../backend/scripts/run_mutation_testing.py)
 - [New boundary test](../backend/tests/ai/test_number_guard_mutation_regression.py)
-- [Initial and final mutation results](testing-evidence/mutation-results.json)
+- [Initial and final mutation results from the original campaign](testing-evidence/mutation-results.json)
+- [Initial and final mutation results on the release revision](testing-evidence/mutation-results-2f529fe.json)
 - [Full backend test output](testing-evidence/backend-tests.txt)
