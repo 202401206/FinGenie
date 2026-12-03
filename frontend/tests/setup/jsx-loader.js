@@ -41,6 +41,7 @@ export async function load(url, context, nextLoad) {
       loader: "jsx",
       format: "esm",
       jsx: "automatic",
+      sourcemap: "inline",
       sourcefile: filePath,
     });
     return {

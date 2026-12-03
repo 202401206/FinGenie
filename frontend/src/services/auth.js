@@ -36,7 +36,7 @@ export {
 };
 
 export async function signInWithGoogle() {
-  if (!supabase) {
+  if (!isLiveSupabase || !supabase?.auth) {
     throw new Error("Google OAuth requires a configured Supabase environment.");
   }
   const { data, error } = await supabase.auth.signInWithOAuth({

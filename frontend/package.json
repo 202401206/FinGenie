@@ -13,7 +13,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --import ./tests/setup/register-loader.js --test tests/*.test.js"
+    "test": "node --import ./tests/setup/register-loader.js --test tests/*.test.js",
+    "coverage": "node --enable-source-maps --import ./tests/setup/register-loader.js --test --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" --test-coverage-include=\"src/**/*.jsx\" --test-coverage-exclude=\"src/**/*.css\" --test-coverage-exclude=\"src/mocks/**\" tests/*.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
