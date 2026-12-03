@@ -961,6 +961,165 @@ class TestEndToEndBlackBoxApiWorkflows:
         assert res.status_code == 502
         assert res.json()["detail"]["code"] == "ai_validation_failed"
 
+    def test_tc_bb_sys_010_balance_sheet_transactions_409_and_pagination_bounds(
+        self, blackbox_client
+    ) -> None:
+        client, _ = blackbox_client
+        up_bs = statement_upload(
+            client,
+            layout_bytes("a", "csv", document_type="balance_sheet"),
+            "csv",
+            user_type="business",
+            document_type="balance_sheet",
+        )
+        assert up_bs.status_code == 201
+        ws_bs = up_bs.json()["workspace"]["id"]
+
+        tx_resp = client.get(
+            f"/api/workspaces/{ws_bs}/transactions", headers=OWNER_HEADERS
+        )
+        assert tx_resp.status_code == 409
+        assert tx_resp.json()["detail"]["code"] == "unsupported_document_type"
+
+        dash_resp = client.get(
+            f"/api/workspaces/{ws_bs}/dashboard", headers=OWNER_HEADERS
+        )
+        assert dash_resp.status_code == 200
+        dash_body = json.loads(dash_resp.content, parse_float=Decimal)
+        assert dash_body["document_type"] == "balance_sheet"
+        ratio = next(
+            m for m in dash_body["analysis"]["metrics"] if m["key"] == "current_ratio"
+        )
+        assert ratio["unit"] == "ratio"
+
+        # Bank pagination bounds (limit=0 and limit=101 rejected with 422)
+        up_bank = statement_upload(client, ONE_MONTH_CSV_PATH.read_bytes(), "csv")
+        assert up_bank.status_code == 201
+        ws_bank = up_bank.json()["workspace"]["id"]
+        assert (
+            client.get(
+                f"/api/workspaces/{ws_bank}/transactions?limit=0",
+                headers=OWNER_HEADERS,
+            ).status_code
+            == 422
+        )
+        assert (
+            client.get(
+                f"/api/workspaces/{ws_bank}/transactions?limit=101",
+                headers=OWNER_HEADERS,
+            ).status_code
+            == 422
+        )
+
+    def test_tc_bb_sys_011_not_ready_document_and_manual_recovery_cleaned(
+        self, blackbox_client
+    ) -> None:
+        client, server = blackbox_client
+        server.reject_save = True
+        server.reject_delete = True
+
+        failed_up = statement_upload(client, ONE_MONTH_CSV_PATH.read_bytes(), "csv")
+        assert failed_up.status_code == 503
+        attempt_id = failed_up.json()["detail"]["attempt_id"]
+
+        att_detail = client.get(
+            f"/api/upload-attempts/{attempt_id}", headers=OWNER_HEADERS
+        )
+        assert att_detail.status_code == 200
+        assert att_detail.json()["status"] == "pending"
+        ws_id = att_detail.json()["workspace_id"]
+
+        for suffix in ("/analysis", "/dashboard", "/projections"):
+            resp = client.get(f"/api/workspaces/{ws_id}{suffix}", headers=OWNER_HEADERS)
+            assert resp.status_code == 409
+            assert resp.json()["detail"]["code"] == "document_not_ready"
+        assert (
+            client.post(
+                f"/api/workspaces/{ws_id}/summary", headers=OWNER_HEADERS, json={}
+            ).status_code
+            == 409
+        )
+        assert (
+            client.post(
+                f"/api/workspaces/{ws_id}/chat",
+                headers=OWNER_HEADERS,
+                json={"message": "What is my balance?"},
+            ).status_code
+            == 409
+        )
+
+        # Allow cleanup and invoke manual recovery
+        server.reject_delete = False
+        rec = client.post(
+            f"/api/upload-attempts/{attempt_id}/recover",
+            headers=OWNER_HEADERS,
+            json={},
+        )
+        assert rec.status_code == 200
+        rec_body = rec.json()
+        assert rec_body["status"] == "cleaned"
+        assert rec_body["receipt"] is None
+
+        assert (
+            client.get(
+                f"/api/workspaces/{ws_id}/analysis", headers=OWNER_HEADERS
+            ).status_code
+            == 404
+        )
+
+    def test_tc_bb_sys_012_manual_recovery_preserves_completed_receipt(
+        self, blackbox_client
+    ) -> None:
+        client, _ = blackbox_client
+        up = statement_upload(client, ONE_MONTH_CSV_PATH.read_bytes(), "csv")
+        assert up.status_code == 201
+        ws_id = up.json()["workspace"]["id"]
+        doc_id = up.json()["document"]["id"]
+
+        attempts = client.get("/api/upload-attempts", headers=OWNER_HEADERS)
+        att_id = attempts.json()["items"][0]["attempt_id"]
+
+        rec = client.post(
+            f"/api/upload-attempts/{att_id}/recover",
+            headers=OWNER_HEADERS,
+            json={},
+        )
+        assert rec.status_code == 200
+        rec_body = rec.json()
+        assert rec_body["status"] == "completed"
+        assert rec_body["receipt"]["workspace_id"] == ws_id
+        assert rec_body["receipt"]["document_id"] == doc_id
+        assert rec_body["receipt"]["status"] == "parsed"
+        assert rec_body["receipt"]["transaction_count"] >= 1
+
+    def test_tc_bb_sys_013_upload_rate_limit_enforces_429(
+        self, blackbox_client
+    ) -> None:
+        client, _ = blackbox_client
+        # Upload allowance is 5 attempts per 60s window
+        for _ in range(5):
+            ok = statement_upload(client, ONE_MONTH_CSV_PATH.read_bytes(), "csv")
+            assert ok.status_code == 201
+        sixth = statement_upload(client, ONE_MONTH_CSV_PATH.read_bytes(), "csv")
+        assert sixth.status_code == 429
+        assert int(sixth.headers["Retry-After"]) >= 1
+
+    def test_tc_bb_sys_014_auth_unavailable_when_unconfigured(
+        self, monkeypatch
+    ) -> None:
+        from app.core.config import Settings, get_settings
+
+        monkeypatch.setitem(
+            app.dependency_overrides,
+            get_settings,
+            lambda: Settings(supabase_url=None, supabase_publishable_key=None),
+        )
+        app.dependency_overrides.pop(get_auth_client, None)
+        with TestClient(app) as client:
+            res = client.get("/api/me", headers=OWNER_HEADERS)
+            assert res.status_code == 503
+            assert res.json()["detail"]["code"] == "auth_unavailable"
+
 
 # ==============================================================================
 # PART C: Extended Sprint 3 Bank Statement Analytics Black-Box Suite

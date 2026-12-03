@@ -86,7 +86,20 @@ Every repository receives a caller-scoped `httpx.AsyncClient`, `user_id: UUID`, 
 - **`GroqProvider` & `GeminiProvider` (`ai/providers/`):** Both expose `is_configured`, `generate_with_tools()`, and `generate()`, returning unified `GroqResponse(content, tool_calls: list[ToolCall])` objects while translating provider HTTP failures into safe exceptions.
 - **`ToolResult` & `SourceRef` (`ai/tools.py`):** Standardize outputs returned by `execute_tool()` across deterministic calculators (`bank_*`, `balance_sheet_*`, `query_transactions`, `compare_months`, `simulate_scenario`, `financial_calculator`, `workspace_full_audit`).
 - **`ToolEvidence` (`Protocol`), `GuardIssue`, `VerificationResult` (`ai/number_guard.py`):** `verify_tool_results_text()` extracts numeric tokens from generated LLM text and asserts exact Decimal membership against executed `ToolResult` outputs.
-- **`ClaimEvidence` & `ClaimVerification` (`ai/claim_guard.py`):** `verify_claims_response()` and `verify_analysis_claims_response()` verify factual claims and date ranges against evidence; retries via `guard_retry.py`.
+- **`ClaimEvidence` & `ClaimVerification` (`ai/claim_guard.py`):** `verify_claims_response()` and `verify_analysis_claims_response()` verify factual claims and date ranges against evidence; retries via `guard_retry.py` (`AIValidationError`, `verify_and_retry_text()`, `generate_verified_claims()`).
+- **`AnalysisEvidence`, `AnalysisFact`, `AnalysisSourceRef` (`ai/analysis_evidence.py`) & `AgentSession` (`ai/memory.py`):** `build_analysis_evidence()` extracts verified facts and 1-based references from scoped analysis reports; `AgentSession` holds short-lived execution memory state.
+
+### 3.5 Parser Hierarchy & Domain Exceptions
+
+- **Parsers (`backend/app/parsers/`):** `parse_bank_statement_csv()` / `parse_bank_statement_xlsx()` (`validate_xlsx_container`) and `parse_balance_sheet_csv()` (`MetadataAccumulator`, `ScalarTracker`, `TableStateMachine`) / `parse_balance_sheet_xlsx()`.
+- **Parser Errors (`parsers/errors.py`):** Base `StatementParserError` -> `BankStatementParserError`, `BalanceSheetParserError`, plus shared leaves `UnsupportedFormatError`, `InvalidStatementError`, `AmbiguousWorksheetError`, and `ResourceLimitError`.
+- **Upload Validation & Service Errors (`services/`):** `UploadPolicy`, `ValidatedUpload`, `UploadValidationError` (`upload_validation.py`); `SourceStorage` (`source_storage.py`); `SourceUnavailable`, `SourceUnauthorized`, `SourceConflict`, `SourceTooLarge`, `SourceOutcomeUnknown`, and `ParsedDocumentRejected` (`source_errors.py`).
+- **Repository Errors (`db/errors.py`):** `WorkspaceNotFound`, `DocumentNotReady`, `UnsupportedDocumentType`, `DatabaseUnauthorized`, and `DatabaseUnavailable`.
+
+### 3.6 Frontend Client & Feature State Objects (`frontend/src/`)
+
+- **Auth & API Transport (`services/` & `context/`):** `AuthProvider` (`AuthContext.jsx`), `signIn()` / `signUpUser()` / `signInWithGoogle()` / `signOutUser()` (`auth.js`), `getAccessToken()` / `isLiveSupabase` (`supabase.js`), and `ApiError` / `apiRequest()` / `normalizeError()` / `isRecoveryPending()` (`api.js`).
+- **Feature Hooks & Adapters:** `useDashboardAnalysis()` (`features/dashboard/`), `useFinancialSummary()` / `useDemoSummary()` (`features/summary/`), `useAssistantConversation()` (`features/assistant/`), `adaptTransaction()` / `adaptTransactionList()` (`utils/transactionAdapter.js`), and pure presentation formatters (`utils/formatters.js`).
 
 ---
 
