@@ -231,6 +231,28 @@ Raw full-backend table: [backend_coverage_report.txt](./raw/backend_coverage_rep
 | `src/features/settings/SettingsPage.jsx` | 0.57% | 100.00% | 0.00% | Major gap (Shlok Thakkar; PR `#36` unmerged) |
 | **Whole Frontend Aggregate** | **70.07%** | **78.04%** | **76.13%** | **163 tests passed, 0 failed** |
 
+### 4D. Selected Component Coverage — Upload, Documents & Settings (Shlok Thakkar, `frontend_shlokthakkar`)
+
+- **Branch / Revision:** `frontend_shlokthakkar` (`b397d20` + working-tree changes; PR `#36`, not yet merged into `main` / `codex/frontend-person-2-auth`)
+- **Command:** `npm run test:coverage -- --coverage.include='src/features/upload/**' --coverage.include='src/features/documents/**' --coverage.include='src/features/settings/**'` (`114` tests passed across `11` files; `@vitest/coverage-v8`)
+- **Selected Scope Aggregate (not whole-frontend):** **93.15% stmts** (`340/365`) | **92.06% branches** (`406/441`) | **93.75% funcs** (`75/80`) | **94.95% lines** (`320/337`)
+
+| File | Stmts % | Branch % | Funcs % | Lines % |
+| :--- | ---: | ---: | ---: | ---: |
+| `features/documents/DocumentDetail.jsx` | 100% | 100% | 100% | 100% |
+| `features/documents/DocumentsPage.jsx` | 100% | 93.33% | 100% | 100% |
+| `features/documents/documentService.js` | 100% | 100% | 100% | 100% |
+| `features/settings/AccountControls.jsx` | 89.83% | 83.33% | 100% | 94.33% |
+| `features/settings/DeletionPanel.jsx` | 100% | 100% | 100% | 100% |
+| `features/settings/SettingsPage.jsx` | 100% | 100% | 100% | 100% |
+| `features/settings/deletionService.js` | 100% | 100% | 100% | 100% |
+| `features/settings/deletionStorage.js` | 100% | 100% | 100% | 100% |
+| `features/settings/settingsService.js` | 100% | 100% | 100% | 100% |
+| `features/upload/RecoveryPanel.jsx` | 91.04% | 88.76% | 84.61% | 91.80% |
+| `features/upload/UploadPage.jsx` | 86.81% | 82.85% | 80% | 90.36% |
+| `features/upload/recoveryService.js` | 96.29% | 94.59% | 100% | 96.29% |
+| `features/upload/uploadService.js` | 100% | 100% | 100% | 100% |
+
 ---
 
 ## 5. Chat Contract & AI Security Support (NFR Handoff)
