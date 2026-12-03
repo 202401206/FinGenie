@@ -1,0 +1,17 @@
+NG01 ROR: killed
+NG02 ROR: killed
+NG03 ROR: killed
+NG04 SDL: killed
+NG05 SDL: killed
+NG06 SDL: killed
+NG07 ROR: survived
+NG08 ROR: killed
+BK01 AOR: killed
+BK02 AOR: killed
+BK03 AOR: killed
+BK04 AOR: killed
+BS01 AOR: killed
+BS02 AOR: killed
+BS03 ROR: killed
+BS04 AOR: killed
+Evidence written to /Users/ssrujan/Documents/Codex/2026-10-14/slack-plugin-slack-openai-curated-remote-2/outputs/FinGenie-Srujan-Testing/release-mutation/initial.json

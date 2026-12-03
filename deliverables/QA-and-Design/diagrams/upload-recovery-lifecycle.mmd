@@ -1,0 +1,17 @@
+flowchart LR
+    U["POST /api/upload<br/>(Multipart CSV/XLSX <= 5 MiB)"] --> V["validate_upload()<br/>(MIME, Extension, Bounded Read)"]
+    V --> P["Parser Execution<br/>(Bank CSV/XLSX or Business Balance CSV/XLSX)"]
+    P --> R["SourceReservationRepository.reserve()<br/>(Durable upload_attempts row: status=pending)"]
+    R --> S["SourceStorage.upload()<br/>(Private Bucket: user/workspace/doc/source)"]
+    S --> F["ParsedDocumentRepository.finalize()<br/>(Atomic SQL RPC: workspace, doc, rows)"]
+    F -->|Success| C["201 Created + UploadResponse Receipt<br/>(attempt status=completed)"]
+    F -->|Lost HTTP Response| L["GET /api/upload-attempts/{id}<br/>(Exposes safe original IDs + status)"]
+    F -->|Storage or SQL Failure| E["503 reconciliation_required / cleanup_required<br/>(Retains detail.attempt_id)"]
+    L & E --> M["POST /api/upload-attempts/{id}/recover"]
+    M --> D{"RecoveryDecision Check"}
+    D -->|Saved State Matches| OK["200 completed + Original Receipt"]
+    D -->|Unfinished Confirmed| CLN["200 cleaned + null Receipt"]
+    D -->|Conflicting Snapshot| CONF["409 state_conflict (needs_review)"]
+
+    DEL["DELETE /api/me/data<br/>(Optional UUID Idempotency-Key)"] --> BAR["SettingsRepository.begin_deletion()<br/>(Advances financial_data_state upload generation barrier)"]
+    BAR --> PURGE["Delete Owned Sources + Workspaces + Docs<br/>(Preserves Auth Account & UserPreferences)"]

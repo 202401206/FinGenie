@@ -1,0 +1,50 @@
+{
+  "GET dashboard" : {
+    "transaction" : "GET dashboard",
+    "sampleCount" : 120,
+    "errorCount" : 8,
+    "errorPct" : 6.6666665,
+    "meanResTime" : 104.3083333333333,
+    "medianResTime" : 76.0,
+    "minResTime" : 0.0,
+    "maxResTime" : 690.0,
+    "pct1ResTime" : 176.60000000000008,
+    "pct2ResTime" : 412.4999999999999,
+    "pct3ResTime" : 667.1099999999991,
+    "throughput" : 46.38577502899111,
+    "receivedKBytesPerSec" : 446.9039911093931,
+    "sentKBytesPerSec" : 9.009893216080402
+  },
+  "GET analysis" : {
+    "transaction" : "GET analysis",
+    "sampleCount" : 120,
+    "errorCount" : 5,
+    "errorPct" : 4.1666665,
+    "meanResTime" : 106.18333333333337,
+    "medianResTime" : 72.0,
+    "minResTime" : 0.0,
+    "maxResTime" : 691.0,
+    "pct1ResTime" : 200.50000000000003,
+    "pct2ResTime" : 380.0,
+    "pct3ResTime" : 691.0,
+    "throughput" : 46.54771140418929,
+    "receivedKBytesPerSec" : 59.79077773467805,
+    "sentKBytesPerSec" : 9.239841931730023
+  },
+  "Total" : {
+    "transaction" : "Total",
+    "sampleCount" : 240,
+    "errorCount" : 13,
+    "errorPct" : 5.4166665,
+    "meanResTime" : 105.24583333333335,
+    "medianResTime" : 73.0,
+    "minResTime" : 0.0,
+    "maxResTime" : 691.0,
+    "pct1ResTime" : 178.9,
+    "pct2ResTime" : 385.69999999999993,
+    "pct3ResTime" : 690.59,
+    "throughput" : 91.77820267686425,
+    "receivedKBytesPerSec" : 501.06357552581255,
+    "sentKBytesPerSec" : 18.022526290630974
+  }
+}

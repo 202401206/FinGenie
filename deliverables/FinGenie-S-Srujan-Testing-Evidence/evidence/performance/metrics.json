@@ -1,0 +1,137 @@
+{
+  "scope": "Authenticated dashboard and analysis reads on the isolated local API fixture",
+  "stress_gate": {
+    "p95_ms_max": 1000,
+    "unexpected_error_percent_max": 1,
+    "users_max": 40
+  },
+  "phases": [
+    {
+      "phase": "load",
+      "users": 1,
+      "result_file": "load-01.jtl",
+      "requests": 24,
+      "peak_active_users": 1,
+      "median_ms": 18.0,
+      "p95_ms": 56,
+      "max_ms": 67,
+      "requests_per_second": 10.19,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 24
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "load",
+      "users": 5,
+      "result_file": "load-05.jtl",
+      "requests": 120,
+      "peak_active_users": 5,
+      "median_ms": 12.0,
+      "p95_ms": 23,
+      "max_ms": 47,
+      "requests_per_second": 41.74,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 120
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "load",
+      "users": 10,
+      "result_file": "load-10.jtl",
+      "requests": 240,
+      "peak_active_users": 10,
+      "median_ms": 17.0,
+      "p95_ms": 43,
+      "max_ms": 82,
+      "requests_per_second": 74.84,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 240
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "stress",
+      "users": 15,
+      "result_file": "stress-15.jtl",
+      "requests": 360,
+      "peak_active_users": 15,
+      "median_ms": 14.0,
+      "p95_ms": 33,
+      "max_ms": 43,
+      "requests_per_second": 116.77,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 360
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "stress",
+      "users": 25,
+      "result_file": "stress-25.jtl",
+      "requests": 600,
+      "peak_active_users": 25,
+      "median_ms": 71.0,
+      "p95_ms": 116,
+      "max_ms": 251,
+      "requests_per_second": 141.08,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 600
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "stress",
+      "users": 40,
+      "result_file": "stress-40.jtl",
+      "requests": 960,
+      "peak_active_users": 40,
+      "median_ms": 150.0,
+      "p95_ms": 189,
+      "max_ms": 219,
+      "requests_per_second": 163.74,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 960
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "recovery",
+      "users": 5,
+      "result_file": "recovery-05.jtl",
+      "requests": 120,
+      "peak_active_users": 5,
+      "median_ms": 18.0,
+      "p95_ms": 68,
+      "max_ms": 136,
+      "requests_per_second": 36.67,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 120
+      },
+      "unexpected_error_percent": 0.0
+    }
+  ],
+  "stress_stop": "gate not reached by the 40-user local cap",
+  "post_stress_health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "service": "fingenie-api"
+    }
+  }
+}

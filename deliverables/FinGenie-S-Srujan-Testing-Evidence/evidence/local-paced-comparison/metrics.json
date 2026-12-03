@@ -1,0 +1,43 @@
+{
+  "scope": "Isolated localhost fixture; no deployed traffic",
+  "revision": "2f529fefd9001fb7dbc5fdd1a52b1e529c800849",
+  "routes": [
+    "dashboard",
+    "analysis",
+    "transactions"
+  ],
+  "phases": [
+    {
+      "clients": 5,
+      "status": "passed",
+      "requests": 155,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "median_ms": 24,
+      "p95_ms": 31,
+      "max_ms": 255,
+      "peak_starts_per_rolling_second": 5,
+      "routes": {
+        "GET analysis": 52,
+        "GET dashboard": 52,
+        "GET transactions": 51
+      }
+    },
+    {
+      "clients": 10,
+      "status": "passed",
+      "requests": 281,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "median_ms": 23,
+      "p95_ms": 31,
+      "max_ms": 156,
+      "peak_starts_per_rolling_second": 5,
+      "routes": {
+        "GET dashboard": 94,
+        "GET analysis": 94,
+        "GET transactions": 93
+      }
+    }
+  ]
+}

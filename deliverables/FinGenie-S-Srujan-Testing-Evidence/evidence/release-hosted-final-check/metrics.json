@@ -1,0 +1,80 @@
+{
+  "api": "https://fingenie-api.onrender.com/api",
+  "backend_revision": "2f529fefd9001fb7dbc5fdd1a52b1e529c800849 was previously supplied by the team; live revision not independently verified at this check",
+  "scope": "Hosted read-only dashboard, analysis and transaction reads. Five clients first, ten only if five passes. Previous result retained separately.",
+  "preflight": {
+    "status": "passed",
+    "accounts": [
+      {
+        "account": "A",
+        "currency": "INR",
+        "metrics_recomputed_from_transactions": {
+          "total_credit": "5000",
+          "total_debit": "2500",
+          "net_cash_flow": "2500"
+        },
+        "rows": 3,
+        "workspace_and_document_checks": "passed"
+      },
+      {
+        "account": "B",
+        "currency": "INR",
+        "metrics_recomputed_from_transactions": {
+          "total_credit": "5000",
+          "total_debit": "2500",
+          "net_cash_flow": "2500"
+        },
+        "rows": 3,
+        "workspace_and_document_checks": "passed"
+      }
+    ]
+  },
+  "phases": [
+    {
+      "clients": 5,
+      "status": "passed",
+      "requests": 151,
+      "successful": 151,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "peak_request_starts_per_second": 5,
+      "first_start_utc": "2026-12-03T18:09:17.810+00:00",
+      "last_start_utc": "2026-12-03T18:10:18.266+00:00",
+      "median_ms": 854,
+      "p95_ms": 1852,
+      "max_ms": 3231,
+      "routes": {
+        "GET analysis": 50,
+        "GET dashboard": 51,
+        "GET transactions": 50
+      },
+      "failure_details": []
+    },
+    {
+      "clients": 10,
+      "status": "invalid pacing",
+      "requests": 190,
+      "successful": 190,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "peak_request_starts_per_second": 6,
+      "first_start_utc": "2026-12-03T18:10:23.553+00:00",
+      "last_start_utc": "2026-12-03T18:11:22.555+00:00",
+      "median_ms": 2801.5,
+      "p95_ms": 3871,
+      "max_ms": 4525,
+      "routes": {
+        "GET dashboard": 64,
+        "GET analysis": 64,
+        "GET transactions": 62
+      },
+      "failure_details": [],
+      "pacing_audit": {
+        "windows_with_more_than_five_starts": 1,
+        "first_to_sixth_start_ms": 946,
+        "audit_timing": "detected in the post-stage JTL audit"
+      }
+    }
+  ],
+  "status": "five-client pass; ten-client result invalid for rate-cap compliance"
+}

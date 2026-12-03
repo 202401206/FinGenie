@@ -1,0 +1,7 @@
+Original FinGenie survey form
+https://docs.google.com/forms/d/1FbsMKmeIxbCrIGL0B-zPl0JdyQ0MELS8IwPYL2LdiP8/edit
+
+Responses
+FinGenie_ Financial Document Analysis Survey.csv
+
+The supplied CSV is included unchanged. Survey counts and document claims have not been revalidated in this packaging step. Form access depends on the owner sharing permissions. Review response privacy before public distribution.

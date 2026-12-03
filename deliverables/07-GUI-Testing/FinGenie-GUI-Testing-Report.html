@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FinGenie — Consolidated Frontend GUI Testing Report</title>
+<style>
+  @page {
+    size: A4 landscape;
+    margin: 12mm 12mm 13mm 12mm;
+    @bottom-left {
+      content: "FIN GENIE / IT314 / CONSOLIDATED FRONTEND GUI TESTING (PARTH SANGHANI)";
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 7.5pt;
+      color: #5b6778;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 7.5pt;
+      color: #5b6778;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    color: #1c2430;
+    margin: 0;
+    padding: 0;
+    font-size: 9pt;
+    line-height: 1.42;
+    background: #ffffff;
+  }
+
+  h1 {
+    font-size: 21pt;
+    color: #0f2942;
+    margin: 0 0 4px 0;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  h2 {
+    font-size: 13pt;
+    color: #0d7377;
+    margin: 14px 0 6px 0;
+    font-weight: 700;
+    border-bottom: 1.5px solid #e1e8f0;
+    padding-bottom: 3px;
+  }
+  h3 {
+    font-size: 10.5pt;
+    color: #0f2942;
+    margin: 10px 0 4px 0;
+    font-weight: 700;
+  }
+  p { margin: 4px 0 7px 0; }
+  .subtitle {
+    color: #4f5d70;
+    font-size: 9.5pt;
+    margin-bottom: 12px;
+  }
+  .meta-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 10px 0 12px 0;
+  }
+  .card {
+    border: 1px solid #d7e0ea;
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: #f8fafc;
+  }
+  .card .label {
+    font-size: 7.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #586577;
+    font-weight: 700;
+  }
+  .card .value {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #0f2942;
+    margin-top: 2px;
+  }
+  .card .sub {
+    font-size: 7.5pt;
+    color: #586577;
+    margin-top: 2px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .callout {
+    border-left: 3.5px solid #0d7377;
+    background: #f2f9f9;
+    padding: 8px 11px;
+    border-radius: 0 5px 5px 0;
+    margin: 8px 0;
+  }
+  .callout-warn {
+    border-left: 3.5px solid #b45309;
+    background: #fffbeb;
+    padding: 8px 11px;
+    border-radius: 0 5px 5px 0;
+    margin: 8px 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 6px 0 10px 0;
+    font-size: 7.4pt;
+    table-layout: fixed;
+  }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
+  th {
+    background: #0f2942;
+    color: #ffffff;
+    text-align: left;
+    padding: 5px 5px;
+    font-weight: 600;
+    border: 1px solid #0f2942;
+    vertical-align: top;
+    word-wrap: break-word;
+  }
+  td {
+    padding: 4.5px 5px;
+    border: 1px solid #d8e1eb;
+    vertical-align: top;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+  }
+  tbody tr:nth-child(even) {
+    background: #f6f9fc;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1.5px 4px;
+    border-radius: 3px;
+    font-weight: 700;
+    font-size: 6.4pt;
+    letter-spacing: 0.1px;
+    line-height: 1.15;
+    text-align: center;
+    max-width: 100%;
+  }
+  .pass { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .fail { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .partial { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .blocked { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+
+  .page-break { page-break-before: always; break-before: page; }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .shot-card {
+    border: 1px solid #cfd9e3;
+    border-radius: 6px;
+    padding: 7px;
+    background: #ffffff;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .shot-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 8pt;
+    font-weight: 700;
+    color: #0f2942;
+  }
+  .shot-card img {
+    width: 100%;
+    height: auto;
+    max-height: 220px;
+    object-fit: contain;
+    object-position: top center;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #111827;
+    display: block;
+  }
+  .shot-card.mobile img {
+    max-height: 250px;
+  }
+  .shot-caption {
+    font-size: 7.3pt;
+    color: #475569;
+    margin-top: 4px;
+    line-height: 1.32;
+  }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 7.3pt;
+    background: #eef3f8;
+    padding: 0 3px;
+    border-radius: 2px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- PAGE 1: EXECUTIVE SUMMARY & CONSOLIDATED OWNERSHIP -->
+  <h1>Consolidated Frontend GUI Testing Report</h1>
+  <div class="subtitle">
+    FinGenie &bull; IT314 Software Engineering &bull; Compiled by <strong>Parth Sanghani</strong> &bull; 3 December 2026 (IST)
+  </div>
+
+  <div class="meta-bar">
+    <div class="card">
+      <div class="label">Live Deployed Walkthrough</div>
+      <div class="value">12 / 12 Executed</div>
+      <div class="sub">10 Pass &bull; 2 Guard/Fail (<code>DEF-GUI-01</code>, <code>DEF-GUI-02</code>)</div>
+    </div>
+    <div class="card">
+      <div class="label">Consolidated Auth (Local)</div>
+      <div class="value">9 / 9 Passed</div>
+      <div class="sub">Shlok Patel (<code>cacfb5d</code>, Chrome + 375px + Edge)</div>
+    </div>
+    <div class="card">
+      <div class="label">Primary Environment</div>
+      <div class="value" style="font-size: 10pt;">fingenie-web.onrender.com</div>
+      <div class="sub">Chrome Desktop + 375&times;608 DevTools &bull; Synthetic CSV</div>
+    </div>
+    <div class="card">
+      <div class="label">Repo Baseline Checked</div>
+      <div class="value" style="font-size: 11pt;"><code>main @ 05454c0</code></div>
+      <div class="sub">All screenshots sanitized (no secrets/personal data)</div>
+    </div>
+  </div>
+
+  <h2>1. What Did We Test &amp; How Was It Set Up?</h2>
+  <p>
+    Per the IT314 Testing Allocation specification, FinGenie's four frontend owners tested Authentication (Shlok Patel), Uploads, Documents &amp; Settings (Shlok Thakkar), Dashboard, Transactions &amp; Mobile Layout (Parth Sanghani), and AI Summary &amp; Assistant (Prithviraj Nalvaya). This consolidated report compiles:
+    <strong>(a)</strong> live end-to-end Google Chrome walkthroughs on the deployed release at <code>https://fingenie-web.onrender.com</code> using synthetic fixtures (<code>synthetic_bank_statement.csv</code> and <code>synthetic_balance_sheet_layout_a.csv</code>) and a disposable synthetic account (<code>fingenie-temp-1@...</code>), and
+    <strong>(b)</strong> Shlok Patel's documented local browser run (<code>docs/testing-evidence/dec03/shlok-auth-gui-results.json</code>, frontend commit <code>cacfb5d</code>) across Chrome Desktop, 375&times;812 Mobile, and Microsoft Edge.
+  </p>
+
+  <div class="two-col">
+    <div>
+      <h3>Team Module Scope &amp; Evidence Status</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 20%;">Owner</th>
+            <th style="width: 24%;">Module Scope</th>
+            <th style="width: 28%;">Live Deployed Evidence</th>
+            <th style="width: 28%;">Teammate / Automated Basis</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Shlok Patel</strong></td>
+            <td>Authentication, Session &amp; Protected Routes</td>
+            <td><code>GUI-LIVE-01</code>, <code>02</code>, <code>03</code>, <code>11</code> passed live on Chrome</td>
+            <td><code>9/9</code> local Chrome/Edge cases passed in <code>shlok-auth-gui-results.json</code> (<code>cacfb5d</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Shlok Thakkar</strong></td>
+            <td>Upload, Documents Library &amp; Settings</td>
+            <td><code>GUI-LIVE-03</code>, <code>04</code>, <code>09</code> passed live on Chrome</td>
+            <td><code>114</code> Vitest component tests passed (<code>93.15%</code> stmt / <code>92.06%</code> branch); live deletion/corrupt XLSX not run</td>
+          </tr>
+          <tr>
+            <td><strong>Parth Sanghani</strong></td>
+            <td>Dashboard, Transactions, Responsive Mobile &amp; Report</td>
+            <td><code>GUI-LIVE-05</code>, <code>06</code>, <code>07</code>, <code>10</code> passed live (Bank + Balance + 375px)</td>
+            <td>Full provenance trace verified (<code>Row #6</code>, <code>₹2,500.00</code>, <code>₹70,00,000.00</code>, <code>1.88</code>)</td>
+          </tr>
+          <tr>
+            <td><strong>Prithviraj Nalvaya</strong></td>
+            <td>AI Summary V2 &amp; AI Assistant</td>
+            <td><code>GUI-LIVE-08</code> (<code>DEF-GUI-01</code>) &amp; <code>GUI-LIVE-12</code> (<code>DEF-GUI-02</code>) captured live</td>
+            <td>Guard UIs passed cleanly; live LLM summary &amp; 2-metric chat blocked by numeric verification</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <h3>Honest Completeness Assessment ("Is GUI Testing Complete?")</h3>
+      <div class="callout">
+        <strong>Completed Live Core &amp; AI Journey (12/12 Executed):</strong> Login &amp; bad-credential rejection, Documents library, empty-file upload guard, Bank Statement Dashboard, Transactions Ledger + provenance drawer, Balance Sheet Dashboard, live AI Summary &amp; AI Assistant guard paths, Appearance toggle toast, 375&times;608 mobile layout, and Sign Out redirection all executed cleanly on Render with visual evidence.
+      </div>
+      <div class="callout-warn">
+        <strong>Honest Open Defects &amp; Secondary Unrun Gaps:</strong>
+        <ul style="margin: 3px 0 0 16px; padding: 0;">
+          <li><strong>Defects <code>DEF-GUI-01</code> &amp; <code>DEF-GUI-02</code> (Live AI Guard Blocking):</strong> Live <code>/summary/v2</code> failed strict verification (<code>ai_validation_failed</code>) on both documents, and live <code>/chat</code> failed numeric verification on a two-metric query (suggesting single-calculation retry). Frontend guard banners protected users from unverified numbers without crashing.</li>
+          <li><strong>Secondary Live Edge Cases:</strong> Hosted cross-type Balance Sheet under Personal upload error, workspace deletion, live Signup/Reset deep link, and hosted Firefox/Edge pass remain uncaptured live (covered locally by module owners' unit/component/local-browser suites).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: MASTER 13-COLUMN TEST MATRIX (LIVE DEPLOYED) -->
+  <div class="page-break"></div>
+  <h2>2. Master GUI Test Matrix &mdash; Live Deployed Walkthrough (All 13 Required Fields)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 5.5%;">Test ID</th>
+        <th style="width: 8%;">Requirement</th>
+        <th style="width: 6%;">Tester</th>
+        <th style="width: 6.5%;">Commit</th>
+        <th style="width: 8.5%;">Environment / URL</th>
+        <th style="width: 7.5%;">Input</th>
+        <th style="width: 11%;">Steps</th>
+        <th style="width: 11%;">Expected Result</th>
+        <th style="width: 12%;">Actual Result</th>
+        <th style="width: 6.5%;">Status</th>
+        <th style="width: 7.5%;">Evidence</th>
+        <th style="width: 5%;">Defect</th>
+        <th style="width: 5%;">Retest</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>GUI-LIVE-01</strong></td>
+        <td>FR-AUTH-01 Login Render &amp; Input Masking</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../login</code></td>
+        <td>Synthetic email + masked password</td>
+        <td>Open <code>/login</code>; type email and password; inspect toggle and Sign in button.</td>
+        <td>Clean 2-column form; password masked; <em>Show</em> toggle &amp; active Sign in button.</td>
+        <td>Rendered cleanly; password masked with dots; <em>Sign in</em> enabled.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>01-login-filled.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-02</strong></td>
+        <td>FR-AUTH-02 Invalid Credentials Alert</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../login</code></td>
+        <td><code>fingenie-temp-1@...</code> + invalid password</td>
+        <td>Enter wrong password and click <em>Sign in</em>.</td>
+        <td>Deny login and display readable error banner without clearing email.</td>
+        <td>Showed red alert <em>"Invalid login credentials"</em> above OAuth button; email kept.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>02-login-invalid-error.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-03</strong></td>
+        <td>FR-DOC-01 Login Redirect &amp; Documents Library</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../documents</code></td>
+        <td>Valid synthetic credentials</td>
+        <td>Sign in with synthetic user and verify landing route and workspace cards.</td>
+        <td>Redirect to <code>/documents</code> showing owned workspaces with Dashboard/Chat links.</td>
+        <td>Landed on <code>/documents</code>; listed 4 workspaces incl. Bank &amp; Balance cards.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>03-documents-library.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-04</strong></td>
+        <td>FR-UPL-01 Empty Upload Guard</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../upload</code></td>
+        <td>Personal + Bank statement, no file</td>
+        <td>Open <code>/upload</code>; leave file blank; click <em>Upload document</em>.</td>
+        <td>Block submission client-side with clear file validation error.</td>
+        <td>Blocked submit; rendered <em>"Select a CSV or XLSX file."</em> inline.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>04-upload-validation-error.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-05</strong></td>
+        <td>FR-DASH-01 Bank Statement KPIs &amp; Chart</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../workspaces/a2a22e44-.../dashboard</code></td>
+        <td><code>synthetic_bank_statement.csv</code> (INR)</td>
+        <td>Open Dashboard for Bank statement 2026-12-03 and check values &amp; provenance.</td>
+        <td>Show <em>VERIFIED ANALYSIS</em>, Net Cash Flow ₹2,500, Credits ₹5,000, Debits ₹2,500.</td>
+        <td>Exact match: Net ₹2,500.00, Credits ₹5,000.00, Debits ₹2,500.00, Evidence (1).</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>05-bank-statement-dashboard.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-06</strong></td>
+        <td>FR-TXN-01 Ledger &amp; Row Detail Drawer</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../workspaces/a2a22e44-.../transactions</code></td>
+        <td>3 synthetic bank rows</td>
+        <td>Open <em>Transactions</em>; click row <em>Synthetic salary</em>; check provenance.</td>
+        <td>Render rows &amp; slide drawer with raw narration, source file, and exact row #.</td>
+        <td>Drawer showed <code>+₹5,000.00</code>, <code>05 Jan 2026</code>, <code>Row #6</code>, Closing <code>₹15,000.00</code>.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>06-transactions-detail-drawer.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-07</strong></td>
+        <td>FR-DASH-02 Balance Sheet Dashboard &amp; Parity</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../workspaces/43a7a7f7-.../dashboard</code></td>
+        <td><code>synthetic_balance_sheet_layout_a.csv</code></td>
+        <td>Open Balance Sheet Dashboard; scroll through Working Capital, ratios &amp; footer.</td>
+        <td>Show Working Capital ₹70,00,000, Current Ratio 1.88, Diff ₹0.00, D/E 0.22.</td>
+        <td>All values verified + banner confirming transactions apply only to bank statements.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>07a</code>, <code>07b-balance-sheet...jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-08</strong></td>
+        <td>FR-AI-01 AI Summary V2 &amp; Numeric Verification Guard</td>
+        <td>Parth (Run)<br>Prithviraj (Owner)</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../workspaces/.../summary</code></td>
+        <td>Balance sheet &amp; Bank statement</td>
+        <td>Open AI Summary on Balance Sheet; switch to Bank Statement; click <em>Retry report</em>.</td>
+        <td>Render verified summary + citations OR block hallucinated digits safely.</td>
+        <td>Guard blocked both (<code>ai_validation_failed</code>) cleanly with <em>Retry report</em>; summary text blocked.</td>
+        <td><span class="badge fail">FAIL*</span></td>
+        <td><code>08a</code>, <code>08b-ai-summary...png</code></td>
+        <td><code>DEF-GUI-01</code></td>
+        <td>Retried x2; reproduced (Open)</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-09</strong></td>
+        <td>FR-SET-01 Settings Theme Toggle &amp; Toast</td>
+        <td>Parth (Run)<br>Shlok T (Owner)</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../settings</code></td>
+        <td>Dark mode &rarr; Light mode</td>
+        <td>Open Settings; click Light mode option; observe palette &amp; toast notification.</td>
+        <td>Switch theme across layout immediately and show feedback toast.</td>
+        <td>Instant Light theme applied + toast <em>"Appearance updated."</em>; workspace retained.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>09a</code>, <code>09b-settings...jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-10</strong></td>
+        <td>FR-UI-01 Narrow Mobile Viewport (375px)</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome DevTools <code>375&times;608</code><br><code>.../dashboard</code></td>
+        <td>Bank statement workspace</td>
+        <td>Enable Device Toolbar at 375px width; refresh Dashboard; check stacking &amp; overflow.</td>
+        <td>Collapse sidebar to menu toggle; stack cards vertically with zero overflow.</td>
+        <td>Hamburger menu rendered; cards stacked cleanly; zero horizontal clipping.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>10-mobile-dashboard-375px.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-11</strong></td>
+        <td>FR-AUTH-03 Sign Out Session Termination</td>
+        <td>Parth Sanghani</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../login</code></td>
+        <td>Active session</td>
+        <td>Click <em>Sign out</em> in bottom-left sidebar and verify post-logout screen.</td>
+        <td>Terminate session and return directly to unauthenticated <code>/login</code>.</td>
+        <td>Signed out immediately with no stale sidebar state; clean <code>/login</code> shown.</td>
+        <td><span class="badge pass">PASS</span></td>
+        <td><code>11-logout-redirect-login.jpg</code></td>
+        <td>None</td>
+        <td>N/A</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-LIVE-12</strong></td>
+        <td>FR-AI-02 AI Assistant Live Q&amp;A &amp; Numeric Guard</td>
+        <td>Parth (Run)<br>Prithviraj (Owner)</td>
+        <td><code>main</code> (<code>05454c0</code> / live)</td>
+        <td>Chrome Desktop<br><code>.../workspaces/3f5c3329-.../chat</code></td>
+        <td>Bank statement + <em>"What are the total credits and total debits?"</em></td>
+        <td>Open AI Assistant; submit two-metric prompt; wait for processing completion.</td>
+        <td>Return verified numeric reply with citations OR reject unverified output cleanly.</td>
+        <td>Guard blocked unverified reply: <em>"The answer failed numeric verification. Try again or ask for a single calculation."</em> + Retry button.</td>
+        <td><span class="badge fail">FAIL*</span></td>
+        <td><code>12-ai-assistant-guard.png</code></td>
+        <td><code>DEF-GUI-02</code></td>
+        <td>Single-calc retry open</td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="font-size: 7.3pt; color: #475569;">
+    *Note on <strong>GUI-LIVE-08 &amp; GUI-LIVE-12</strong>: Frontend error isolation, retry controls, and guard messages <strong>PASSED</strong> cleanly without crashing the UI or corrupting workspace state, while end-to-end live LLM narrative/Q&amp;A completion is marked <strong>FAIL (<code>DEF-GUI-01</code>, <code>DEF-GUI-02</code>)</strong>.
+  </p>
+
+  <!-- PAGE 3: CONSOLIDATED TEAMMATE CASES, UNRUN SCOPE & DEFECT REGISTER -->
+  <div class="page-break"></div>
+  <h2>3. Consolidated Teammate Cases &amp; Unrun / Blocked Scope (All 13 Required Fields)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 6.5%;">Test ID</th>
+        <th style="width: 9%;">Requirement</th>
+        <th style="width: 6.5%;">Tester</th>
+        <th style="width: 7%;">Commit</th>
+        <th style="width: 9%;">Environment / URL</th>
+        <th style="width: 7.5%;">Input</th>
+        <th style="width: 11%;">Steps</th>
+        <th style="width: 10%;">Expected Result</th>
+        <th style="width: 11%;">Actual Result</th>
+        <th style="width: 7.5%;">Status</th>
+        <th style="width: 7%;">Evidence</th>
+        <th style="width: 4%;">Defect</th>
+        <th style="width: 4%;">Retest</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>GUI-AUTH-01..09</strong></td>
+        <td>FR-AUTH-LOCAL Keyboard, Signup, Reset, Account Switch, Edge</td>
+        <td>Shlok Patel</td>
+        <td><code>cacfb5d</code> (local)</td>
+        <td>Local Vite + Sim API<br>Chrome <code>1280&times;860</code>, Mobile <code>375&times;812</code>, Edge</td>
+        <td>Mock User A / User B</td>
+        <td>Verify Tab order (<code>Forgot password?</code>), Show/Hide pwd, <code>returnTo</code>, remote logout error, Signup confirm, Forgot pwd neutral, Edge UA, User A&rarr;B isolation.</td>
+        <td>All 9 auth journeys succeed cleanly without cross-user data leakage or overflow.</td>
+        <td><code>9/9</code> checks recorded <code>pass=true</code> in JSON log; not re-executed separately on live Render URL.</td>
+        <td><span class="badge partial">PASS (LOCAL)</span></td>
+        <td><code>docs/testing-evidence/dec03/shlok-auth-gui-results.json</code></td>
+        <td>None</td>
+        <td>Hosted retest open</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-UPL-02</strong></td>
+        <td>FR-UPL-02 Cross-Type Upload &amp; Deletion Flows</td>
+        <td>Shlok Thakkar (Owner)</td>
+        <td><code>frontend_shlokthakkar</code> (<code>b397d20</code>)</td>
+        <td>Vitest + React Testing Library (local)</td>
+        <td>Personal Balance Sheet / corrupt XLSX</td>
+        <td>Attempt Balance Sheet under Personal workspace; test workspace deletion &amp; upload recovery.</td>
+        <td>Reject invalid type cleanly &amp; clear deleted workspace without stale UI state.</td>
+        <td>114 automated component tests passed (<code>93.15%</code> stmt / <code>92.06%</code> branch); live browser screenshots not supplied.</td>
+        <td><span class="badge blocked">NOT RUN LIVE</span></td>
+        <td><code>submission/shlok-thakkar/frontend-component-coverage.md</code></td>
+        <td><code>GAP-GUI-01</code></td>
+        <td>Open</td>
+      </tr>
+      <tr>
+        <td><strong>GUI-COMP-01</strong></td>
+        <td>FR-NFR-01 Live Cross-Browser Parity (Edge / Firefox)</td>
+        <td>Frontend Team</td>
+        <td><code>main</code> (<code>05454c0</code>)</td>
+        <td>Edge / Firefox<br><code>onrender.com</code></td>
+        <td>Synthetic workspace session</td>
+        <td>Verify login, dashboard, transactions &amp; mobile layout on non-Chrome live browser.</td>
+        <td>Visual parity and identical functional outcomes across Chromium/Firefox.</td>
+        <td>Edge compatibility verified locally in <code>GUI-AUTH-08</code>; hosted Edge/Firefox walkthrough not executed.</td>
+        <td><span class="badge blocked">NOT RUN LIVE</span></td>
+        <td><code>shlok-auth-gui-results.json</code></td>
+        <td><code>GAP-GUI-01</code></td>
+        <td>Open</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+  <h2>4. Defect, Root Cause &amp; Retest Register</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 9%;">Defect / Gap ID</th>
+        <th style="width: 9%;">Related Case</th>
+        <th style="width: 9%;">Severity</th>
+        <th style="width: 14%;">Module / Owner</th>
+        <th style="width: 44%;">Observed Symptom &amp; Source-Verified Technical Root Cause</th>
+        <th style="width: 15%;">Retest &amp; Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>DEF-GUI-01</strong></td>
+        <td><code>GUI-LIVE-08</code></td>
+        <td><span class="badge fail">High</span></td>
+        <td>AI Summary V2<br>(Prithviraj UI / AI Backend)</td>
+        <td>
+          Navigating to <code>/summary</code> on both <code>Balance sheet 2026-12-03</code> and <code>Bank statement 2026-12-03</code> returns HTTP 502 (<code>ai_validation_failed</code>), rendering <em>"The generated narrative did not pass numeric verification. You can try again."</em> with <em>Retry report</em>. Inspection of <code>backend/app/ai/summary_v2.py</code> (<code>_synthesize_narrative</code>, lines 215&ndash;238) confirms deterministic metrics verify cleanly beforehand via <code>scoped_claims</code>, but the function makes a single strict JSON-only LLM call checked by <code>verified_kpi_text</code> / <code>verify_claims_response</code> with no corrective retry loop or safe deterministic fallback. Frontend error isolation succeeds cleanly; end-to-end live AI summary remains blocked.
+        </td>
+        <td>Retested across both document types on 3 Dec 2026; reproduced identically. <strong>Open (Backend fix needed).</strong></td>
+      </tr>
+      <tr>
+        <td><strong>DEF-GUI-02</strong></td>
+        <td><code>GUI-LIVE-12</code></td>
+        <td><span class="badge fail">Med&ndash;High</span></td>
+        <td>AI Financial Assistant (<code>/chat</code>)<br>(Prithviraj UI / AI Backend)</td>
+        <td>
+          Sending the grounded two-metric query <em>"What are the total credits and total debits?"</em> on <code>Bank statement 2026-12-03</code> (<code>.../workspaces/3f5c3329-.../chat</code>) triggered the live verification guard: <em>"The answer failed numeric verification. Try again or ask for a single calculation."</em> with <em>Retry question</em> and <em>Processing activity</em> controls. Frontend safely preserved the conversation and prevented hallucinated numbers; live prose Q&amp;A remains guarded.
+        </td>
+        <td>Open &mdash; Guard UI verified; backend chat guard/prompt tuning pending.</td>
+      </tr>
+      <tr>
+        <td><strong>GAP-GUI-01</strong></td>
+        <td><code>GUI-UPL-02</code><br><code>GUI-AUTH-LOCAL</code><br><code>GUI-COMP-01</code></td>
+        <td><span class="badge blocked">Low&ndash;Med</span></td>
+        <td>Upload/Settings Deletion, Signup/Reset &amp; Edge/Firefox Live</td>
+        <td>
+          Local simulated Auth GUI checks (9/9) and Upload/Documents/Settings Vitest component coverage (114 tests) passed in teammate folders, but live deployed runs of workspace deletion, Balance Sheet upload restriction under Personal mode, Signup/Reset email callbacks, and Edge/Firefox smoke checks were not submitted separately.
+        </td>
+        <td>Open &mdash; documented as unrun live scope.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- PAGE 4: EVIDENCE GALLERY 1 -->
+  <div class="page-break"></div>
+  <h2>5. Visual Evidence &mdash; Authentication, Documents &amp; Upload Validation</h2>
+  <div class="gallery-grid">
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 1. GUI-LIVE-01 &mdash; Login Render &amp; Masked Password</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/01-login-filled.jpg" alt="Login form filled with masked password" />
+      <div class="shot-caption"><code>/login</code>: Disposable synthetic email entered; password properly masked with Show toggle; <em>Sign in</em> CTA active.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 2. GUI-LIVE-02 &mdash; Invalid Credentials Alert</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/02-login-invalid-error.jpg" alt="Invalid login credentials error" />
+      <div class="shot-caption"><code>/login</code>: Incorrect password rejected gracefully with <em>"Invalid login credentials"</em> banner without clearing user email.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 3. GUI-LIVE-03 &mdash; Authenticated Documents Library</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/03-documents-library.jpg" alt="Documents library listing workspaces" />
+      <div class="shot-caption"><code>/documents</code>: Signed-in landing route displays 4 owned workspaces including Bank statement &amp; Balance sheet with Dashboard/Chat links.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 4. GUI-LIVE-04 &mdash; Upload Input Validation Guard</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/04-upload-validation-error.jpg" alt="Upload validation error when no file selected" />
+      <div class="shot-caption"><code>/upload</code>: Submitting Personal / Bank statement without attaching a file blocks upload and displays <em>"Select a CSV or XLSX file."</em></div>
+    </div>
+  </div>
+
+  <!-- PAGE 5: EVIDENCE GALLERY 2 -->
+  <div class="page-break"></div>
+  <h2>6. Visual Evidence &mdash; Bank Statement Dashboard, Ledger &amp; Corporate Balance Sheet</h2>
+  <div class="gallery-grid">
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 5. GUI-LIVE-05 &mdash; Bank Statement Dashboard KPIs</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/05-bank-statement-dashboard.jpg" alt="Bank statement financial dashboard" />
+      <div class="shot-caption"><code>.../dashboard</code>: Displays <em>VERIFIED ANALYSIS</em>, Net Cash Flow <code>₹2,500.00</code>, Inflow <code>₹5,000.00</code>, Outflow <code>₹2,500.00</code>, and <em>Evidence (1)</em>.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 6. GUI-LIVE-06 &mdash; Transactions Ledger &amp; Row Provenance</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/06-transactions-detail-drawer.jpg" alt="Transactions table and detail drawer" />
+      <div class="shot-caption"><code>.../transactions</code>: Side drawer opens for <em>Synthetic salary</em> showing <code>+₹5,000.00</code>, <code>05 Jan 2026</code>, <code>Row #6</code>, Closing <code>₹15,000.00</code>.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 7. GUI-LIVE-07a &mdash; Balance Sheet Dashboard Overview</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/07a-balance-sheet-dashboard.jpg" alt="Corporate balance sheet dashboard" />
+      <div class="shot-caption"><code>.../dashboard</code> (Balance Sheet): Working Capital <code>₹70,00,000.00</code>, Current Ratio <code>1.88</code>, Assets vs (Liabilities+Equity) <code>₹0.00</code>.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 8. GUI-LIVE-07b &mdash; Balance Ratios &amp; Ledger Boundary Notice</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/07b-balance-sheet-metrics-bottom.jpg" alt="Balance sheet lower metrics and notice" />
+      <div class="shot-caption">Shows Balance Difference <code>₹0.00</code>, Debt-to-Equity <code>0.22</code>, boundary banner (statement-date only), and <em>Generate report</em> trigger.</div>
+    </div>
+  </div>
+
+  <!-- PAGE 6: EVIDENCE GALLERY 3 -->
+  <div class="page-break"></div>
+  <h2>7. Visual Evidence &mdash; Live AI Number Guard Defect (<code>DEF-GUI-01</code>) &amp; Settings Theme</h2>
+  <div class="gallery-grid">
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 9. GUI-LIVE-08a &mdash; Balance Sheet AI Summary Guard</span>
+        <span class="badge fail">DEF-GUI-01</span>
+      </div>
+      <img src="screenshots/08a-ai-summary-balance-guard.png" alt="Balance sheet AI summary numeric verification alert" />
+      <div class="shot-caption"><code>.../summary</code>: Safe alert <em>"The generated narrative did not pass numeric verification. You can try again."</em> + <em>Retry report</em>; no crash.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 10. GUI-LIVE-08b &mdash; Bank Statement AI Summary Retest</span>
+        <span class="badge fail">DEF-GUI-01</span>
+      </div>
+      <img src="screenshots/08b-ai-summary-bank-guard.png" alt="Bank statement AI summary numeric verification alert" />
+      <div class="shot-caption">Retest on Bank statement workspace reproduces the same HTTP 502 <code>ai_validation_failed</code> guard response cleanly.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 11. GUI-LIVE-09a &mdash; Settings (Dark Mode Active)</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/09a-settings-dark-mode.jpg" alt="Settings page dark mode" />
+      <div class="shot-caption"><code>/settings</code>: Displays Appearance selector (<em>Dark mode</em> selected), <em>Follow system appearance</em>, and <em>Interface animations</em>.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 12. GUI-LIVE-09b &mdash; Settings Switched to Light Mode + Toast</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/09b-settings-light-mode-toast.jpg" alt="Settings page switched to light mode with toast" />
+      <div class="shot-caption"><code>/settings</code>: Immediate switch to Light mode with <em>"Appearance updated."</em> toast while preserving active workspace selection.</div>
+    </div>
+  </div>
+
+  <!-- PAGE 7: EVIDENCE GALLERY 4 (MOBILE + AI ASSISTANT + LOGOUT) -->
+  <div class="page-break"></div>
+  <h2>8. Visual Evidence &mdash; Live AI Assistant Guard, Mobile 375px &amp; Sign Out Redirect</h2>
+  <div class="gallery-grid">
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 13. GUI-LIVE-12 &mdash; AI Assistant Numeric Guard (<code>/chat</code>)</span>
+        <span class="badge fail">DEF-GUI-02</span>
+      </div>
+      <img src="screenshots/12-ai-assistant-guard.png" alt="Live AI Financial Assistant numeric verification guard" />
+      <div class="shot-caption"><code>.../chat</code>: Query <em>"What are the total credits and total debits?"</em> safely triggered <em>"The answer failed numeric verification. Try again or ask for a single calculation."</em> + <em>Retry question</em>.</div>
+    </div>
+    <div class="shot-card mobile">
+      <div class="shot-header">
+        <span>Fig 14. GUI-LIVE-10 &mdash; Mobile 375&times;608 Responsive Layout</span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/10-mobile-dashboard-375px.jpg" alt="Mobile 375px responsive dashboard" />
+      <div class="shot-caption">Chrome DevTools Device Mode (<code>375&times;608</code>): Desktop sidebar collapses into hamburger toggle; KPI cards stack cleanly with zero horizontal overflow.</div>
+    </div>
+    <div class="shot-card">
+      <div class="shot-header">
+        <span>Fig 15. GUI-LIVE-11 &mdash; Sign Out Redirect to <code>/login</code></span>
+        <span class="badge pass">PASS</span>
+      </div>
+      <img src="screenshots/11-logout-redirect-login.jpg" alt="Post-logout redirect to clean login page" />
+      <div class="shot-caption"><code>/login</code>: Clicking <em>Sign out</em> immediately terminates session state and returns cleanly to the unauthenticated sign-in page.</div>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor Client as Browser / API Client
+    participant AuthUI as Supabase Auth (GoTrue)
+    participant API as FastAPI Route + require_user
+    participant Sec as core.security.get_auth_client
+    participant Repo as WorkspaceRepository (RLS)
+    participant PG as PostgreSQL (RLS Enabled)
+
+    Client->>AuthUI: Authenticate (email + password)
+    AuthUI-->>Client: Access Token (Bearer JWT)
+    Client->>API: GET /api/workspaces/{workspace_id}/analysis (Authorization: Bearer JWT)
+    API->>Sec: require_bearer() + get_auth_client()
+    alt Missing or Blank Bearer Token
+        API-->>Client: 401 Unauthorized (WWW-Authenticate: Bearer)
+    else Supabase Config Missing or Network Failure
+        API-->>Client: 503 auth_unavailable
+    else Token Present
+        Sec->>AuthUI: GET /auth/v1/user (apikey=publishable_key, Authorization=Bearer)
+        alt 400 / 401 / 403 from GoTrue
+            API-->>Client: 401 Unauthorized
+        else 200 Validated CurrentUser
+            AuthUI-->>Sec: {"id": "<verified_user_uuid>"}
+            Sec-->>API: CurrentUser(id=user_uuid)
+            API->>Repo: get_parsed_document(workspace_id)
+            Repo->>PG: Query with Caller JWT + Publishable Key (RLS Active)
+            alt Workspace Missing OR Owned by Another User
+                PG-->>Repo: 0 rows
+                Repo-->>API: WorkspaceNotFound
+                API-->>Client: 404 workspace_not_found (Uniform Non-Disclosure)
+            else Owned Workspace Found (status != parsed)
+                API-->>Client: 409 document_not_ready
+            else Owned Parsed Document Found
+                PG-->>Repo: StoredParsedDocument
+                Repo-->>API: ParsedDocumentContext
+                API-->>Client: 200 OK (WorkspaceAnalysisResponse)
+            end
+        end
+    end

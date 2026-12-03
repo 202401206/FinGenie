@@ -1,0 +1,91 @@
+flowchart TB
+    subgraph ClientTier["Client Tier (Browser)"]
+        SPA["React 19 + Vite SPA<br/>(Auth, Upload, Ledger, Dashboard, Summary, Assistant, Settings)"]
+        SupaJS["@supabase/supabase-js Auth Client"]
+    end
+
+    subgraph BackendTier["FastAPI Modular Monolith (backend/app)"]
+        AppEntry["app.main:app<br/>(Lifespan RateLimiter + CORS Middleware)"]
+        Router["app.api.router: api_router (/api)"]
+
+        subgraph Routes["Mounted Route Modules (17 Endpoints)"]
+            RHealth["health.py<br/>GET /health"]
+            RAuth["auth.py<br/>GET /me"]
+            RUpload["upload.py<br/>POST /upload (Bounded 5 MiB)"]
+            RWork["workspaces.py<br/>GET /workspaces, /{id}, /transactions, /analysis"]
+            RDash["dashboard.py<br/>GET /workspaces/{id}/dashboard"]
+            RProj["projections.py<br/>GET /workspaces/{id}/projections"]
+            RAI["ai.py<br/>POST /workspaces/{id}/summary, /chat"]
+            RAttempt["upload_attempts.py<br/>GET /upload-attempts, /{id}, POST /recover"]
+            RSet["settings.py<br/>GET/PATCH /me/preferences, DELETE /me/data"]
+        end
+
+        subgraph Core["Core & Security"]
+            Cfg["core/config.py: Settings"]
+            Sec["core/security.py: require_user"]
+            RL["core/rate_limits.py: RequestRateLimiter"]
+        end
+
+        subgraph Services["Application Services"]
+            UpSvc["services/upload.py: UploadService"]
+            UpVal["services/upload_validation.py: validate_upload"]
+            RecSvc["services/upload_recovery.py: UploadRecoveryService"]
+            AttSvc["services/upload_attempts.py: UploadAttemptService"]
+            WSAn["services/workspace_analysis.py"]
+            WSDash["services/workspace_dashboard.py"]
+            WSProj["services/workspace_projections.py"]
+        end
+
+        subgraph Parsers["Parsers (Zero DB/Network)"]
+            BankP["parsers/bank_statement/ (CSV, XLSX)"]
+            BalP["parsers/balance_sheet/ (CSV, XLSX Layouts A/B)"]
+        end
+
+        subgraph Analysis["Pure Analysis Engine (Zero IO, Decimal)"]
+            BankKPI["bank_kpis.py + Monthly Cash Flow"]
+            BalKPI["balance_sheet_kpis.py"]
+            DashM["dashboard_metrics.py"]
+            ProjM["projections.py"]
+            DupM["duplicate_detector.py"]
+            RecM["recurring_detector.py"]
+            CatM["spending_category_analyzer.py"]
+            UnuM["unusual_detector.py"]
+        end
+
+        subgraph AI["AI Orchestration & Safety Guards"]
+            Summary["ai/summary.py"]
+            Chat["ai/chatbot.py"]
+            Tools["ai/tools.py"]
+            NumG["ai/number_guard.py"]
+            ClaimG["ai/claim_guard.py"]
+            Prov["ai/providers/ (GroqProvider, GeminiProvider)"]
+        end
+
+        subgraph DB["Database Repositories (RLS Context)"]
+            Repos["WorkspaceRepository, ParsedDocumentRepository,<br/>SourceReservationRepository, UploadAttemptRepository,<br/>UploadRecoveryRepository, SettingsRepository"]
+        end
+    end
+
+    subgraph ExternalTier["External Managed Services"]
+        SAuth["Supabase Auth (/auth/v1/user)"]
+        SDB[("Supabase PostgreSQL<br/>(RLS + RPC + 8 Migrations)")]
+        SStore[("Supabase Private Storage<br/>(financial-documents)")]
+        LLM["Groq / Gemini LLM APIs<br/>(Optional; Offline Deterministic Fallback)"]
+    end
+
+    SPA -->|Sign Up / Sign In| SupaJS --> SAuth
+    SPA -->|Bearer JWT HTTP/REST| AppEntry --> Router --> Routes
+    Routes --> Sec --> SAuth
+    Routes --> RL
+    RUpload --> UpVal --> UpSvc
+    UpSvc --> BankP & BalP
+    UpSvc --> Repos
+    RAttempt --> AttSvc --> RecSvc --> Repos
+    RWork --> WSAn --> BankKPI & BalKPI
+    RDash --> WSDash --> DashM
+    RProj --> WSProj --> ProjM
+    RAI --> Summary & Chat
+    Summary & Chat --> Tools --> BankKPI & BalKPI & DupM & RecM & CatM & UnuM
+    Summary & Chat --> Prov --> LLM
+    Summary & Chat --> NumG & ClaimG
+    Repos --> SDB & SStore

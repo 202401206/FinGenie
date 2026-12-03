@@ -1,0 +1,149 @@
+
+> fingenie-frontend@0.1.0 test
+> node --import ./tests/register-loader.js --test tests/*.test.js
+
+✔ normalizeError handles structured detail object and preserves code and message (0.7724ms)
+✔ normalizeError handles FastAPI 422 array of validation errors (0.1418ms)
+✔ normalizeError handles string detail message without overwriting with generic fallback (0.1571ms)
+✔ normalizeError applies standard fallback messages when detail is absent (0.1161ms)
+✔ isRecoveryPending identifies 503 recovery codes correctly (0.1338ms)
+✔ uploadBankStatement validates file presence and 5 MiB limit (0.5145ms)
+✔ apiRequest attaches Authorization Bearer token header (0.3475ms)
+✔ uploadBankStatement sends multipart request with exact contract fields (19.1793ms)
+✔ apiRequest preserves structured details and readable Retry-After headers (3.8328ms)
+✔ chat sends a single message to the encoded workspace with the captured token (20.6853ms)
+✔ chat requires a captured token and rejects malformed answers (0.8256ms)
+✔ the shared client exposes Retry-After and the chat service honors both formats (2.1905ms)
+✔ question validation uses Unicode code points and rejects blank input (0.3056ms)
+✔ a conversation survives subscriber navigation and accepts one independent request at a time (0.7015ms)
+✔ clearing aborts requests and ignores late successes and failures (0.2712ms)
+✔ retry reuses the original turn and cooldown survives clear and workspace switches (0.7523ms)
+✔ loss of workspace or account access clears turns and blocks further sends (0.4482ms)
+✔ chat failures are actionable without displaying raw backend details (0.3085ms)
+✔ every demo suggestion computes its own result with sample provenance (2.1697ms)
+✔ demo transport stays local for successes, simulated failures and cancellation (0.7281ms)
+✔ assistant renders document-specific questions, escaped answers and expandable evidence (25.2122ms)
+✔ chat switching preserves each transcript and routes pending answers to their originating chat (0.3361ms)
+✔ chat names can be changed independently and deleting a pending chat aborts its work (0.2609ms)
+✔ editing an earlier question resends only the changed text and preserves later turns (0.1697ms)
+✔ regeneration reuses the latest answered question and preserves its previous answer on failure (0.2458ms)
+✔ workspace invalidation clears every chat, including inactive history (0.1563ms)
+✔ follow-up questions rank related calculations and omit questions already covered (0.1948ms)
+✔ chat history marks the selected and pending chats and includes management controls (2.7937ms)
+✔ isLiveSupabase export is a boolean (0.7266ms)
+✔ upload generation guard: late response from previous account is discarded (29.5427ms)
+✔ upload generation guard: same-user token refresh preserves response (0.8208ms)
+✔ duplicate submit guard: second call while uploading is a no-op (0.2217ms)
+✔ ledger request guard: B result overwrites A, then slow A is discarded (29.439ms)
+✔ ledger request guard: account change invalidates pending workspace request (29.7778ms)
+✔ ledger request guard: page-change failure does not commit stale page offset (30.3944ms)
+✔ email validation rejects malformed addresses (0.3962ms)
+✔ password validation enforces minimum 8 characters (0.2217ms)
+✔ adaptTransaction: debit transaction maps correctly (0.7603ms)
+✔ adaptTransaction: credit transaction maps correctly (0.1668ms)
+✔ adaptTransaction: null currency is preserved — not defaulted to INR (0.1626ms)
+✔ adaptTransaction: negative balance (overdraft) is preserved (0.1452ms)
+✔ adaptTransactionList: empty array returns empty array (0.7854ms)
+✔ adaptTransactionList: null/undefined input returns empty array (graceful) (0.1225ms)
+✔ adaptTransactionList: missing description falls back to placeholder (0.1217ms)
+✔ document state: documents:[] → error, no invented metadata (0.2663ms)
+✔ document state: status:uploaded → not-ready error, no fabricated parsed status (0.1526ms)
+✔ document state: status:failed → failed error, correct status surfaced (0.2034ms)
+✔ document state: status:parsed → no error, metadata returned (0.1147ms)
+✔ document state: status:parsed, currency:null → null currency preserved (0.0626ms)
+✔ document state: malformed response (documents not array) → shape error (0.0748ms)
+✔ document state: status:parsed with zero transactions → valid, no error (empty ledger) (0.1009ms)
+✔ pagination: canGoNext and canGoPrev are correct for 3-page dataset (0.0691ms)
+✔ pagination: empty total — both nav buttons disabled (0.0899ms)
+✔ normalizeError: 503 recovery code is extracted from structured detail (0.1908ms)
+✔ normalizeError: 503 without recovery code is not flagged as recovery-pending (0.0608ms)
+✔ normalizeError: 404 produces not-found message (0.091ms)
+✔ isRecoveryPending: all three Sprint 1 recovery codes are recognised (0.0857ms)
+✔ isRecoveryPending: null/undefined input does not throw (0.042ms)
+✔ milestone 2: isValidAnalysisPayload validates conformant payloads (0.7293ms)
+✔ milestone 2: analysis contract values use base currency with no second unit scaling (0.1592ms)
+✔ milestone 2: distinct error code classifications (404, 409, 503) (0.1131ms)
+✔ milestone 4: bank metrics chart proportions do not fabricate time-series (0.7246ms)
+✔ milestone 4: balance sheet liquidity gauge isolates ratio from currency scale (0.1505ms)
+✔ milestone 4: evidence query handling parses sourceRow and checks page membership (0.2071ms)
+✔ milestone 6: financial numbers handle null, zero, and negative values safely (0.7112ms)
+✔ milestone 6: balance sheet monetary metrics avoid double unit scaling (0.145ms)
+✔ milestone 6: ratios are formatted as unitless decimal multipliers (0.1005ms)
+✔ milestone 6: unknown or future metric keys are tolerated without crashing (0.1349ms)
+✔ milestone 6: request generation counter drops stale responses across workspace/account switches (0.0845ms)
+✔ milestone 6: balance sheet dashboards never fetch or render transaction ledgers (0.2563ms)
+✔ regression A1: production path with no workspace renders empty state, no synthetic fixture fallback (6.2289ms)
+✔ regression A1: missing Person 4 component shows honest unavailable state, no fabricated narrative (1.125ms)
+✔ regression A2: null currency is preserved without defaulting to INR in header and metric cards (4.8438ms)
+✔ regression A2: transaction zero debit and credit amounts format as 0.00, never as dash (1.3311ms)
+✔ regression A2: unavailable bank metrics are marked unavailable, not plotted as ₹0.00 on charts (0.3757ms)
+✔ regression A2: balance sheet chart does not label missing metrics as negative or discrepancy (0.7842ms)
+✔ regression A3: deletion pending state hides all financial views (0.6724ms)
+✔ regression A4: balance sheet dashboard never renders transaction table (2.2367ms)
+✔ regression A5: evidence highlighting requires both matching document_id and source_row (1.1667ms)
+✔ regression A5: evidence focus banner rejects non-positive or malformed sourceRow (0.9586ms)
+✔ regression A5: evidence focus banner shows out-of-page notice when row is not loaded (0.3164ms)
+✔ bank insights use the dashboard categories, ranked entries and verified balance metrics (17.6075ms)
+✔ a trend requires consecutive observed full months and preserves a zero-flow month (2.4193ms)
+✔ balance insights preserve base-currency values and withhold unsupported comparisons (0.938ms)
+✔ report currency formatting preserves significant minor units and provides compact long amounts (0.3002ms)
+✔ the demo dashboard renders fixture KPIs and the shared sample report without a workspace ID (11.2091ms)
+✔ generation is explicit and single-flight, with observable loading and success (0.4196ms)
+✔ changing workspace, pending deletion, or signing out invalidates a late response (0.2758ms)
+✔ cooldown survives a workspace switch, expires without replay, and honors missing Retry-After (0.3259ms)
+✔ readiness errors require a context change before another attempt (0.174ms)
+✔ production API functions consume the verified dashboard envelope and post an empty summary request (18.0262ms)
+✔ reports use backend metrics for bank and balance views and show the API disclaimer last (11.5323ms)
+✔ the actual dashboard keeps KPIs and ledger visible on summary errors and suspends reports during deletion (8.4112ms)
+✔ milestone 3: pagination logic calculates page bounds accurately (0.7011ms)
+✔ milestone 3: transaction values preserve exact zeros and overdraft balances (0.2849ms)
+✔ milestone 3: source row numbers are 1-based provenance references (0.2012ms)
+✔ milestone 1: bank statement fixtures contain required metrics (0.6235ms)
+✔ milestone 1: balance sheet fixtures contain corporate liquidity metrics (0.173ms)
+✔ milestone 1: unreliable and insufficient data fixtures surface warnings (0.0954ms)
+✔ milestone 1: financial formatting preserves negative values and zero (0.252ms)
+✔ formatBalance explicitly distinguishes zero from missing values (0.9754ms)
+✔ formatCurrency distinguishes missing amount from zero (0.1346ms)
+✔ formatCurrency handles null currency without inventing INR or prepending null (0.3574ms)
+✔ formatCurrency handles negative balances correctly across currencies (0.1128ms)
+✔ formatCurrency supports foreign currencies without Lakh formatting (0.0939ms)
+✔ formatCurrencyLabel returns Currency unavailable for missing or empty currency (0.0937ms)
+✔ formatDate prevents date shift bug across all timezones (0.1999ms)
+ℹ tests 107
+ℹ suites 0
+ℹ pass 107
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4976.1479
+--- LINT & BUILD ---
+
+> fingenie-frontend@0.1.0 lint
+> eslint . --max-warnings 0
+
+
+> fingenie-frontend@0.1.0 build
+> vite build
+
+[36mvite v7.3.7 [32mbuilding client environment for production...[36m[39m
+transforming...
+[32m✓[39m 124 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.69 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+[2mdist/[22m[35massets/index-DSu1Flik.css  [39m[1m[2m 62.31 kB[22m[1m[22m[2m │ gzip:  12.38 kB[22m
+[2mdist/[22m[36massets/index-DdEpidg1.js   [39m[1m[33m613.18 kB[39m[22m[2m │ gzip: 175.63 kB[22m
+node.exe : [33m
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([33m:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking:
+https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 1.36s[39m

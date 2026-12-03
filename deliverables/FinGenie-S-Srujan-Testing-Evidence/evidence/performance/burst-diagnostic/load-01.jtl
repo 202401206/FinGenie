@@ -1,0 +1,25 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1796272910747,26,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,26,0,10
+1796272910774,7,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,7,0,0
+1796272910782,17,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,17,0,0
+1796272910799,8,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,8,0,0
+1796272910807,7,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,7,0,0
+1796272910815,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910821,8,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,8,0,0
+1796272910829,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910835,10,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,10,0,0
+1796272910845,7,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,7,0,0
+1796272910852,7,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,7,0,0
+1796272910860,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910867,7,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,7,0,0
+1796272910875,7,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,7,0,0
+1796272910882,7,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,7,0,0
+1796272910890,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910896,7,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,7,0,0
+1796272910904,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910911,6,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,6,0,0
+1796272910917,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910924,6,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,6,0,0
+1796272910931,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0
+1796272910937,7,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,7,0,0
+1796272910944,6,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,1,1,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,6,0,0

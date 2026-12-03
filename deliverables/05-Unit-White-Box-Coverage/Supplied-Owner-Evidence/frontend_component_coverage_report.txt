@@ -1,0 +1,155 @@
+
+ RUN  v4.1.12 <repo>/frontend
+      Coverage enabled with v8
+
+ ✓ src/app/foundation.test.jsx (3 tests) 426ms
+     ✓ navigates using real links and exposes mobile menu state  370ms
+ ✓ src/app/authIntegration.test.jsx (3 tests) 817ms
+   ✓ AccountControls covers whitespace fullName validation, successful name save, and missing method fallbacks  615ms
+ ✓ src/app/reauthentication.test.jsx (9 tests) 754ms
+ ✓ src/features/documents/documents.test.jsx (12 tests) 922ms
+     ✓ paginates in server order without reading every detail  321ms
+ ✓ src/features/upload/upload.test.jsx (13 tests) 1125ms
+ ✓ src/features/upload/recovery.test.jsx (15 tests) 1673ms
+   ✓ discovers a wholly lost response before an explicit same-ID recovery  358ms
+ ✓ src/App.test.jsx (10 tests) 1263ms
+     ✓ navigates between Home, Settings, and workspace selection via Sidebar links  441ms
+ ✓ src/app/releaseIntegration.test.jsx (3 tests) 1738ms
+   ✓ connects real dashboard, summary, assistant and ledger routes using one authenticated workspace  1271ms
+ ✓ src/features/settings/deletion.test.jsx (20 tests) 2444ms
+ ✓ src/features/settings/preferences.test.jsx (14 tests) 2009ms
+   ✓ clears a confirmed password update and reports sign-out failures  348ms
+ ✓ src/app/lifecycle.test.jsx (11 tests) 2063ms
+   ✓ runs the Shlok Thakkar upload/library/direct-dashboard path using the real providers  800ms
+   ✓ hides partial-deletion data, discards a late library reply and preserves saved theme  566ms
+ ✓ src/features/settings/settingsPage.test.jsx (4 tests) 99ms
+ ✓ src/app/unavailable.test.jsx (3 tests) 83ms
+
+ Test Files  13 passed (13)
+      Tests  120 passed (120)
+   Start at  15:07:36
+   Duration  8.16s (transform 2.98s, setup 7.25s, import 9.68s, tests 15.42s, environment 28.02s)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   52.08 |    50.33 |   59.75 |   53.18 |                   
+ src               |      75 |    58.33 |     100 |      75 |                   
+  App.jsx          |     100 |       70 |     100 |     100 | 28-31,128         
+  main.jsx         |       0 |        0 |     100 |       0 | 8-10              
+ src/app           |   85.91 |     87.5 |   73.91 |   85.91 |                   
+  AuthBoundary.jsx |   84.37 |    91.17 |      70 |   84.37 | 10,26,57,72-79    
+  ...ceFeature.jsx |      90 |       90 |     100 |      90 | 13                
+  ...pacePages.jsx |   69.23 |       50 |   57.14 |   69.23 | 51,59,73-78       
+  authAdapter.js   |     100 |       80 |     100 |     100 | 9,13              
+  ...medRequest.js |     100 |    92.85 |     100 |     100 | 32                
+  ...eRegistry.jsx |     100 |       50 |     100 |     100 | 22                
+ ...nents/evidence |     100 |    76.08 |     100 |     100 |                   
+  ...eferences.jsx |     100 |    76.08 |     100 |     100 | ...27,30-39,52-53 
+ ...ponents/layout |   88.73 |    84.14 |      80 |   89.39 |                   
+  AppLayout.jsx    |   87.87 |    73.33 |   85.71 |   89.28 | 100-108           
+  ...ialOutlet.jsx |     100 |      100 |     100 |     100 |                   
+  Sidebar.jsx      |    92.3 |    91.89 |   85.71 |    92.3 | 113,143           
+  TopNav.jsx       |       0 |        0 |       0 |       0 | 4                 
+  ...eSelector.jsx |   83.33 |      100 |      75 |   83.33 | 16                
+ src/components/ui |   76.92 |    77.77 |   66.66 |   76.92 |                   
+  Button.jsx       |       0 |        0 |       0 |       0 | 3                 
+  Dialog.jsx       |   81.81 |      100 |      75 |   81.81 | 19-20             
+  Notice.jsx       |     100 |     87.5 |     100 |     100 | 9                 
+ src/context       |       0 |        0 |       0 |       0 |                   
+  AuthContext.jsx  |       0 |        0 |       0 |       0 |                   
+  ...Definition.js |       0 |        0 |       0 |       0 |                   
+ ...ures/assistant |   43.96 |     41.9 |   48.97 |   46.82 |                   
+  ...stantIcon.jsx |     100 |      100 |     100 |     100 |                   
+  ...stantPage.jsx |   53.33 |    53.59 |   53.33 |   55.94 | ...00,550-563,588 
+  ...stantTurn.jsx |   67.44 |    60.81 |   83.33 |   69.04 | ...-46,53,118-124 
+  ...onHistory.jsx |    2.56 |     3.12 |    7.69 |     2.7 | 54-221            
+  catalog.js       |   94.73 |    72.72 |     100 |     100 | 81,87-91          
+  chatService.js   |   30.76 |    31.57 |      75 |   34.37 | 55,62-125         
+  conversation.js  |   45.37 |     28.2 |   52.77 |    53.4 | ...42-180,186-198 
+  demoChat.js      |   12.12 |        0 |       0 |   13.33 | 79-231            
+  ...nversation.js |     100 |      100 |     100 |     100 |                   
+ src/features/auth |       0 |      100 |       0 |       0 |                   
+  LoginPage.jsx    |       0 |      100 |       0 |       0 | 5                 
+  SignUpPage.jsx   |       0 |      100 |       0 |       0 | 5                 
+  index.js         |       0 |        0 |       0 |       0 |                   
+ ...uth/components |       0 |        0 |       0 |       0 |                   
+  RequireAuth.jsx  |       0 |        0 |       0 |       0 | 19-163            
+ ...s/auth/context |    0.32 |        0 |       0 |    0.33 |                   
+  AuthContext.jsx  |       0 |        0 |       0 |       0 | 27-654            
+  ...Definition.js |     100 |      100 |     100 |     100 |                   
+ ...res/auth/hooks |      75 |       50 |     100 |      75 |                   
+  useAuth.js       |      75 |       50 |     100 |      75 | 13                
+ ...res/auth/pages |    0.66 |        0 |       0 |    0.69 |                   
+  ...lbackPage.jsx |       0 |        0 |       0 |       0 | 16-197            
+  ...swordPage.jsx |       0 |        0 |       0 |       0 | 6-124             
+  LoginPage.jsx    |       0 |        0 |       0 |       0 | 13-203            
+  ...swordPage.jsx |       0 |        0 |       0 |       0 | 7-225             
+  SignupPage.jsx   |       0 |        0 |       0 |       0 | 11-317            
+  ...oordinator.js |    6.89 |        0 |       0 |    7.69 | 9-73              
+ .../auth/services |       0 |        0 |       0 |       0 |                   
+  authClient.js    |       0 |        0 |       0 |       0 | 12-288            
+ ...res/auth/utils |   68.42 |    70.45 |     100 |   67.56 |                   
+  urlSecurity.js   |   68.42 |    70.45 |     100 |   67.56 | ...8,85,92,98,110 
+ ...ures/dashboard |   55.03 |    59.45 |   57.14 |   57.72 |                   
+  ...boardPage.jsx |   44.82 |    62.87 |      25 |   44.82 | ...66-169,213-276 
+  ...ardService.js |    64.7 |    66.66 |     100 |   78.57 | 18,48,51          
+  ...rdAnalysis.js |   62.96 |    40.62 |     100 |   66.66 | ...,68-90,106-107 
+ ...ard/components |   52.73 |    38.25 |   41.66 |   54.26 |                   
+  ...boardView.jsx |       0 |        0 |       0 |       0 | 16-35             
+  ...boardView.jsx |    92.3 |    95.45 |     100 |     100 | 32                
+  ...ardStates.jsx |    7.14 |        5 |      25 |    7.14 | 19-96             
+  ...cusBanner.jsx |       0 |        0 |       0 |       0 | 18-23             
+  ...ricsChart.jsx |   62.85 |    29.28 |   57.14 |   64.28 | 23-47             
+  ...maryMount.jsx |   66.66 |    31.81 |      50 |   66.66 | 27-28,35-118      
+  MetricCard.jsx   |   63.15 |    55.93 |   33.33 |   70.58 | 70,72,124-139     
+  ...ityBanner.jsx |    87.5 |    71.42 |      50 |    87.5 | 47                
+  ...nExplorer.jsx |   55.55 |    43.01 |   33.33 |   53.84 | ...,55-56,189-241 
+ src/features/demo |   78.57 |       50 |      50 |   78.57 |                   
+  DemoPage.jsx     |   78.57 |       50 |      50 |   78.57 | 23,45,59          
+ ...ures/documents |     100 |    98.18 |     100 |     100 |                   
+  ...entDetail.jsx |     100 |      100 |     100 |     100 |                   
+  ...mentsPage.jsx |     100 |    93.33 |     100 |     100 | 29                
+  ...entService.js |     100 |      100 |     100 |     100 |                   
+ ...tures/settings |   98.21 |     95.2 |     100 |     100 |                   
+  ...tControls.jsx |   96.61 |    88.33 |     100 |     100 | ...9,42,51-53,158 
+  ...tionPanel.jsx |     100 |      100 |     100 |     100 |                   
+  SettingsPage.jsx |     100 |      100 |     100 |     100 |                   
+  ...ionService.js |     100 |      100 |     100 |     100 |                   
+  ...ionStorage.js |     100 |      100 |     100 |     100 |                   
+  ...ngsService.js |     100 |      100 |     100 |     100 |                   
+ ...atures/summary |   71.76 |    60.42 |   84.03 |   73.14 |                   
+  ...mmaryPage.jsx |      79 |    71.29 |   81.57 |   81.72 | ...97,544-579,641 
+  ...rtInsights.js |   68.46 |    47.25 |   86.48 |    69.1 | ...72,313-412,421 
+  summaryMock.js   |     100 |      100 |     100 |     100 |                   
+  ...aryService.js |    64.1 |    57.44 |   89.47 |   64.28 | ...14-215,235-236 
+  ...ialSummary.js |   71.66 |    71.05 |   70.58 |   74.07 | ...5-51,90-95,142 
+ ...s/transactions |   44.82 |     40.4 |      30 |   46.15 |                   
+  ...ailDrawer.jsx |      50 |    22.22 |     100 |   33.33 | 7-9               
+  ...storyPage.jsx |      44 |    44.44 |   22.22 |   47.82 | 27-33,174-267     
+ ...eatures/upload |   91.55 |       90 |   86.48 |    93.3 |                   
+  ...veryPanel.jsx |   91.04 |    88.76 |   84.61 |    91.8 | 60,132,207-209    
+  UploadPage.jsx   |   86.81 |    82.85 |      80 |   90.36 | ...53,160,185-186 
+  ...eryService.js |   96.29 |    94.59 |     100 |   96.29 | 11                
+  uploadService.js |     100 |      100 |     100 |     100 |                   
+ src/hooks         |       0 |        0 |       0 |       0 |                   
+  useAuth.js       |       0 |        0 |       0 |       0 |                   
+ src/services      |    47.5 |    42.56 |   43.33 |   48.94 |                   
+  api.js           |   47.79 |    43.05 |   36.36 |   48.85 | ...63,280,305-389 
+  auth.js          |       0 |        0 |       0 |       0 | 39-47             
+  supabase.js      |   51.72 |    46.66 |   71.42 |    53.7 | ...00-106,124-142 
+ src/state         |   91.51 |    81.21 |      96 |    92.6 |                   
+  AppProviders.jsx |     100 |      100 |     100 |     100 |                   
+  ...lProvider.jsx |   92.37 |    81.66 |     100 |   92.85 | ...46,148-151,174 
+  ...sProvider.jsx |   96.22 |    85.29 |     100 |      98 | 53                
+  ...nceContext.js |      80 |       50 |     100 |     100 | 5                 
+  ...eProvider.jsx |   71.42 |       75 |   66.66 |   71.42 | 63-76,111-117     
+  ...eProvider.jsx |     100 |    79.16 |     100 |     100 | 14-18             
+  contexts.js      |      90 |       50 |     100 |     100 | 9                 
+  index.js         |       0 |        0 |       0 |       0 |                   
+  useOwnedRead.js  |     100 |    94.73 |     100 |     100 | 24                
+ src/utils         |   74.54 |    60.78 |     100 |   81.63 |                   
+  formatters.js    |   69.76 |     62.5 |     100 |   76.92 | ...34,49,56,70-72 
+  ...ionAdapter.js |   91.66 |    59.25 |     100 |     100 | 8-27,33,40        
+-------------------|---------|----------|---------|---------|-------------------

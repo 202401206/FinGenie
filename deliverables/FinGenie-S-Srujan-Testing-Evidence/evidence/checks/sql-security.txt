@@ -1,0 +1,5 @@
+
+> test:security
+> node security-audit.mjs
+
+Catalog audit passed: RLS, policies, grants, invoker functions and private sources

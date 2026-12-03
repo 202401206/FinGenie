@@ -1,0 +1,13 @@
+
+> test
+> node run.mjs
+
+ownership.sql Ownership, storage policies and financial constraints passed; test rows rolled back.
+source_reservations.sql Source reservation ownership and rollback checks passed
+parsed_documents.sql Parsed document atomicity, ownership and exact money checks passed
+upload_recovery.sql Recovery, cancellation, late-write and saved-data protection checks passed
+balance_documents.sql Balance snapshot atomicity, ownership and exact values passed
+settings.sql Preferences, deletion retries, generation guards and ownership passed
+balance_recovery.sql Balance recovery preserves completed/conflicting data and safely cleans original attempts
+upload_attempts.sql Durable journal ownership, precision, evidence, revisions and deletion passed
+All migrations and eight SQL suites passed. All fixture rows rolled back.

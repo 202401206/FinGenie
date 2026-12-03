@@ -1,0 +1,10 @@
+{
+  "scope": "isolated loopback",
+  "status": "passed",
+  "synthetic_workspaces": 2,
+  "routes": [
+    "dashboard",
+    "analysis",
+    "transactions"
+  ]
+}

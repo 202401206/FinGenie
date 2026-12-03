@@ -1,0 +1,18 @@
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+Creating summariser <summary>
+Created the tree successfully using /Users/ssrujan/Documents/Codex/2026-10-14/slack-plugin-slack-openai-curated-remote-2/outputs/FinGenie-Srujan-Testing/submission/evidence/performance/normal-load.jmx
+Starting standalone test @ 2026 Dec 3 10:13:00 GMT+05:30 (1796272980546)
+Waiting for possible Shutdown/StopTestNow/HeapDump/ThreadDump message on port 4445
+summary +      1 in 00:00:00 =    5.0/s Avg:    29 Min:    29 Max:    29 Err:     0 (0.00%) Active: 2 Started: 2 Finished: 0
+summary +    239 in 00:00:03 =   75.2/s Avg:    21 Min:     6 Max:    82 Err:     0 (0.00%) Active: 0 Started: 10 Finished: 10
+summary =    240 in 00:00:03 =   71.0/s Avg:    21 Min:     6 Max:    82 Err:     0 (0.00%)
+Tidying up ...    @ 2026 Dec 3 10:13:03 GMT+05:30 (1796272983970)
+... end of run
+WARNING: package sun.awt.X11 not in java.desktop
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.thoughtworks.xstream.converters.reflection.SunUnsafeReflectionProvider (file:/Users/ssrujan/Documents/Codex/2026-10-14/slack-plugin-slack-openai-curated-remote-2/work/assignment/tools/apache-jmeter-5.6.3/lib/xstream-1.4.20.jar)
+WARNING: Please consider reporting this to the maintainers of class com.thoughtworks.xstream.converters.reflection.SunUnsafeReflectionProvider
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release

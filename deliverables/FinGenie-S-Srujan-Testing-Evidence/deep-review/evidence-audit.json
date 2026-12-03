@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "All submitted file hashes match SHA256SUMS.txt",
+    "ZIP integrity checked: 1587 entries",
+    "performance: all 7 phase summaries match raw JTLs",
+    "burst-diagnostic: all 5 phase summaries match raw JTLs",
+    "initial mutation results and production source hashes verified",
+    "regression mutation results and production source hashes verified",
+    "submission/evidence/checks/backend-junit.xml: 2123 passing cases verified",
+    "coverage-follow-up/backend-junit.xml: 2154 passing cases verified",
+    "combined-pr-check/backend-retest-junit.xml: 2222 passing cases verified"
+  ],
+  "note": "Historical evidence is unchanged. New runner has separate tests; historical campaigns were not rerun with it."
+}

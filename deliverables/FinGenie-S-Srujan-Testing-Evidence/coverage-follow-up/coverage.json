@@ -1,0 +1,4542 @@
+{
+    "meta": {
+        "format": 3,
+        "version": "7.18.0",
+        "timestamp": "2026-12-03T10:20:16.915065",
+        "branch_coverage": true,
+        "show_contexts": false
+    },
+    "files": {
+        "app/ai/analysis_evidence.py": {
+            "executed_lines": [
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                11,
+                12,
+                13,
+                14,
+                15,
+                17,
+                26,
+                47,
+                48,
+                55,
+                56,
+                65,
+                66,
+                67,
+                68,
+                69,
+                70,
+                72,
+                73,
+                76,
+                77,
+                86,
+                88,
+                99,
+                100,
+                101,
+                102,
+                103,
+                104,
+                105,
+                106,
+                107,
+                108,
+                111,
+                112,
+                113,
+                114,
+                117,
+                118,
+                119,
+                120,
+                123,
+                126,
+                127,
+                128,
+                129,
+                130,
+                131,
+                132,
+                133,
+                138,
+                145,
+                146,
+                149,
+                152,
+                153,
+                154,
+                155,
+                156,
+                157,
+                158,
+                159,
+                160,
+                161,
+                163,
+                164,
+                165,
+                166,
+                169,
+                182,
+                183,
+                184,
+                185,
+                192,
+                196,
+                197,
+                198,
+                200,
+                201,
+                202,
+                204,
+                210,
+                211,
+                212,
+                213,
+                214,
+                215,
+                218,
+                219,
+                220,
+                222,
+                223,
+                224,
+                225,
+                226,
+                227,
+                231,
+                232,
+                234,
+                235,
+                236,
+                237,
+                238,
+                239,
+                250,
+                251,
+                255,
+                256,
+                266,
+                267,
+                268,
+                269,
+                270,
+                271,
+                272,
+                278,
+                282,
+                283,
+                284,
+                285,
+                291,
+                292,
+                293,
+                294,
+                295,
+                305,
+                306,
+                307,
+                308,
+                311,
+                320,
+                321,
+                322,
+                323,
+                326,
+                337,
+                338,
+                339,
+                340,
+                341,
+                351
+            ],
+            "summary": {
+                "covered_lines": 148,
+                "num_statements": 148,
+                "percent_covered": 99.5798319327731,
+                "percent_covered_display": "99",
+                "missing_lines": 0,
+                "excluded_lines": 0,
+                "percent_statements_covered": 100.0,
+                "percent_statements_covered_display": "100",
+                "num_branches": 90,
+                "num_partial_branches": 1,
+                "covered_branches": 89,
+                "missing_branches": 1,
+                "percent_branches_covered": 98.88888888888889,
+                "percent_branches_covered_display": "99"
+            },
+            "missing_lines": [],
+            "excluded_lines": [],
+            "executed_branches": [
+                [
+                    67,
+                    68
+                ],
+                [
+                    67,
+                    69
+                ],
+                [
+                    69,
+                    70
+                ],
+                [
+                    69,
+                    72
+                ],
+                [
+                    100,
+                    101
+                ],
+                [
+                    100,
+                    102
+                ],
+                [
+                    102,
+                    103
+                ],
+                [
+                    102,
+                    104
+                ],
+                [
+                    112,
+                    113
+                ],
+                [
+                    112,
+                    114
+                ],
+                [
+                    119,
+                    -117
+                ],
+                [
+                    119,
+                    120
+                ],
+                [
+                    127,
+                    128
+                ],
+                [
+                    127,
+                    129
+                ],
+                [
+                    130,
+                    131
+                ],
+                [
+                    130,
+                    149
+                ],
+                [
+                    131,
+                    132
+                ],
+                [
+                    131,
+                    133
+                ],
+                [
+                    138,
+                    145
+                ],
+                [
+                    138,
+                    146
+                ],
+                [
+                    153,
+                    154
+                ],
+                [
+                    153,
+                    155
+                ],
+                [
+                    155,
+                    156
+                ],
+                [
+                    155,
+                    157
+                ],
+                [
+                    157,
+                    158
+                ],
+                [
+                    157,
+                    159
+                ],
+                [
+                    160,
+                    161
+                ],
+                [
+                    160,
+                    163
+                ],
+                [
+                    163,
+                    164
+                ],
+                [
+                    163,
+                    165
+                ],
+                [
+                    183,
+                    184
+                ],
+                [
+                    183,
+                    185
+                ],
+                [
+                    185,
+                    192
+                ],
+                [
+                    185,
+                    196
+                ],
+                [
+                    197,
+                    198
+                ],
+                [
+                    197,
+                    200
+                ],
+                [
+                    211,
+                    212
+                ],
+                [
+                    211,
+                    213
+                ],
+                [
+                    213,
+                    -204
+                ],
+                [
+                    213,
+                    214
+                ],
+                [
+                    215,
+                    218
+                ],
+                [
+                    215,
+                    219
+                ],
+                [
+                    220,
+                    222
+                ],
+                [
+                    220,
+                    224
+                ],
+                [
+                    226,
+                    213
+                ],
+                [
+                    226,
+                    227
+                ],
+                [
+                    231,
+                    232
+                ],
+                [
+                    231,
+                    234
+                ],
+                [
+                    235,
+                    236
+                ],
+                [
+                    235,
+                    291
+                ],
+                [
+                    236,
+                    237
+                ],
+                [
+                    236,
+                    250
+                ],
+                [
+                    238,
+                    236
+                ],
+                [
+                    238,
+                    239
+                ],
+                [
+                    250,
+                    251
+                ],
+                [
+                    250,
+                    266
+                ],
+                [
+                    255,
+                    250
+                ],
+                [
+                    255,
+                    256
+                ],
+                [
+                    268,
+                    269
+                ],
+                [
+                    268,
+                    278
+                ],
+                [
+                    271,
+                    272
+                ],
+                [
+                    271,
+                    278
+                ],
+                [
+                    278,
+                    282
+                ],
+                [
+                    278,
+                    351
+                ],
+                [
+                    284,
+                    278
+                ],
+                [
+                    284,
+                    285
+                ],
+                [
+                    291,
+                    292
+                ],
+                [
+                    291,
+                    305
+                ],
+                [
+                    292,
+                    293
+                ],
+                [
+                    292,
+                    351
+                ],
+                [
+                    294,
+                    292
+                ],
+                [
+                    294,
+                    295
+                ],
+                [
+                    305,
+                    306
+                ],
+                [
+                    305,
+                    320
+                ],
+                [
+                    306,
+                    307
+                ],
+                [
+                    306,
+                    351
+                ],
+                [
+                    308,
+                    306
+                ],
+                [
+                    308,
+                    311
+                ],
+                [
+                    320,
+                    321
+                ],
+                [
+                    320,
+                    337
+                ],
+                [
+                    321,
+                    322
+                ],
+                [
+                    321,
+                    351
+                ],
+                [
+                    323,
+                    321
+                ],
+                [
+                    323,
+                    326
+                ],
+                [
+                    337,
+                    338
+                ],
+                [
+                    338,
+                    339
+                ],
+                [
+                    338,
+                    351
+                ],
+                [
+                    340,
+                    338
+                ],
+                [
+                    340,
+                    341
+                ]
+            ],
+            "missing_branches": [
+                [
+                    337,
+                    351
+                ]
+            ],
+            "functions": {
+                "AnalysisFact.line": {
+                    "executed_lines": [
+                        67,
+                        68,
+                        69,
+                        70,
+                        72,
+                        73
+                    ],
+                    "summary": {
+                        "covered_lines": 6,
+                        "num_statements": 6,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 4,
+                        "num_partial_branches": 0,
+                        "covered_branches": 4,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 66,
+                    "executed_branches": [
+                        [
+                            67,
+                            68
+                        ],
+                        [
+                            67,
+                            69
+                        ],
+                        [
+                            69,
+                            70
+                        ],
+                        [
+                            69,
+                            72
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "AnalysisEvidence.claim": {
+                    "executed_lines": [
+                        88
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 86,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "_iso_date": {
+                    "executed_lines": [
+                        100,
+                        101,
+                        102,
+                        103,
+                        104,
+                        105,
+                        106,
+                        107,
+                        108
+                    ],
+                    "summary": {
+                        "covered_lines": 9,
+                        "num_statements": 9,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 4,
+                        "num_partial_branches": 0,
+                        "covered_branches": 4,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 99,
+                    "executed_branches": [
+                        [
+                            100,
+                            101
+                        ],
+                        [
+                            100,
+                            102
+                        ],
+                        [
+                            102,
+                            103
+                        ],
+                        [
+                            102,
+                            104
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_month": {
+                    "executed_lines": [
+                        112,
+                        113,
+                        114
+                    ],
+                    "summary": {
+                        "covered_lines": 3,
+                        "num_statements": 3,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 2,
+                        "num_partial_branches": 0,
+                        "covered_branches": 2,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 111,
+                    "executed_branches": [
+                        [
+                            112,
+                            113
+                        ],
+                        [
+                            112,
+                            114
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_records": {
+                    "executed_lines": [
+                        118,
+                        119,
+                        120
+                    ],
+                    "summary": {
+                        "covered_lines": 3,
+                        "num_statements": 3,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 2,
+                        "num_partial_branches": 0,
+                        "covered_branches": 2,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 117,
+                    "executed_branches": [
+                        [
+                            119,
+                            -117
+                        ],
+                        [
+                            119,
+                            120
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_source_refs": {
+                    "executed_lines": [
+                        126,
+                        127,
+                        128,
+                        129,
+                        130,
+                        131,
+                        132,
+                        133,
+                        138,
+                        145,
+                        146,
+                        149
+                    ],
+                    "summary": {
+                        "covered_lines": 12,
+                        "num_statements": 12,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 8,
+                        "num_partial_branches": 0,
+                        "covered_branches": 8,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 123,
+                    "executed_branches": [
+                        [
+                            127,
+                            128
+                        ],
+                        [
+                            127,
+                            129
+                        ],
+                        [
+                            130,
+                            131
+                        ],
+                        [
+                            130,
+                            149
+                        ],
+                        [
+                            131,
+                            132
+                        ],
+                        [
+                            131,
+                            133
+                        ],
+                        [
+                            138,
+                            145
+                        ],
+                        [
+                            138,
+                            146
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_value_text": {
+                    "executed_lines": [
+                        153,
+                        154,
+                        155,
+                        156,
+                        157,
+                        158,
+                        159,
+                        160,
+                        161,
+                        163,
+                        164,
+                        165,
+                        166
+                    ],
+                    "summary": {
+                        "covered_lines": 13,
+                        "num_statements": 13,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 10,
+                        "num_partial_branches": 0,
+                        "covered_branches": 10,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 152,
+                    "executed_branches": [
+                        [
+                            153,
+                            154
+                        ],
+                        [
+                            153,
+                            155
+                        ],
+                        [
+                            155,
+                            156
+                        ],
+                        [
+                            155,
+                            157
+                        ],
+                        [
+                            157,
+                            158
+                        ],
+                        [
+                            157,
+                            159
+                        ],
+                        [
+                            160,
+                            161
+                        ],
+                        [
+                            160,
+                            163
+                        ],
+                        [
+                            163,
+                            164
+                        ],
+                        [
+                            163,
+                            165
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "build_analysis_evidence": {
+                    "executed_lines": [
+                        182,
+                        183,
+                        184,
+                        185,
+                        192,
+                        196,
+                        197,
+                        198,
+                        200,
+                        201,
+                        202,
+                        204,
+                        231,
+                        232,
+                        234,
+                        235,
+                        236,
+                        237,
+                        238,
+                        239,
+                        250,
+                        251,
+                        255,
+                        256,
+                        266,
+                        267,
+                        268,
+                        269,
+                        270,
+                        271,
+                        272,
+                        278,
+                        282,
+                        283,
+                        284,
+                        285,
+                        291,
+                        292,
+                        293,
+                        294,
+                        295,
+                        305,
+                        306,
+                        307,
+                        308,
+                        311,
+                        320,
+                        321,
+                        322,
+                        323,
+                        326,
+                        337,
+                        338,
+                        339,
+                        340,
+                        341,
+                        351
+                    ],
+                    "summary": {
+                        "covered_lines": 57,
+                        "num_statements": 57,
+                        "percent_covered": 99.06542056074767,
+                        "percent_covered_display": "99",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 50,
+                        "num_partial_branches": 1,
+                        "covered_branches": 49,
+                        "missing_branches": 1,
+                        "percent_branches_covered": 98.0,
+                        "percent_branches_covered_display": "98"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 169,
+                    "executed_branches": [
+                        [
+                            183,
+                            184
+                        ],
+                        [
+                            183,
+                            185
+                        ],
+                        [
+                            185,
+                            192
+                        ],
+                        [
+                            185,
+                            196
+                        ],
+                        [
+                            197,
+                            198
+                        ],
+                        [
+                            197,
+                            200
+                        ],
+                        [
+                            231,
+                            232
+                        ],
+                        [
+                            231,
+                            234
+                        ],
+                        [
+                            235,
+                            236
+                        ],
+                        [
+                            235,
+                            291
+                        ],
+                        [
+                            236,
+                            237
+                        ],
+                        [
+                            236,
+                            250
+                        ],
+                        [
+                            238,
+                            236
+                        ],
+                        [
+                            238,
+                            239
+                        ],
+                        [
+                            250,
+                            251
+                        ],
+                        [
+                            250,
+                            266
+                        ],
+                        [
+                            255,
+                            250
+                        ],
+                        [
+                            255,
+                            256
+                        ],
+                        [
+                            268,
+                            269
+                        ],
+                        [
+                            268,
+                            278
+                        ],
+                        [
+                            271,
+                            272
+                        ],
+                        [
+                            271,
+                            278
+                        ],
+                        [
+                            278,
+                            282
+                        ],
+                        [
+                            278,
+                            351
+                        ],
+                        [
+                            284,
+                            278
+                        ],
+                        [
+                            284,
+                            285
+                        ],
+                        [
+                            291,
+                            292
+                        ],
+                        [
+                            291,
+                            305
+                        ],
+                        [
+                            292,
+                            293
+                        ],
+                        [
+                            292,
+                            351
+                        ],
+                        [
+                            294,
+                            292
+                        ],
+                        [
+                            294,
+                            295
+                        ],
+                        [
+                            305,
+                            306
+                        ],
+                        [
+                            305,
+                            320
+                        ],
+                        [
+                            306,
+                            307
+                        ],
+                        [
+                            306,
+                            351
+                        ],
+                        [
+                            308,
+                            306
+                        ],
+                        [
+                            308,
+                            311
+                        ],
+                        [
+                            320,
+                            321
+                        ],
+                        [
+                            320,
+                            337
+                        ],
+                        [
+                            321,
+                            322
+                        ],
+                        [
+                            321,
+                            351
+                        ],
+                        [
+                            323,
+                            321
+                        ],
+                        [
+                            323,
+                            326
+                        ],
+                        [
+                            337,
+                            338
+                        ],
+                        [
+                            338,
+                            339
+                        ],
+                        [
+                            338,
+                            351
+                        ],
+                        [
+                            340,
+                            338
+                        ],
+                        [
+                            340,
+                            341
+                        ]
+                    ],
+                    "missing_branches": [
+                        [
+                            337,
+                            351
+                        ]
+                    ]
+                },
+                "build_analysis_evidence.add": {
+                    "executed_lines": [
+                        210,
+                        211,
+                        212,
+                        213,
+                        214,
+                        215,
+                        218,
+                        219,
+                        220,
+                        222,
+                        223,
+                        224,
+                        225,
+                        226,
+                        227
+                    ],
+                    "summary": {
+                        "covered_lines": 15,
+                        "num_statements": 15,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 10,
+                        "num_partial_branches": 0,
+                        "covered_branches": 10,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 204,
+                    "executed_branches": [
+                        [
+                            211,
+                            212
+                        ],
+                        [
+                            211,
+                            213
+                        ],
+                        [
+                            213,
+                            -204
+                        ],
+                        [
+                            213,
+                            214
+                        ],
+                        [
+                            215,
+                            218
+                        ],
+                        [
+                            215,
+                            219
+                        ],
+                        [
+                            220,
+                            222
+                        ],
+                        [
+                            220,
+                            224
+                        ],
+                        [
+                            226,
+                            213
+                        ],
+                        [
+                            226,
+                            227
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "": {
+                    "executed_lines": [
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        17,
+                        26,
+                        47,
+                        48,
+                        55,
+                        56,
+                        65,
+                        66,
+                        76,
+                        77,
+                        86,
+                        99,
+                        111,
+                        117,
+                        123,
+                        152,
+                        169
+                    ],
+                    "summary": {
+                        "covered_lines": 29,
+                        "num_statements": 29,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 1,
+                    "executed_branches": [],
+                    "missing_branches": []
+                }
+            },
+            "classes": {
+                "AnalysisSourceRef": {
+                    "executed_lines": [],
+                    "summary": {
+                        "covered_lines": 0,
+                        "num_statements": 0,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 48,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "AnalysisFact": {
+                    "executed_lines": [
+                        67,
+                        68,
+                        69,
+                        70,
+                        72,
+                        73
+                    ],
+                    "summary": {
+                        "covered_lines": 6,
+                        "num_statements": 6,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 4,
+                        "num_partial_branches": 0,
+                        "covered_branches": 4,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 56,
+                    "executed_branches": [
+                        [
+                            67,
+                            68
+                        ],
+                        [
+                            67,
+                            69
+                        ],
+                        [
+                            69,
+                            70
+                        ],
+                        [
+                            69,
+                            72
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "AnalysisEvidence": {
+                    "executed_lines": [
+                        88
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 77,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "": {
+                    "executed_lines": [
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        17,
+                        26,
+                        47,
+                        48,
+                        55,
+                        56,
+                        65,
+                        66,
+                        76,
+                        77,
+                        86,
+                        99,
+                        100,
+                        101,
+                        102,
+                        103,
+                        104,
+                        105,
+                        106,
+                        107,
+                        108,
+                        111,
+                        112,
+                        113,
+                        114,
+                        117,
+                        118,
+                        119,
+                        120,
+                        123,
+                        126,
+                        127,
+                        128,
+                        129,
+                        130,
+                        131,
+                        132,
+                        133,
+                        138,
+                        145,
+                        146,
+                        149,
+                        152,
+                        153,
+                        154,
+                        155,
+                        156,
+                        157,
+                        158,
+                        159,
+                        160,
+                        161,
+                        163,
+                        164,
+                        165,
+                        166,
+                        169,
+                        182,
+                        183,
+                        184,
+                        185,
+                        192,
+                        196,
+                        197,
+                        198,
+                        200,
+                        201,
+                        202,
+                        204,
+                        210,
+                        211,
+                        212,
+                        213,
+                        214,
+                        215,
+                        218,
+                        219,
+                        220,
+                        222,
+                        223,
+                        224,
+                        225,
+                        226,
+                        227,
+                        231,
+                        232,
+                        234,
+                        235,
+                        236,
+                        237,
+                        238,
+                        239,
+                        250,
+                        251,
+                        255,
+                        256,
+                        266,
+                        267,
+                        268,
+                        269,
+                        270,
+                        271,
+                        272,
+                        278,
+                        282,
+                        283,
+                        284,
+                        285,
+                        291,
+                        292,
+                        293,
+                        294,
+                        295,
+                        305,
+                        306,
+                        307,
+                        308,
+                        311,
+                        320,
+                        321,
+                        322,
+                        323,
+                        326,
+                        337,
+                        338,
+                        339,
+                        340,
+                        341,
+                        351
+                    ],
+                    "summary": {
+                        "covered_lines": 141,
+                        "num_statements": 141,
+                        "percent_covered": 99.55947136563877,
+                        "percent_covered_display": "99",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 86,
+                        "num_partial_branches": 1,
+                        "covered_branches": 85,
+                        "missing_branches": 1,
+                        "percent_branches_covered": 98.83720930232558,
+                        "percent_branches_covered_display": "99"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 1,
+                    "executed_branches": [
+                        [
+                            100,
+                            101
+                        ],
+                        [
+                            100,
+                            102
+                        ],
+                        [
+                            102,
+                            103
+                        ],
+                        [
+                            102,
+                            104
+                        ],
+                        [
+                            112,
+                            113
+                        ],
+                        [
+                            112,
+                            114
+                        ],
+                        [
+                            119,
+                            -117
+                        ],
+                        [
+                            119,
+                            120
+                        ],
+                        [
+                            127,
+                            128
+                        ],
+                        [
+                            127,
+                            129
+                        ],
+                        [
+                            130,
+                            131
+                        ],
+                        [
+                            130,
+                            149
+                        ],
+                        [
+                            131,
+                            132
+                        ],
+                        [
+                            131,
+                            133
+                        ],
+                        [
+                            138,
+                            145
+                        ],
+                        [
+                            138,
+                            146
+                        ],
+                        [
+                            153,
+                            154
+                        ],
+                        [
+                            153,
+                            155
+                        ],
+                        [
+                            155,
+                            156
+                        ],
+                        [
+                            155,
+                            157
+                        ],
+                        [
+                            157,
+                            158
+                        ],
+                        [
+                            157,
+                            159
+                        ],
+                        [
+                            160,
+                            161
+                        ],
+                        [
+                            160,
+                            163
+                        ],
+                        [
+                            163,
+                            164
+                        ],
+                        [
+                            163,
+                            165
+                        ],
+                        [
+                            183,
+                            184
+                        ],
+                        [
+                            183,
+                            185
+                        ],
+                        [
+                            185,
+                            192
+                        ],
+                        [
+                            185,
+                            196
+                        ],
+                        [
+                            197,
+                            198
+                        ],
+                        [
+                            197,
+                            200
+                        ],
+                        [
+                            211,
+                            212
+                        ],
+                        [
+                            211,
+                            213
+                        ],
+                        [
+                            213,
+                            -204
+                        ],
+                        [
+                            213,
+                            214
+                        ],
+                        [
+                            215,
+                            218
+                        ],
+                        [
+                            215,
+                            219
+                        ],
+                        [
+                            220,
+                            222
+                        ],
+                        [
+                            220,
+                            224
+                        ],
+                        [
+                            226,
+                            213
+                        ],
+                        [
+                            226,
+                            227
+                        ],
+                        [
+                            231,
+                            232
+                        ],
+                        [
+                            231,
+                            234
+                        ],
+                        [
+                            235,
+                            236
+                        ],
+                        [
+                            235,
+                            291
+                        ],
+                        [
+                            236,
+                            237
+                        ],
+                        [
+                            236,
+                            250
+                        ],
+                        [
+                            238,
+                            236
+                        ],
+                        [
+                            238,
+                            239
+                        ],
+                        [
+                            250,
+                            251
+                        ],
+                        [
+                            250,
+                            266
+                        ],
+                        [
+                            255,
+                            250
+                        ],
+                        [
+                            255,
+                            256
+                        ],
+                        [
+                            268,
+                            269
+                        ],
+                        [
+                            268,
+                            278
+                        ],
+                        [
+                            271,
+                            272
+                        ],
+                        [
+                            271,
+                            278
+                        ],
+                        [
+                            278,
+                            282
+                        ],
+                        [
+                            278,
+                            351
+                        ],
+                        [
+                            284,
+                            278
+                        ],
+                        [
+                            284,
+                            285
+                        ],
+                        [
+                            291,
+                            292
+                        ],
+                        [
+                            291,
+                            305
+                        ],
+                        [
+                            292,
+                            293
+                        ],
+                        [
+                            292,
+                            351
+                        ],
+                        [
+                            294,
+                            292
+                        ],
+                        [
+                            294,
+                            295
+                        ],
+                        [
+                            305,
+                            306
+                        ],
+                        [
+                            305,
+                            320
+                        ],
+                        [
+                            306,
+                            307
+                        ],
+                        [
+                            306,
+                            351
+                        ],
+                        [
+                            308,
+                            306
+                        ],
+                        [
+                            308,
+                            311
+                        ],
+                        [
+                            320,
+                            321
+                        ],
+                        [
+                            320,
+                            337
+                        ],
+                        [
+                            321,
+                            322
+                        ],
+                        [
+                            321,
+                            351
+                        ],
+                        [
+                            323,
+                            321
+                        ],
+                        [
+                            323,
+                            326
+                        ],
+                        [
+                            337,
+                            338
+                        ],
+                        [
+                            338,
+                            339
+                        ],
+                        [
+                            338,
+                            351
+                        ],
+                        [
+                            340,
+                            338
+                        ],
+                        [
+                            340,
+                            341
+                        ]
+                    ],
+                    "missing_branches": [
+                        [
+                            337,
+                            351
+                        ]
+                    ]
+                }
+            }
+        },
+        "app/ai/claim_guard.py": {
+            "executed_lines": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                17,
+                26,
+                27,
+                30,
+                31,
+                47,
+                48,
+                51,
+                53,
+                54,
+                55,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63,
+                64,
+                65,
+                68,
+                69,
+                70,
+                71,
+                72,
+                73,
+                74,
+                77,
+                78,
+                81,
+                98,
+                99,
+                101,
+                102,
+                103,
+                104,
+                105,
+                106,
+                107,
+                108,
+                109,
+                110,
+                111,
+                112,
+                113,
+                116,
+                117,
+                120,
+                121,
+                122,
+                123,
+                124,
+                125,
+                126,
+                127,
+                136,
+                139,
+                140,
+                141,
+                142,
+                143,
+                146,
+                147,
+                148,
+                151,
+                153,
+                154,
+                155,
+                156,
+                161,
+                164,
+                170,
+                171,
+                172,
+                173,
+                174,
+                175,
+                178,
+                183,
+                184,
+                185,
+                186,
+                187,
+                188,
+                189,
+                192,
+                193,
+                194,
+                197,
+                200,
+                201,
+                202,
+                205,
+                219,
+                233,
+                243,
+                244,
+                246,
+                247,
+                248,
+                249,
+                250,
+                251,
+                252,
+                253,
+                254,
+                255,
+                256,
+                257,
+                258,
+                260,
+                261,
+                262,
+                263,
+                264,
+                265,
+                266,
+                267,
+                268,
+                269,
+                270,
+                272,
+                273,
+                274,
+                275
+            ],
+            "summary": {
+                "covered_lines": 132,
+                "num_statements": 132,
+                "percent_covered": 100.0,
+                "percent_covered_display": "100",
+                "missing_lines": 0,
+                "excluded_lines": 0,
+                "percent_statements_covered": 100.0,
+                "percent_statements_covered_display": "100",
+                "num_branches": 66,
+                "num_partial_branches": 0,
+                "covered_branches": 66,
+                "missing_branches": 0,
+                "percent_branches_covered": 100.0,
+                "percent_branches_covered_display": "100"
+            },
+            "missing_lines": [],
+            "excluded_lines": [],
+            "executed_branches": [
+                [
+                    59,
+                    60
+                ],
+                [
+                    59,
+                    61
+                ],
+                [
+                    70,
+                    71
+                ],
+                [
+                    70,
+                    74
+                ],
+                [
+                    71,
+                    72
+                ],
+                [
+                    71,
+                    73
+                ],
+                [
+                    101,
+                    102
+                ],
+                [
+                    101,
+                    103
+                ],
+                [
+                    103,
+                    104
+                ],
+                [
+                    103,
+                    105
+                ],
+                [
+                    109,
+                    110
+                ],
+                [
+                    109,
+                    111
+                ],
+                [
+                    112,
+                    113
+                ],
+                [
+                    112,
+                    116
+                ],
+                [
+                    116,
+                    117
+                ],
+                [
+                    116,
+                    120
+                ],
+                [
+                    120,
+                    121
+                ],
+                [
+                    120,
+                    122
+                ],
+                [
+                    124,
+                    125
+                ],
+                [
+                    124,
+                    153
+                ],
+                [
+                    125,
+                    126
+                ],
+                [
+                    125,
+                    127
+                ],
+                [
+                    127,
+                    136
+                ],
+                [
+                    127,
+                    139
+                ],
+                [
+                    139,
+                    140
+                ],
+                [
+                    139,
+                    141
+                ],
+                [
+                    142,
+                    143
+                ],
+                [
+                    142,
+                    146
+                ],
+                [
+                    147,
+                    148
+                ],
+                [
+                    147,
+                    151
+                ],
+                [
+                    155,
+                    156
+                ],
+                [
+                    155,
+                    200
+                ],
+                [
+                    156,
+                    161
+                ],
+                [
+                    156,
+                    164
+                ],
+                [
+                    170,
+                    171
+                ],
+                [
+                    170,
+                    172
+                ],
+                [
+                    174,
+                    175
+                ],
+                [
+                    174,
+                    178
+                ],
+                [
+                    178,
+                    183
+                ],
+                [
+                    178,
+                    184
+                ],
+                [
+                    185,
+                    186
+                ],
+                [
+                    185,
+                    187
+                ],
+                [
+                    188,
+                    189
+                ],
+                [
+                    188,
+                    192
+                ],
+                [
+                    193,
+                    194
+                ],
+                [
+                    193,
+                    197
+                ],
+                [
+                    200,
+                    201
+                ],
+                [
+                    200,
+                    202
+                ],
+                [
+                    246,
+                    247
+                ],
+                [
+                    246,
+                    248
+                ],
+                [
+                    248,
+                    249
+                ],
+                [
+                    248,
+                    250
+                ],
+                [
+                    254,
+                    255
+                ],
+                [
+                    254,
+                    256
+                ],
+                [
+                    257,
+                    258
+                ],
+                [
+                    257,
+                    260
+                ],
+                [
+                    262,
+                    263
+                ],
+                [
+                    262,
+                    272
+                ],
+                [
+                    263,
+                    264
+                ],
+                [
+                    263,
+                    265
+                ],
+                [
+                    266,
+                    267
+                ],
+                [
+                    266,
+                    268
+                ],
+                [
+                    268,
+                    269
+                ],
+                [
+                    268,
+                    270
+                ],
+                [
+                    272,
+                    273
+                ],
+                [
+                    272,
+                    274
+                ]
+            ],
+            "missing_branches": [],
+            "functions": {
+                "ClaimVerification.valid": {
+                    "executed_lines": [
+                        55
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 54,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "_period_valid": {
+                    "executed_lines": [
+                        59,
+                        60,
+                        61,
+                        62,
+                        63,
+                        64,
+                        65
+                    ],
+                    "summary": {
+                        "covered_lines": 7,
+                        "num_statements": 7,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 2,
+                        "num_partial_branches": 0,
+                        "covered_branches": 2,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 58,
+                    "executed_branches": [
+                        [
+                            59,
+                            60
+                        ],
+                        [
+                            59,
+                            61
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_unique_object": {
+                    "executed_lines": [
+                        69,
+                        70,
+                        71,
+                        72,
+                        73,
+                        74
+                    ],
+                    "summary": {
+                        "covered_lines": 6,
+                        "num_statements": 6,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 4,
+                        "num_partial_branches": 0,
+                        "covered_branches": 4,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 68,
+                    "executed_branches": [
+                        [
+                            70,
+                            71
+                        ],
+                        [
+                            70,
+                            74
+                        ],
+                        [
+                            71,
+                            72
+                        ],
+                        [
+                            71,
+                            73
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_key": {
+                    "executed_lines": [
+                        78
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 77,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "verify_claims_response": {
+                    "executed_lines": [
+                        98,
+                        101,
+                        102,
+                        103,
+                        104,
+                        105,
+                        106,
+                        107,
+                        108,
+                        109,
+                        110,
+                        111,
+                        112,
+                        113,
+                        116,
+                        117,
+                        120,
+                        121,
+                        122,
+                        123,
+                        124,
+                        125,
+                        126,
+                        127,
+                        136,
+                        139,
+                        140,
+                        141,
+                        142,
+                        143,
+                        146,
+                        147,
+                        148,
+                        151,
+                        153,
+                        154,
+                        155,
+                        156,
+                        161,
+                        164,
+                        170,
+                        171,
+                        172,
+                        173,
+                        174,
+                        175,
+                        178,
+                        183,
+                        184,
+                        185,
+                        186,
+                        187,
+                        188,
+                        189,
+                        192,
+                        193,
+                        194,
+                        197,
+                        200,
+                        201,
+                        202
+                    ],
+                    "summary": {
+                        "covered_lines": 61,
+                        "num_statements": 61,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 42,
+                        "num_partial_branches": 0,
+                        "covered_branches": 42,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 81,
+                    "executed_branches": [
+                        [
+                            101,
+                            102
+                        ],
+                        [
+                            101,
+                            103
+                        ],
+                        [
+                            103,
+                            104
+                        ],
+                        [
+                            103,
+                            105
+                        ],
+                        [
+                            109,
+                            110
+                        ],
+                        [
+                            109,
+                            111
+                        ],
+                        [
+                            112,
+                            113
+                        ],
+                        [
+                            112,
+                            116
+                        ],
+                        [
+                            116,
+                            117
+                        ],
+                        [
+                            116,
+                            120
+                        ],
+                        [
+                            120,
+                            121
+                        ],
+                        [
+                            120,
+                            122
+                        ],
+                        [
+                            124,
+                            125
+                        ],
+                        [
+                            124,
+                            153
+                        ],
+                        [
+                            125,
+                            126
+                        ],
+                        [
+                            125,
+                            127
+                        ],
+                        [
+                            127,
+                            136
+                        ],
+                        [
+                            127,
+                            139
+                        ],
+                        [
+                            139,
+                            140
+                        ],
+                        [
+                            139,
+                            141
+                        ],
+                        [
+                            142,
+                            143
+                        ],
+                        [
+                            142,
+                            146
+                        ],
+                        [
+                            147,
+                            148
+                        ],
+                        [
+                            147,
+                            151
+                        ],
+                        [
+                            155,
+                            156
+                        ],
+                        [
+                            155,
+                            200
+                        ],
+                        [
+                            156,
+                            161
+                        ],
+                        [
+                            156,
+                            164
+                        ],
+                        [
+                            170,
+                            171
+                        ],
+                        [
+                            170,
+                            172
+                        ],
+                        [
+                            174,
+                            175
+                        ],
+                        [
+                            174,
+                            178
+                        ],
+                        [
+                            178,
+                            183
+                        ],
+                        [
+                            178,
+                            184
+                        ],
+                        [
+                            185,
+                            186
+                        ],
+                        [
+                            185,
+                            187
+                        ],
+                        [
+                            188,
+                            189
+                        ],
+                        [
+                            188,
+                            192
+                        ],
+                        [
+                            193,
+                            194
+                        ],
+                        [
+                            193,
+                            197
+                        ],
+                        [
+                            200,
+                            201
+                        ],
+                        [
+                            200,
+                            202
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "verify_claims_response.reject": {
+                    "executed_lines": [
+                        99
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 98,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "evidence_from_tool_results": {
+                    "executed_lines": [
+                        219
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 205,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "verify_analysis_claims_response": {
+                    "executed_lines": [
+                        243,
+                        246,
+                        247,
+                        248,
+                        249,
+                        250,
+                        251,
+                        252,
+                        253,
+                        254,
+                        255,
+                        256,
+                        257,
+                        258,
+                        260,
+                        261,
+                        262,
+                        263,
+                        264,
+                        265,
+                        266,
+                        267,
+                        268,
+                        269,
+                        270,
+                        272,
+                        273,
+                        274,
+                        275
+                    ],
+                    "summary": {
+                        "covered_lines": 29,
+                        "num_statements": 29,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 18,
+                        "num_partial_branches": 0,
+                        "covered_branches": 18,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 233,
+                    "executed_branches": [
+                        [
+                            246,
+                            247
+                        ],
+                        [
+                            246,
+                            248
+                        ],
+                        [
+                            248,
+                            249
+                        ],
+                        [
+                            248,
+                            250
+                        ],
+                        [
+                            254,
+                            255
+                        ],
+                        [
+                            254,
+                            256
+                        ],
+                        [
+                            257,
+                            258
+                        ],
+                        [
+                            257,
+                            260
+                        ],
+                        [
+                            262,
+                            263
+                        ],
+                        [
+                            262,
+                            272
+                        ],
+                        [
+                            263,
+                            264
+                        ],
+                        [
+                            263,
+                            265
+                        ],
+                        [
+                            266,
+                            267
+                        ],
+                        [
+                            266,
+                            268
+                        ],
+                        [
+                            268,
+                            269
+                        ],
+                        [
+                            268,
+                            270
+                        ],
+                        [
+                            272,
+                            273
+                        ],
+                        [
+                            272,
+                            274
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "verify_analysis_claims_response.reject": {
+                    "executed_lines": [
+                        244
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 243,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "": {
+                    "executed_lines": [
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12,
+                        14,
+                        15,
+                        17,
+                        26,
+                        27,
+                        30,
+                        31,
+                        47,
+                        48,
+                        51,
+                        53,
+                        54,
+                        58,
+                        68,
+                        77,
+                        81,
+                        205,
+                        233
+                    ],
+                    "summary": {
+                        "covered_lines": 24,
+                        "num_statements": 24,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 1,
+                    "executed_branches": [],
+                    "missing_branches": []
+                }
+            },
+            "classes": {
+                "ClaimEvidence": {
+                    "executed_lines": [],
+                    "summary": {
+                        "covered_lines": 0,
+                        "num_statements": 0,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 31,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "ClaimVerification": {
+                    "executed_lines": [
+                        55
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 48,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "": {
+                    "executed_lines": [
+                        7,
+                        8,
+                        9,
+                        10,
+                        11,
+                        12,
+                        14,
+                        15,
+                        17,
+                        26,
+                        27,
+                        30,
+                        31,
+                        47,
+                        48,
+                        51,
+                        53,
+                        54,
+                        58,
+                        59,
+                        60,
+                        61,
+                        62,
+                        63,
+                        64,
+                        65,
+                        68,
+                        69,
+                        70,
+                        71,
+                        72,
+                        73,
+                        74,
+                        77,
+                        78,
+                        81,
+                        98,
+                        99,
+                        101,
+                        102,
+                        103,
+                        104,
+                        105,
+                        106,
+                        107,
+                        108,
+                        109,
+                        110,
+                        111,
+                        112,
+                        113,
+                        116,
+                        117,
+                        120,
+                        121,
+                        122,
+                        123,
+                        124,
+                        125,
+                        126,
+                        127,
+                        136,
+                        139,
+                        140,
+                        141,
+                        142,
+                        143,
+                        146,
+                        147,
+                        148,
+                        151,
+                        153,
+                        154,
+                        155,
+                        156,
+                        161,
+                        164,
+                        170,
+                        171,
+                        172,
+                        173,
+                        174,
+                        175,
+                        178,
+                        183,
+                        184,
+                        185,
+                        186,
+                        187,
+                        188,
+                        189,
+                        192,
+                        193,
+                        194,
+                        197,
+                        200,
+                        201,
+                        202,
+                        205,
+                        219,
+                        233,
+                        243,
+                        244,
+                        246,
+                        247,
+                        248,
+                        249,
+                        250,
+                        251,
+                        252,
+                        253,
+                        254,
+                        255,
+                        256,
+                        257,
+                        258,
+                        260,
+                        261,
+                        262,
+                        263,
+                        264,
+                        265,
+                        266,
+                        267,
+                        268,
+                        269,
+                        270,
+                        272,
+                        273,
+                        274,
+                        275
+                    ],
+                    "summary": {
+                        "covered_lines": 131,
+                        "num_statements": 131,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 66,
+                        "num_partial_branches": 0,
+                        "covered_branches": 66,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 1,
+                    "executed_branches": [
+                        [
+                            59,
+                            60
+                        ],
+                        [
+                            59,
+                            61
+                        ],
+                        [
+                            70,
+                            71
+                        ],
+                        [
+                            70,
+                            74
+                        ],
+                        [
+                            71,
+                            72
+                        ],
+                        [
+                            71,
+                            73
+                        ],
+                        [
+                            101,
+                            102
+                        ],
+                        [
+                            101,
+                            103
+                        ],
+                        [
+                            103,
+                            104
+                        ],
+                        [
+                            103,
+                            105
+                        ],
+                        [
+                            109,
+                            110
+                        ],
+                        [
+                            109,
+                            111
+                        ],
+                        [
+                            112,
+                            113
+                        ],
+                        [
+                            112,
+                            116
+                        ],
+                        [
+                            116,
+                            117
+                        ],
+                        [
+                            116,
+                            120
+                        ],
+                        [
+                            120,
+                            121
+                        ],
+                        [
+                            120,
+                            122
+                        ],
+                        [
+                            124,
+                            125
+                        ],
+                        [
+                            124,
+                            153
+                        ],
+                        [
+                            125,
+                            126
+                        ],
+                        [
+                            125,
+                            127
+                        ],
+                        [
+                            127,
+                            136
+                        ],
+                        [
+                            127,
+                            139
+                        ],
+                        [
+                            139,
+                            140
+                        ],
+                        [
+                            139,
+                            141
+                        ],
+                        [
+                            142,
+                            143
+                        ],
+                        [
+                            142,
+                            146
+                        ],
+                        [
+                            147,
+                            148
+                        ],
+                        [
+                            147,
+                            151
+                        ],
+                        [
+                            155,
+                            156
+                        ],
+                        [
+                            155,
+                            200
+                        ],
+                        [
+                            156,
+                            161
+                        ],
+                        [
+                            156,
+                            164
+                        ],
+                        [
+                            170,
+                            171
+                        ],
+                        [
+                            170,
+                            172
+                        ],
+                        [
+                            174,
+                            175
+                        ],
+                        [
+                            174,
+                            178
+                        ],
+                        [
+                            178,
+                            183
+                        ],
+                        [
+                            178,
+                            184
+                        ],
+                        [
+                            185,
+                            186
+                        ],
+                        [
+                            185,
+                            187
+                        ],
+                        [
+                            188,
+                            189
+                        ],
+                        [
+                            188,
+                            192
+                        ],
+                        [
+                            193,
+                            194
+                        ],
+                        [
+                            193,
+                            197
+                        ],
+                        [
+                            200,
+                            201
+                        ],
+                        [
+                            200,
+                            202
+                        ],
+                        [
+                            246,
+                            247
+                        ],
+                        [
+                            246,
+                            248
+                        ],
+                        [
+                            248,
+                            249
+                        ],
+                        [
+                            248,
+                            250
+                        ],
+                        [
+                            254,
+                            255
+                        ],
+                        [
+                            254,
+                            256
+                        ],
+                        [
+                            257,
+                            258
+                        ],
+                        [
+                            257,
+                            260
+                        ],
+                        [
+                            262,
+                            263
+                        ],
+                        [
+                            262,
+                            272
+                        ],
+                        [
+                            263,
+                            264
+                        ],
+                        [
+                            263,
+                            265
+                        ],
+                        [
+                            266,
+                            267
+                        ],
+                        [
+                            266,
+                            268
+                        ],
+                        [
+                            268,
+                            269
+                        ],
+                        [
+                            268,
+                            270
+                        ],
+                        [
+                            272,
+                            273
+                        ],
+                        [
+                            272,
+                            274
+                        ]
+                    ],
+                    "missing_branches": []
+                }
+            }
+        },
+        "app/ai/number_guard.py": {
+            "executed_lines": [
+                7,
+                8,
+                9,
+                10,
+                12,
+                15,
+                24,
+                25,
+                28,
+                29,
+                31,
+                40,
+                41,
+                46,
+                47,
+                50,
+                51,
+                52,
+                55,
+                71,
+                72,
+                73,
+                76,
+                77,
+                78,
+                79,
+                80,
+                85,
+                92,
+                94,
+                95,
+                96,
+                97,
+                98,
+                99,
+                100,
+                101,
+                103,
+                106,
+                118,
+                119,
+                120,
+                121,
+                124,
+                125,
+                128,
+                131,
+                132,
+                133,
+                134,
+                136,
+                140,
+                141,
+                142,
+                143,
+                144,
+                145,
+                146,
+                149,
+                150,
+                151,
+                159,
+                162,
+                163,
+                164,
+                167,
+                168,
+                169,
+                170,
+                171,
+                172,
+                173,
+                174,
+                175,
+                176,
+                177,
+                178,
+                179,
+                180,
+                181,
+                183,
+                184,
+                185,
+                186,
+                187,
+                190,
+                191,
+                192,
+                197,
+                203
+            ],
+            "summary": {
+                "covered_lines": 90,
+                "num_statements": 90,
+                "percent_covered": 100.0,
+                "percent_covered_display": "100",
+                "missing_lines": 0,
+                "excluded_lines": 0,
+                "percent_statements_covered": 100.0,
+                "percent_statements_covered_display": "100",
+                "num_branches": 44,
+                "num_partial_branches": 0,
+                "covered_branches": 44,
+                "missing_branches": 0,
+                "percent_branches_covered": 100.0,
+                "percent_branches_covered_display": "100"
+            },
+            "missing_lines": [],
+            "excluded_lines": [],
+            "executed_branches": [
+                [
+                    71,
+                    72
+                ],
+                [
+                    71,
+                    94
+                ],
+                [
+                    72,
+                    73
+                ],
+                [
+                    72,
+                    76
+                ],
+                [
+                    76,
+                    77
+                ],
+                [
+                    76,
+                    78
+                ],
+                [
+                    80,
+                    85
+                ],
+                [
+                    80,
+                    92
+                ],
+                [
+                    95,
+                    96
+                ],
+                [
+                    95,
+                    103
+                ],
+                [
+                    97,
+                    98
+                ],
+                [
+                    97,
+                    99
+                ],
+                [
+                    100,
+                    95
+                ],
+                [
+                    100,
+                    101
+                ],
+                [
+                    118,
+                    119
+                ],
+                [
+                    118,
+                    120
+                ],
+                [
+                    121,
+                    124
+                ],
+                [
+                    121,
+                    125
+                ],
+                [
+                    131,
+                    132
+                ],
+                [
+                    131,
+                    133
+                ],
+                [
+                    133,
+                    134
+                ],
+                [
+                    133,
+                    136
+                ],
+                [
+                    140,
+                    141
+                ],
+                [
+                    140,
+                    203
+                ],
+                [
+                    144,
+                    145
+                ],
+                [
+                    144,
+                    149
+                ],
+                [
+                    151,
+                    159
+                ],
+                [
+                    151,
+                    163
+                ],
+                [
+                    168,
+                    169
+                ],
+                [
+                    168,
+                    171
+                ],
+                [
+                    171,
+                    172
+                ],
+                [
+                    171,
+                    174
+                ],
+                [
+                    175,
+                    176
+                ],
+                [
+                    175,
+                    179
+                ],
+                [
+                    176,
+                    175
+                ],
+                [
+                    176,
+                    177
+                ],
+                [
+                    179,
+                    180
+                ],
+                [
+                    179,
+                    181
+                ],
+                [
+                    185,
+                    186
+                ],
+                [
+                    185,
+                    192
+                ],
+                [
+                    186,
+                    187
+                ],
+                [
+                    186,
+                    191
+                ],
+                [
+                    192,
+                    140
+                ],
+                [
+                    192,
+                    197
+                ]
+            ],
+            "missing_branches": [],
+            "functions": {
+                "VerificationResult.valid": {
+                    "executed_lines": [
+                        52
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 51,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "verify_tool_results_text": {
+                    "executed_lines": [
+                        71,
+                        72,
+                        73,
+                        76,
+                        77,
+                        78,
+                        79,
+                        80,
+                        85,
+                        92,
+                        94,
+                        95,
+                        96,
+                        97,
+                        98,
+                        99,
+                        100,
+                        101,
+                        103
+                    ],
+                    "summary": {
+                        "covered_lines": 19,
+                        "num_statements": 19,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 14,
+                        "num_partial_branches": 0,
+                        "covered_branches": 14,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 55,
+                    "executed_branches": [
+                        [
+                            71,
+                            72
+                        ],
+                        [
+                            71,
+                            94
+                        ],
+                        [
+                            72,
+                            73
+                        ],
+                        [
+                            72,
+                            76
+                        ],
+                        [
+                            76,
+                            77
+                        ],
+                        [
+                            76,
+                            78
+                        ],
+                        [
+                            80,
+                            85
+                        ],
+                        [
+                            80,
+                            92
+                        ],
+                        [
+                            95,
+                            96
+                        ],
+                        [
+                            95,
+                            103
+                        ],
+                        [
+                            97,
+                            98
+                        ],
+                        [
+                            97,
+                            99
+                        ],
+                        [
+                            100,
+                            95
+                        ],
+                        [
+                            100,
+                            101
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "verify_numbers_in_text": {
+                    "executed_lines": [
+                        118,
+                        119,
+                        120,
+                        121,
+                        124,
+                        125
+                    ],
+                    "summary": {
+                        "covered_lines": 6,
+                        "num_statements": 6,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 4,
+                        "num_partial_branches": 0,
+                        "covered_branches": 4,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 106,
+                    "executed_branches": [
+                        [
+                            118,
+                            119
+                        ],
+                        [
+                            118,
+                            120
+                        ],
+                        [
+                            121,
+                            124
+                        ],
+                        [
+                            121,
+                            125
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "_verify": {
+                    "executed_lines": [
+                        131,
+                        132,
+                        133,
+                        134,
+                        136,
+                        140,
+                        141,
+                        142,
+                        143,
+                        144,
+                        145,
+                        146,
+                        149,
+                        150,
+                        151,
+                        159,
+                        162,
+                        163,
+                        164,
+                        167,
+                        168,
+                        169,
+                        170,
+                        171,
+                        172,
+                        173,
+                        174,
+                        175,
+                        176,
+                        177,
+                        178,
+                        179,
+                        180,
+                        181,
+                        183,
+                        184,
+                        185,
+                        186,
+                        187,
+                        190,
+                        191,
+                        192,
+                        197,
+                        203
+                    ],
+                    "summary": {
+                        "covered_lines": 44,
+                        "num_statements": 44,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 26,
+                        "num_partial_branches": 0,
+                        "covered_branches": 26,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 128,
+                    "executed_branches": [
+                        [
+                            131,
+                            132
+                        ],
+                        [
+                            131,
+                            133
+                        ],
+                        [
+                            133,
+                            134
+                        ],
+                        [
+                            133,
+                            136
+                        ],
+                        [
+                            140,
+                            141
+                        ],
+                        [
+                            140,
+                            203
+                        ],
+                        [
+                            144,
+                            145
+                        ],
+                        [
+                            144,
+                            149
+                        ],
+                        [
+                            151,
+                            159
+                        ],
+                        [
+                            151,
+                            163
+                        ],
+                        [
+                            168,
+                            169
+                        ],
+                        [
+                            168,
+                            171
+                        ],
+                        [
+                            171,
+                            172
+                        ],
+                        [
+                            171,
+                            174
+                        ],
+                        [
+                            175,
+                            176
+                        ],
+                        [
+                            175,
+                            179
+                        ],
+                        [
+                            176,
+                            175
+                        ],
+                        [
+                            176,
+                            177
+                        ],
+                        [
+                            179,
+                            180
+                        ],
+                        [
+                            179,
+                            181
+                        ],
+                        [
+                            185,
+                            186
+                        ],
+                        [
+                            185,
+                            192
+                        ],
+                        [
+                            186,
+                            187
+                        ],
+                        [
+                            186,
+                            191
+                        ],
+                        [
+                            192,
+                            140
+                        ],
+                        [
+                            192,
+                            197
+                        ]
+                    ],
+                    "missing_branches": []
+                },
+                "": {
+                    "executed_lines": [
+                        7,
+                        8,
+                        9,
+                        10,
+                        12,
+                        15,
+                        24,
+                        25,
+                        28,
+                        29,
+                        31,
+                        40,
+                        41,
+                        46,
+                        47,
+                        50,
+                        51,
+                        55,
+                        106,
+                        128
+                    ],
+                    "summary": {
+                        "covered_lines": 20,
+                        "num_statements": 20,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 1,
+                    "executed_branches": [],
+                    "missing_branches": []
+                }
+            },
+            "classes": {
+                "ToolEvidence": {
+                    "executed_lines": [],
+                    "summary": {
+                        "covered_lines": 0,
+                        "num_statements": 0,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 15,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "GuardIssue": {
+                    "executed_lines": [],
+                    "summary": {
+                        "covered_lines": 0,
+                        "num_statements": 0,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 41,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "VerificationResult": {
+                    "executed_lines": [
+                        52
+                    ],
+                    "summary": {
+                        "covered_lines": 1,
+                        "num_statements": 1,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 0,
+                        "num_partial_branches": 0,
+                        "covered_branches": 0,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 47,
+                    "executed_branches": [],
+                    "missing_branches": []
+                },
+                "": {
+                    "executed_lines": [
+                        7,
+                        8,
+                        9,
+                        10,
+                        12,
+                        15,
+                        24,
+                        25,
+                        28,
+                        29,
+                        31,
+                        40,
+                        41,
+                        46,
+                        47,
+                        50,
+                        51,
+                        55,
+                        71,
+                        72,
+                        73,
+                        76,
+                        77,
+                        78,
+                        79,
+                        80,
+                        85,
+                        92,
+                        94,
+                        95,
+                        96,
+                        97,
+                        98,
+                        99,
+                        100,
+                        101,
+                        103,
+                        106,
+                        118,
+                        119,
+                        120,
+                        121,
+                        124,
+                        125,
+                        128,
+                        131,
+                        132,
+                        133,
+                        134,
+                        136,
+                        140,
+                        141,
+                        142,
+                        143,
+                        144,
+                        145,
+                        146,
+                        149,
+                        150,
+                        151,
+                        159,
+                        162,
+                        163,
+                        164,
+                        167,
+                        168,
+                        169,
+                        170,
+                        171,
+                        172,
+                        173,
+                        174,
+                        175,
+                        176,
+                        177,
+                        178,
+                        179,
+                        180,
+                        181,
+                        183,
+                        184,
+                        185,
+                        186,
+                        187,
+                        190,
+                        191,
+                        192,
+                        197,
+                        203
+                    ],
+                    "summary": {
+                        "covered_lines": 89,
+                        "num_statements": 89,
+                        "percent_covered": 100.0,
+                        "percent_covered_display": "100",
+                        "missing_lines": 0,
+                        "excluded_lines": 0,
+                        "percent_statements_covered": 100.0,
+                        "percent_statements_covered_display": "100",
+                        "num_branches": 44,
+                        "num_partial_branches": 0,
+                        "covered_branches": 44,
+                        "missing_branches": 0,
+                        "percent_branches_covered": 100.0,
+                        "percent_branches_covered_display": "100"
+                    },
+                    "missing_lines": [],
+                    "excluded_lines": [],
+                    "start_line": 1,
+                    "executed_branches": [
+                        [
+                            71,
+                            72
+                        ],
+                        [
+                            71,
+                            94
+                        ],
+                        [
+                            72,
+                            73
+                        ],
+                        [
+                            72,
+                            76
+                        ],
+                        [
+                            76,
+                            77
+                        ],
+                        [
+                            76,
+                            78
+                        ],
+                        [
+                            80,
+                            85
+                        ],
+                        [
+                            80,
+                            92
+                        ],
+                        [
+                            95,
+                            96
+                        ],
+                        [
+                            95,
+                            103
+                        ],
+                        [
+                            97,
+                            98
+                        ],
+                        [
+                            97,
+                            99
+                        ],
+                        [
+                            100,
+                            95
+                        ],
+                        [
+                            100,
+                            101
+                        ],
+                        [
+                            118,
+                            119
+                        ],
+                        [
+                            118,
+                            120
+                        ],
+                        [
+                            121,
+                            124
+                        ],
+                        [
+                            121,
+                            125
+                        ],
+                        [
+                            131,
+                            132
+                        ],
+                        [
+                            131,
+                            133
+                        ],
+                        [
+                            133,
+                            134
+                        ],
+                        [
+                            133,
+                            136
+                        ],
+                        [
+                            140,
+                            141
+                        ],
+                        [
+                            140,
+                            203
+                        ],
+                        [
+                            144,
+                            145
+                        ],
+                        [
+                            144,
+                            149
+                        ],
+                        [
+                            151,
+                            159
+                        ],
+                        [
+                            151,
+                            163
+                        ],
+                        [
+                            168,
+                            169
+                        ],
+                        [
+                            168,
+                            171
+                        ],
+                        [
+                            171,
+                            172
+                        ],
+                        [
+                            171,
+                            174
+                        ],
+                        [
+                            175,
+                            176
+                        ],
+                        [
+                            175,
+                            179
+                        ],
+                        [
+                            176,
+                            175
+                        ],
+                        [
+                            176,
+                            177
+                        ],
+                        [
+                            179,
+                            180
+                        ],
+                        [
+                            179,
+                            181
+                        ],
+                        [
+                            185,
+                            186
+                        ],
+                        [
+                            185,
+                            192
+                        ],
+                        [
+                            186,
+                            187
+                        ],
+                        [
+                            186,
+                            191
+                        ],
+                        [
+                            192,
+                            140
+                        ],
+                        [
+                            192,
+                            197
+                        ]
+                    ],
+                    "missing_branches": []
+                }
+            }
+        }
+    },
+    "totals": {
+        "covered_lines": 370,
+        "num_statements": 370,
+        "percent_covered": 99.82456140350877,
+        "percent_covered_display": "99",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 200,
+        "num_partial_branches": 1,
+        "covered_branches": 199,
+        "missing_branches": 1,
+        "percent_branches_covered": 99.5,
+        "percent_branches_covered_display": "99"
+    }
+}

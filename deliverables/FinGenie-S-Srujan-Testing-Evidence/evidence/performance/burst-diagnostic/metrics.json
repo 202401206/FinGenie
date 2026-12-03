@@ -1,0 +1,105 @@
+{
+  "scope": "Authenticated dashboard and analysis reads on the isolated local API fixture",
+  "stress_gate": {
+    "p95_ms_max": 1000,
+    "unexpected_error_percent_max": 1,
+    "users_max": 40
+  },
+  "phases": [
+    {
+      "phase": "load",
+      "users": 1,
+      "result_file": "load-01.jtl",
+      "requests": 24,
+      "peak_active_users": 1,
+      "median_ms": 7.0,
+      "p95_ms": 17,
+      "max_ms": 26,
+      "requests_per_second": 118.23,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 24
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "load",
+      "users": 5,
+      "result_file": "load-05.jtl",
+      "requests": 120,
+      "peak_active_users": 5,
+      "median_ms": 28.0,
+      "p95_ms": 42,
+      "max_ms": 51,
+      "requests_per_second": 164.38,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 120
+      },
+      "unexpected_error_percent": 0.0
+    },
+    {
+      "phase": "load",
+      "users": 10,
+      "result_file": "load-10.jtl",
+      "requests": 240,
+      "peak_active_users": 10,
+      "median_ms": 73.0,
+      "p95_ms": 380,
+      "max_ms": 691,
+      "requests_per_second": 91.78,
+      "unexpected_errors": 13,
+      "rate_limited": 0,
+      "status_codes": {
+        "Non HTTP response code: java.net.SocketException": 13,
+        "200": 227
+      },
+      "unexpected_error_percent": 5.42
+    },
+    {
+      "phase": "stress",
+      "users": 15,
+      "result_file": "stress-15.jtl",
+      "requests": 360,
+      "peak_active_users": 15,
+      "median_ms": 70.0,
+      "p95_ms": 102,
+      "max_ms": 151,
+      "requests_per_second": 200.0,
+      "unexpected_errors": 91,
+      "rate_limited": 0,
+      "status_codes": {
+        "Non HTTP response code: java.net.SocketException": 91,
+        "200": 269
+      },
+      "unexpected_error_percent": 25.28
+    },
+    {
+      "phase": "recovery",
+      "users": 5,
+      "result_file": "recovery-05.jtl",
+      "requests": 120,
+      "peak_active_users": 5,
+      "median_ms": 28.0,
+      "p95_ms": 35,
+      "max_ms": 72,
+      "requests_per_second": 163.93,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 120
+      },
+      "unexpected_error_percent": 0.0
+    }
+  ],
+  "stress_stop": "gate exceeded at 15 users",
+  "post_stress_health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "service": "fingenie-api"
+    }
+  }
+}

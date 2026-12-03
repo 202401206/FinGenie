@@ -1,0 +1,7 @@
+Name                          Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------
+app/ai/analysis_evidence.py     148      0     90      1    99%   337->351
+app/ai/claim_guard.py           132      0     66      0   100%
+app/ai/number_guard.py           90      0     44      0   100%
+-------------------------------------------------------------------------
+TOTAL                           370      0    200      1    99%

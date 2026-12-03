@@ -1,0 +1,907 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1796272922942,14,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-14,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,0,0,14
+1796272922942,15,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-5,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,0,0,15
+1796272922942,13,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-7,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,0,0,12
+1796272922942,14,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,14
+1796272922942,15,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,15
+1796272922942,15,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,15
+1796272922942,16,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,0,0,16
+1796272922942,16,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-4,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,0,0,16
+1796272922942,16,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-9,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,0,0,16
+1796272922958,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-5,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,0,0,1
+1796272922959,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-7,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,0,0,0
+1796272922958,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,1
+1796272922959,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,0,0,0
+1796272922959,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-14,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,0,0,0
+1796272922959,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-9,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,0,0,1
+1796272922959,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-5,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,0,0,1
+1796272922959,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,1
+1796272922960,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-7,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,0,0,1
+1796272922960,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,1
+1796272922960,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-9,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,0,0,1
+1796272922960,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,0,0,1
+1796272922960,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-5,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,0,0,1
+1796272922961,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,1
+1796272922961,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,0,0,1
+1796272922961,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-14,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,0,0,1
+1796272922962,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,0,0,0
+1796272922962,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922962,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,1
+1796272922962,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,1
+1796272922962,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-5,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,0,0,1
+1796272922962,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-9,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,0,0,0
+1796272922963,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,1
+1796272922963,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,0,0,1
+1796272922963,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-9,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,0,0,1
+1796272922963,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,1
+1796272922963,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-14,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,0,0,1
+1796272922964,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,1
+1796272922963,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,0,0,1
+1796272922964,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,1
+1796272922965,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922965,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,0,0,1
+1796272922965,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,0,0,1
+1796272922965,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,0
+1796272922965,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-14,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,0,0,0
+1796272922966,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,0
+1796272922966,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,0,0,0
+1796272922966,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,0
+1796272922966,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-14,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,0,0,1
+1796272922966,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,1
+1796272922967,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,0,0,0
+1796272922967,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922967,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,0,0,0
+1796272922967,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,0
+1796272922967,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,1
+1796272922967,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,1
+1796272922968,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922968,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,0,0,0
+1796272922968,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,0,0,0
+1796272922968,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,1
+1796272922969,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,0
+1796272922969,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,0,0,0
+1796272922969,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922968,2,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Broken pipe,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2743,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922970,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,0,0,0
+1796272922970,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,0
+1796272922970,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,1
+1796272922970,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,0,0,1
+1796272922971,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-6,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,0,0,0
+1796272922971,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-1,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,0,0,0
+1796272922971,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,1
+1796272922971,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,1
+1796272922972,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,0
+1796272922972,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,0
+1796272922973,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922973,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Broken pipe,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2743,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922973,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,1
+1796272922973,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,1
+1796272922974,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922974,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922974,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,1
+1796272922974,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,1
+1796272922975,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Broken pipe,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2743,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922975,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922975,1,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,0,0,1
+1796272922976,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,0
+1796272922976,0,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-10,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,0,0,0
+1796272922976,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922977,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,0
+1796272922977,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,1
+1796272922978,0,GET dashboard,Non HTTP response code: java.net.SocketException,Non HTTP response message: Connection reset by peer,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2335,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/dashboard,0,0,0
+1796272922978,1,GET analysis,Non HTTP response code: java.net.SocketException,Non HTTP response message: Broken pipe,Authenticated virtual users 1-8,text,false,"Test failed: code expected to equal /
+
+****** received  : [[[Non HTTP response code: java.net.SocketException]]]
+
+****** comparison: [[[200                                             ]]]
+
+/",2743,0,15,15,http://127.0.0.1:8796/api/workspaces/375136c4-eedc-4d5f-a10d-b0da828fdd51/analysis,0,0,0
+1796272922942,81,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,81,0,13
+1796272922942,85,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,14,14,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,85,0,13
+1796272922942,85,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,14,14,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,85,0,12
+1796272922942,90,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,90,0,14
+1796272922942,90,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,14,14,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,90,0,12
+1796272922961,84,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,84,0,0
+1796272922959,86,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,86,0,1
+1796272922942,109,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,14,14,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,109,0,14
+1796272922963,112,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,112,0,1
+1796272922972,103,GET dashboard,200,OK,Authenticated virtual users 1-6,text,true,,10400,214,14,14,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,103,0,0
+1796272922972,103,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,103,0,0
+1796272922964,113,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,113,0,1
+1796272922977,100,GET dashboard,200,OK,Authenticated virtual users 1-10,text,true,,10400,214,14,14,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/dashboard,100,0,0
+1796272922967,115,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,115,0,0
+1796272923027,85,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,14,14,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,85,0,0
+1796272923027,86,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,14,14,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,85,0,0
+1796272923024,88,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,88,0,0
+1796272923032,86,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,14,14,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,86,0,0
+1796272923032,89,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,14,14,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,89,0,0
+1796272923045,78,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,78,0,0
+1796272923045,78,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,78,0,0
+1796272923051,72,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,14,14,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,72,0,0
+1796272923077,78,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,78,0,0
+1796272923075,81,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,14,14,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,81,0,0
+1796272923075,81,GET analysis,200,OK,Authenticated virtual users 1-6,text,true,,1271,213,14,14,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,81,0,0
+1796272923077,80,GET analysis,200,OK,Authenticated virtual users 1-10,text,true,,1271,213,14,14,http://127.0.0.1:8796/api/workspaces/8af64cce-e2e1-472e-bde4-049e3ee63558/analysis,80,0,0
+1796272923082,86,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,86,0,0
+1796272923075,93,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,93,0,0
+1796272923113,76,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,75,0,0
+1796272923113,76,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,76,0,0
+1796272923113,76,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,76,0,0
+1796272923119,79,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,79,0,0
+1796272923123,78,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,78,0,0
+1796272923122,79,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,79,0,0
+1796272923123,83,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,83,0,0
+1796272923123,89,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,89,0,0
+1796272923156,73,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,73,0,0
+1796272923155,74,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,74,0,0
+1796272923168,65,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,65,0,0
+1796272923156,88,GET dashboard,200,OK,Authenticated virtual users 1-6,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,87,0,0
+1796272923168,76,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,76,0,0
+1796272923189,59,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,59,0,0
+1796272923189,69,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,69,0,0
+1796272923189,69,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,69,0,0
+1796272923198,70,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,70,0,0
+1796272923201,68,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,68,0,0
+1796272923202,68,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,68,0,0
+1796272923206,76,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,76,0,0
+1796272923212,76,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,76,0,0
+1796272923229,74,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,74,0,0
+1796272923229,74,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,74,0,0
+1796272923233,70,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,70,0,0
+1796272923244,70,GET analysis,200,OK,Authenticated virtual users 1-6,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,70,0,0
+1796272923244,71,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,71,0,0
+1796272923248,76,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,76,0,0
+1796272923258,70,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,70,0,0
+1796272923258,71,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,70,0,0
+1796272923268,68,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,68,0,0
+1796272923270,67,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,67,0,0
+1796272923270,67,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,67,0,0
+1796272923282,57,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,57,0,0
+1796272923288,75,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,75,0,0
+1796272923303,60,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,60,0,0
+1796272923303,69,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,69,0,0
+1796272923303,70,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,70,0,0
+1796272923315,67,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,67,0,0
+1796272923324,59,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,59,0,0
+1796272923314,70,GET dashboard,200,OK,Authenticated virtual users 1-6,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,70,0,0
+1796272923329,59,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,59,0,0
+1796272923329,68,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,68,0,0
+1796272923337,71,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,71,0,0
+1796272923337,71,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,71,0,0
+1796272923339,70,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,70,0,0
+1796272923337,82,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,82,0,0
+1796272923363,70,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,70,0,0
+1796272923363,80,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,80,0,0
+1796272923373,70,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,70,0,0
+1796272923373,77,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,77,0,0
+1796272923384,67,GET analysis,200,OK,Authenticated virtual users 1-6,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,67,0,0
+1796272923383,68,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,68,0,0
+1796272923383,68,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,68,0,0
+1796272923397,60,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,60,0,0
+1796272923388,89,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,89,0,0
+1796272923409,69,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,69,0,0
+1796272923409,71,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,71,0,0
+1796272923419,66,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,66,0,0
+1796272923408,77,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,77,0,0
+1796272923433,74,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,74,0,0
+1796272923443,70,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,69,0,0
+1796272923451,67,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,67,0,0
+1796272923450,68,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,68,0,0
+1796272923451,67,GET dashboard,200,OK,Authenticated virtual users 1-6,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,67,0,0
+1796272923443,75,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,75,0,0
+1796272923457,64,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,64,0,0
+1796272923451,75,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,75,0,0
+1796272923478,59,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,59,0,0
+1796272923479,69,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,69,0,0
+1796272923480,69,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,69,0,0
+1796272923485,75,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,75,0,0
+1796272923485,83,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,83,0,0
+1796272923507,76,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,76,0,0
+1796272923513,71,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,71,0,0
+1796272923518,66,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,66,0,0
+1796272923518,68,GET analysis,200,OK,Authenticated virtual users 1-6,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,68,0,0
+1796272923518,68,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,68,0,0
+1796272923518,78,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,78,0,0
+1796272923521,76,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,76,0,0
+1796272923526,84,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,84,0,0
+1796272923537,73,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,73,0,0
+1796272923549,62,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,62,0,0
+1796272923548,78,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,78,0,0
+1796272923560,80,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,80,0,0
+1796272923583,58,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,58,0,0
+1796272923568,73,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,73,0,0
+1796272923584,71,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,71,0,0
+1796272923586,70,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,70,0,0
+1796272923584,73,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,73,0,0
+1796272923596,61,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,61,0,0
+1796272923586,72,GET dashboard,200,OK,Authenticated virtual users 1-6,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,72,0,0
+1796272923597,73,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,73,0,0
+1796272923611,68,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,68,0,0
+1796272923610,69,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,69,0,0
+1796272923626,54,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,54,0,0
+1796272923610,70,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,70,0,0
+1796272923640,68,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,68,0,0
+1796272923641,73,GET dashboard,200,OK,Authenticated virtual users 1-1,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/dashboard,73,0,0
+1796272923641,73,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,72,0,0
+1796272923657,66,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,66,0,0
+1796272923658,66,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,66,0,0
+1796272923656,68,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,68,0,0
+1796272923655,69,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,69,0,0
+1796272923658,69,GET analysis,200,OK,Authenticated virtual users 1-6,text,true,,1271,213,13,13,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,69,0,0
+1796272923671,56,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,56,0,0
+1796272923680,74,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,74,0,0
+1796272923680,75,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,75,0,0
+1796272923680,75,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,75,0,0
+1796272923680,75,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,75,0,0
+1796272923708,59,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,59,0,0
+1796272923714,77,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,13,13,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,76,0,0
+1796272923714,84,GET analysis,200,OK,Authenticated virtual users 1-1,text,true,,1271,212,13,13,http://127.0.0.1:8796/api/workspaces/9974932c-8ff3-4baa-b5c8-eda23721ba5e/analysis,84,0,0
+1796272923724,74,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,13,13,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,74,0,0
+1796272923724,74,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,12,12,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,74,0,0
+1796272923723,75,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,12,12,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,75,0,0
+1796272923727,74,GET dashboard,200,OK,Authenticated virtual users 1-6,text,true,,10400,214,12,12,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/dashboard,74,0,0
+1796272923724,77,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,12,12,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,77,0,0
+1796272923727,96,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,12,12,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,96,0,0
+1796272923754,80,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,12,12,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,80,0,0
+1796272923755,81,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,12,12,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,81,0,0
+1796272923755,81,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,12,12,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,81,0,0
+1796272923755,82,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,12,12,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,82,0,0
+1796272923767,77,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,12,12,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,77,0,0
+1796272923791,73,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,12,12,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,73,0,0
+1796272923798,82,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,12,12,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,82,0,0
+1796272923798,84,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,12,12,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,84,0,0
+1796272923798,92,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,12,12,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,92,0,0
+1796272923801,91,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,12,12,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,91,0,0
+1796272923801,96,GET analysis,200,OK,Authenticated virtual users 1-6,text,true,,1271,213,12,12,http://127.0.0.1:8796/api/workspaces/91ad9d26-5a6f-4314-9a90-99346ad63769/analysis,96,0,0
+1796272923824,79,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,79,0,0
+1796272923838,84,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,84,0,0
+1796272923834,96,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,96,0,0
+1796272923836,95,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,95,0,0
+1796272923837,96,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,96,0,0
+1796272923844,96,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,96,0,0
+1796272923864,94,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,94,0,0
+1796272923890,80,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,80,0,0
+1796272923892,80,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,80,0,0
+1796272923881,92,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,92,0,0
+1796272923883,98,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,98,0,0
+1796272923903,79,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,79,0,0
+1796272923923,75,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,75,0,0
+1796272923933,72,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,72,0,0
+1796272923931,75,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,75,0,0
+1796272923931,75,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,75,0,0
+1796272923941,74,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,74,0,0
+1796272923959,70,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,70,0,0
+1796272923973,75,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,75,0,0
+1796272923971,77,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,77,0,0
+1796272923982,69,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,68,0,0
+1796272923973,83,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,83,0,0
+1796272923982,87,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,87,0,0
+1796272924006,72,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,72,0,0
+1796272923998,80,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,80,0,0
+1796272924006,83,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,83,0,0
+1796272924006,85,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,85,0,0
+1796272924029,64,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,64,0,0
+1796272924015,80,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,80,0,0
+1796272924048,100,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,100,0,0
+1796272924048,101,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,101,0,0
+1796272924051,100,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,100,0,0
+1796272924070,81,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,81,0,0
+1796272924056,105,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,105,0,0
+1796272924078,105,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,105,0,0
+1796272924094,98,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,98,0,0
+1796272924091,101,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,101,0,0
+1796272924090,102,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,102,0,0
+1796272924078,115,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,115,0,0
+1796272924095,126,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,126,0,0
+1796272924151,78,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,78,0,0
+1796272924150,80,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,80,0,0
+1796272924149,82,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,82,0,0
+1796272924151,81,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,81,0,0
+1796272924162,86,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,86,0,0
+1796272924183,77,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,77,0,0
+1796272924192,68,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,68,0,0
+1796272924192,71,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,71,0,0
+1796272924193,70,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,70,0,0
+1796272924192,72,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,72,0,0
+1796272924222,66,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,66,0,0
+1796272924230,63,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,63,0,0
+1796272924231,69,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,69,0,0
+1796272924230,71,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,71,0,0
+1796272924232,74,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,74,0,0
+1796272924260,69,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,69,0,0
+1796272924260,72,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,72,0,0
+1796272924248,84,GET dashboard,200,OK,Authenticated virtual users 1-14,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/dashboard,84,0,0
+1796272924263,70,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,70,0,0
+1796272924263,75,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,75,0,0
+1796272924264,87,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,11,11,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,87,0,0
+1796272924288,76,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,76,0,0
+1796272924293,73,GET dashboard,200,OK,Authenticated virtual users 1-9,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/dashboard,73,0,0
+1796272924301,66,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,66,0,0
+1796272924306,62,GET dashboard,200,OK,Authenticated virtual users 1-5,text,true,,10400,213,11,11,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/dashboard,62,0,0
+1796272924301,70,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,11,11,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,70,0,0
+1796272924332,77,GET analysis,200,OK,Authenticated virtual users 1-14,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/31120750-7725-4fd9-a964-ea5a4812aaca/analysis,77,0,0
+1796272924333,77,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,11,11,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,77,0,0
+1796272924332,78,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,10,10,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,78,0,0
+1796272924330,80,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,10,10,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,80,0,0
+1796272924338,88,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,10,10,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,88,0,0
+1796272924351,75,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,10,10,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,75,0,0
+1796272924365,67,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,10,10,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,67,0,0
+1796272924367,65,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,10,10,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,65,0,0
+1796272924367,65,GET analysis,200,OK,Authenticated virtual users 1-9,text,true,,1271,212,10,10,http://127.0.0.1:8796/api/workspaces/d45146ec-0954-497d-89a6-fc530422203f/analysis,65,0,0
+1796272924368,72,GET analysis,200,OK,Authenticated virtual users 1-5,text,true,,1271,212,9,9,http://127.0.0.1:8796/api/workspaces/e5ac82b9-475d-4091-9b57-7517d0be9b3f/analysis,71,0,0
+1796272924372,71,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,8,8,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,71,0,0
+1796272924410,59,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,8,8,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,59,0,0
+1796272924410,60,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,8,8,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,60,0,0
+1796272924410,67,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,8,8,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,67,0,0
+1796272924426,51,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,8,8,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,51,0,0
+1796272924432,51,GET dashboard,200,OK,Authenticated virtual users 1-7,text,true,,10400,213,8,8,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/dashboard,51,0,0
+1796272924426,58,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,8,8,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,58,0,0
+1796272924432,59,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,8,8,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,59,0,0
+1796272924443,50,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,8,8,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,50,0,0
+1796272924470,129,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,8,8,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,129,0,0
+1796272924470,130,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,8,8,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,130,0,0
+1796272924477,134,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,8,8,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,134,0,0
+1796272924477,134,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,8,8,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,134,0,0
+1796272924484,138,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,8,8,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,138,0,0
+1796272924483,151,GET analysis,200,OK,Authenticated virtual users 1-7,text,true,,1271,212,8,8,http://127.0.0.1:8796/api/workspaces/84bb5518-9364-4dea-b492-8c8d85c67774/analysis,151,0,0
+1796272924491,145,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,7,7,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,145,0,0
+1796272924493,145,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,7,7,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,145,0,0
+1796272924611,53,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,7,7,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,53,0,0
+1796272924600,64,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,7,7,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,64,0,0
+1796272924600,64,GET dashboard,200,OK,Authenticated virtual users 1-4,text,true,,10400,213,7,7,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/dashboard,64,0,0
+1796272924612,53,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,7,7,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,53,0,0
+1796272924624,45,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,7,7,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,45,0,0
+1796272924636,40,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,7,7,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,40,0,0
+1796272924638,40,GET dashboard,200,OK,Authenticated virtual users 1-12,text,true,,10400,214,7,7,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/dashboard,40,0,0
+1796272924664,36,GET dashboard,200,OK,Authenticated virtual users 1-13,text,true,,10400,213,7,7,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/dashboard,36,0,0
+1796272924664,37,GET dashboard,200,OK,Authenticated virtual users 1-2,text,true,,10400,214,7,7,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/dashboard,37,0,0
+1796272924664,37,GET analysis,200,OK,Authenticated virtual users 1-4,text,true,,1271,212,7,7,http://127.0.0.1:8796/api/workspaces/1f8ed149-3011-4114-86c4-62bd2f159990/analysis,37,0,0
+1796272924665,42,GET dashboard,200,OK,Authenticated virtual users 1-11,text,true,,10400,214,6,6,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/dashboard,42,0,0
+1796272924670,47,GET dashboard,200,OK,Authenticated virtual users 1-15,text,true,,10400,214,6,6,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/dashboard,47,0,0
+1796272924677,41,GET dashboard,200,OK,Authenticated virtual users 1-3,text,true,,10400,213,6,6,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/dashboard,41,0,0
+1796272924678,40,GET analysis,200,OK,Authenticated virtual users 1-12,text,true,,1271,213,6,6,http://127.0.0.1:8796/api/workspaces/9191f986-a846-4ccc-9969-5c7e2a2f02a9/analysis,40,0,0
+1796272924700,32,GET analysis,200,OK,Authenticated virtual users 1-13,text,true,,1271,212,5,5,http://127.0.0.1:8796/api/workspaces/3a1817a6-589e-42f6-8b2c-ad3c76140a52/analysis,32,0,0
+1796272924701,32,GET analysis,200,OK,Authenticated virtual users 1-2,text,true,,1271,213,4,4,http://127.0.0.1:8796/api/workspaces/dc6654cd-5000-4470-9090-86c17a69f022/analysis,32,0,0
+1796272924708,26,GET analysis,200,OK,Authenticated virtual users 1-11,text,true,,1271,213,3,3,http://127.0.0.1:8796/api/workspaces/a428839d-be69-491c-8aa7-2c2fd4761607/analysis,26,0,0
+1796272924718,24,GET analysis,200,OK,Authenticated virtual users 1-3,text,true,,1271,212,2,2,http://127.0.0.1:8796/api/workspaces/c23fd9d1-b3d6-4741-87a1-4e0e540045bf/analysis,24,0,0
+1796272924718,24,GET analysis,200,OK,Authenticated virtual users 1-15,text,true,,1271,213,2,2,http://127.0.0.1:8796/api/workspaces/d3aab620-da81-4851-94a3-d797ea730034/analysis,24,0,0

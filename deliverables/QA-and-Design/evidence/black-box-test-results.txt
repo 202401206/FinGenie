@@ -1,0 +1,84 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- <REPO_ROOT>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <REPO_ROOT>\backend
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 68 items
+
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_001_standard_credit_summation PASSED [  1%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_002_standard_debit_summation PASSED [  2%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_003_net_cash_flow_calculation PASSED [  4%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_004_negative_net_cash_flow PASSED [  5%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_005_reject_negative_credit PASSED [  7%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_006_reject_negative_debit PASSED [  8%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_007_opening_balance_extraction PASSED [ 10%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_008_closing_balance_extraction PASSED [ 11%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_009_negative_overdraft_balance PASSED [ 13%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_010_perfect_balance_reconciliation PASSED [ 14%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_011_reconciliation_mismatch_detection PASSED [ 16%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_012_reconciliation_with_excluded_metric PASSED [ 17%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_013_zero_activity_matching_balances PASSED [ 19%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_014_empty_transactions_balance_mismatch PASSED [ 20%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_015_empty_transactions_missing_opening_balance PASSED [ 22%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_016_empty_transactions_missing_closing_balance PASSED [ 23%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_017_omitted_transactions_key PASSED [ 25%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_018_missing_currency_policy PASSED [ 26%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_019_source_refs_preserved_on_missing_currency PASSED [ 27%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_020_empty_or_whitespace_currency[] PASSED [ 29%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_020_empty_or_whitespace_currency[   ] PASSED [ 30%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_021_invalid_non_string_currency_schema[123] PASSED [ 32%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_021_invalid_non_string_currency_schema[bad_currency1] PASSED [ 33%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_022_valid_international_grouping PASSED [ 35%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_023_valid_indian_grouping PASSED [ 36%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_024_negative_grouped_balances PASSED [ 38%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_025_malformed_comma_grouping_rejection[1,00] PASSED [ 39%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_025_malformed_comma_grouping_rejection[1,0000] PASSED [ 41%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_025_malformed_comma_grouping_rejection[,100] PASSED [ 42%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_025_malformed_comma_grouping_rejection[100,] PASSED [ 44%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_025_malformed_comma_grouping_rejection[1,2,3] PASSED [ 45%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_025_malformed_comma_grouping_rejection[1,500.0,0] PASSED [ 47%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_026_non_finite_nan_rejection[NaN] PASSED [ 48%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_026_non_finite_nan_rejection[nan0] PASSED [ 50%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_026_non_finite_nan_rejection[nan1] PASSED [ 51%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_027_non_finite_infinity_rejection[Infinity] PASSED [ 52%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_027_non_finite_infinity_rejection[-inf] PASSED [ 54%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_027_non_finite_infinity_rejection[inf] PASSED [ 55%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_028_boolean_coercion_rejection[True] PASSED [ 57%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_028_boolean_coercion_rejection[False] PASSED [ 58%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_029_large_value_precision_preservation PASSED [ 60%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_030_zero_source_row_validation PASSED [ 61%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_031_negative_source_row_validation PASSED [ 63%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_032_missing_source_locations PASSED [ 64%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_033_malformed_source_locations[invalid] PASSED [ 66%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_033_malformed_source_locations[123] PASSED [ 67%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_034_contract_fixture_exact_equivalence PASSED [ 69%]
+backend\tests\system\test_black_box_system.py::TestProposedBankKpiBlackBoxSuite::test_tc_bb_bnk_035_rest_analysis_wire_response_precision PASSED [ 70%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_001_public_health_requires_no_auth PASSED [ 72%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_002_auth_required_and_me_verification PASSED [ 73%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_003_upload_validation_failures PASSED [ 75%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_004_tenant_isolation_and_not_found_equivalence PASSED [ 76%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_005_projections_eligibility_and_error_states PASSED [ 77%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_006_ai_summary_chat_validation_and_rate_limit PASSED [ 79%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_007_settings_preferences_and_data_deletion PASSED [ 80%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_008_dashboard_not_ready_and_attempt_journal PASSED [ 82%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_009_number_guard_rejects_fabricated_ai_output PASSED [ 83%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_010_balance_sheet_transactions_409_and_pagination_bounds PASSED [ 85%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_011_not_ready_document_and_manual_recovery_cleaned PASSED [ 86%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_012_manual_recovery_preserves_completed_receipt PASSED [ 88%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_013_upload_rate_limit_enforces_429 PASSED [ 89%]
+backend\tests\system\test_black_box_system.py::TestEndToEndBlackBoxApiWorkflows::test_tc_bb_sys_014_auth_unavailable_when_unconfigured PASSED [ 91%]
+backend\tests\system\test_black_box_system.py::TestExtendedBankAnalyticsBlackBoxSuite::test_tc_bb_ext_001_monthly_cash_flow_analyzer PASSED [ 92%]
+backend\tests\system\test_black_box_system.py::TestExtendedBankAnalyticsBlackBoxSuite::test_tc_bb_ext_002_duplicate_transaction_detector PASSED [ 94%]
+backend\tests\system\test_black_box_system.py::TestExtendedBankAnalyticsBlackBoxSuite::test_tc_bb_ext_003_recurring_transaction_detector PASSED [ 95%]
+backend\tests\system\test_black_box_system.py::TestExtendedBankAnalyticsBlackBoxSuite::test_tc_bb_ext_004_spending_category_analyzer PASSED [ 97%]
+backend\tests\system\test_black_box_system.py::TestExtendedBankAnalyticsBlackBoxSuite::test_tc_bb_ext_005_unusual_transaction_detector PASSED [ 98%]
+backend\tests\system\test_black_box_system.py::TestExtendedBankAnalyticsBlackBoxSuite::test_tc_bb_ext_006_immutability_of_canonical_input PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <REPO_ROOT>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 68 passed, 1 warning in 4.56s ========================

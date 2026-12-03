@@ -1,0 +1,155 @@
+classDiagram
+    class SourceMetadata {
+        +UUID document_id
+        +str | None sheet_name
+    }
+
+    class SourceLocation {
+        +int source_row
+    }
+
+    class UnmappedItem {
+        +int source_row
+        +str raw_label
+        +str raw_value
+        +str reason
+    }
+
+    class BankTransaction {
+        +date date
+        +str description
+        +Decimal debit
+        +Decimal credit
+        +Decimal balance
+        +int source_row
+    }
+
+    class BankStatement {
+        +str | None bank
+        +str | None account_holder
+        +str | None account_type
+        +str | None currency
+        +date | None period_start
+        +date | None period_end
+        +Decimal | None opening_balance
+        +Decimal | None closing_balance
+        +list~BankTransaction~ transactions
+        +list~UnmappedItem~ unmapped
+        +SourceMetadata source_metadata
+        +dict~str, SourceLocation~ source_locations
+        +validate_currency(value)
+        +validate_period_dates()
+    }
+
+    class LineItem {
+        +str canonical_field
+        +str raw_label
+        +Decimal | None value
+        +int source_row
+    }
+
+    class SectionItems {
+        +list~LineItem~ current
+        +list~LineItem~ non_current
+        +Decimal | None total
+    }
+
+    class Equity {
+        +Decimal | None share_capital
+        +Decimal | None retained_earnings
+        +Decimal | None total
+    }
+
+    class BalanceSheet {
+        +str | None company
+        +date reporting_date
+        +str | None currency
+        +int | None unit_scale
+        +SectionItems assets
+        +SectionItems liabilities
+        +Equity equity
+        +list~UnmappedItem~ unmapped
+        +SourceMetadata source_metadata
+        +dict~str, SourceLocation~ source_locations
+        +validate_currency(value)
+        +validate_unit_scale(value)
+    }
+
+    class SourceRefModel {
+        +str document_id
+        +str | None sheet_name
+        +list~int~ source_rows
+        +list~str~ field_paths
+    }
+
+    class AnalysisSourceRef {
+        +UUID document_id
+        +list~int~ source_rows
+    }
+
+    class ProjectionSourceRef {
+        +list~str~ field_paths
+    }
+
+    class AnalysisMetric {
+        +str key
+        +str unit
+        +Decimal | None value
+        +str status
+        +str | None reason
+        +str calculation_id
+        +list~AnalysisSourceRef~ source_refs
+    }
+
+    class WorkspaceAnalysisResponse {
+        +UUID workspace_id
+        +DocumentType document_type
+        +str | None currency
+        +str reliability
+        +list~AnalysisMetric~ metrics
+        +list~str~ warnings
+        +to_wire_json() str
+    }
+
+    class WorkspaceDashboardResponse {
+        +UUID workspace_id
+        +UUID document_id
+        +DocumentType document_type
+        +DashboardMetadata metadata
+        +WorkspaceAnalysisResponse analysis
+        +list~DashboardChart~ charts
+        +list~DashboardEntry~ largest_inflows
+        +list~DashboardEntry~ largest_outflows
+        +to_wire_json() str
+    }
+
+    class WorkspaceProjectionsResponse {
+        +UUID workspace_id
+        +UUID document_id
+        +str currency
+        +str method
+        +str calculation_id
+        +int history_months
+        +date history_start
+        +date history_end
+        +str baseline_month
+        +list~ProjectionPoint~ points
+        +CashRunway runway
+        +list~str~ assumptions
+        +list~ProjectionSourceRef~ source_refs
+        +to_wire_json() str
+    }
+
+    BankStatement *-- BankTransaction
+    BankStatement *-- SourceMetadata
+    BankStatement *-- SourceLocation
+    BankStatement *-- UnmappedItem
+    BalanceSheet *-- SectionItems
+    SectionItems *-- LineItem
+    BalanceSheet *-- Equity
+    SourceRefModel <|-- AnalysisSourceRef
+    AnalysisSourceRef <|-- ProjectionSourceRef
+    WorkspaceAnalysisResponse *-- AnalysisMetric
+    AnalysisMetric *-- AnalysisSourceRef
+    WorkspaceDashboardResponse *-- WorkspaceAnalysisResponse
+    WorkspaceProjectionsResponse *-- ProjectionSourceRef

@@ -1,0 +1,88 @@
+{
+  "evidence_commit": "117e39c639e33a1b35aed8c665f89e647e6b8bae",
+  "tester": "Anshuman Bhagat",
+  "base_commit": "01348d72584e7aad98e7eb0913ca48ba7a193b89",
+  "tested_source_fingerprint": "3c549f2d5d3af45788f00671ce05f1f3f0c7abda6984b7c08aed41b552e9a42e",
+  "environment": {
+    "python": "3.14.7",
+    "os": "Windows",
+    "api": "FastAPI TestClient/ASGI",
+    "database": "disposable PGlite SQL/RLS",
+    "auth_storage": "synthetic HTTP transport",
+    "providers": "mocked/offline"
+  },
+  "cases": [
+    {
+      "id": "AN-API-002",
+      "title": "Verified authentication",
+      "input": "Missing/malformed/expired synthetic bearer; upstream faults",
+      "steps": "GET /api/me using each identity condition",
+      "expected": "401 Bearer, verified UUID, or safe 503; no raw upstream details",
+      "status": "PASS",
+      "actual": "19 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-004",
+      "title": "Two-user isolation",
+      "input": "Owned/foreign/missing saved workspace IDs",
+      "steps": "Read derived routes as both users; compare missing/foreign failures",
+      "expected": "Foreign/missing IDs are indistinguishable and never invoke AI",
+      "status": "PASS",
+      "actual": "4 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-006",
+      "title": "Chat contract and shared quota",
+      "input": "Nonblank/blank/Unicode/extra-field questions; summary/chat attempts",
+      "steps": "POST explicit messages and exercise shared allowance",
+      "expected": "Strict 422, verified response/disclaimer; actual Retry-After on application 429",
+      "status": "PASS",
+      "actual": "72 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-007",
+      "title": "Preferences and scoped deletion",
+      "input": "Two owners, preferences, bank/balance sources, deletion keys",
+      "steps": "Patch preferences; delete/retry; query old and foreign workspace IDs",
+      "expected": "Preferences/source currency preserved; own old data revoked; other user survives",
+      "status": "PASS",
+      "actual": "36 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-009",
+      "title": "Provider safety and numeric verification",
+      "input": "Mocked provider timeout/429/500/503 and invented amount",
+      "steps": "POST chat with provider faults; inspect response and deterministic reads",
+      "expected": "Safe 429/502/503 without partial text; projections remain available",
+      "status": "PASS",
+      "actual": "8 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-010",
+      "title": "Interrupted upload and safe cleanup",
+      "input": "Lost replies, expired storage identity, cleanup/settlement failure",
+      "steps": "Find original attempt; recover repeatedly; inspect rows/source bytes",
+      "expected": "Pending remains unavailable; original IDs retained; incomplete data cleans safely",
+      "status": "PASS",
+      "actual": "11 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-011",
+      "title": "Recovery consistency and conflict",
+      "input": "Verified terminal journals and mismatched original context",
+      "steps": "Attempt recovery with stale/foreign/conflicting context",
+      "expected": "No overwrite of verified data; conflict requires review; no leaked private context",
+      "status": "PASS",
+      "actual": "17 passed; 0 failed; 0 skipped; 0 missing selectors"
+    },
+    {
+      "id": "AN-API-012",
+      "title": "Dependency failure boundaries",
+      "input": "Verified caller; denied database/generation/journal requests",
+      "steps": "Return controlled upstream failures after identity verification",
+      "expected": "Safe status/code; no parser/storage writes; no raw diagnostics",
+      "status": "PASS",
+      "actual": "6 passed; 0 failed; 0 skipped; 0 missing selectors"
+    }
+  ]
+}

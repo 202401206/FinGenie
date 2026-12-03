@@ -1,0 +1,17 @@
+WARNING: package sun.awt.X11 not in java.desktop
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+WARN StatusConsoleListener The use of package scanning to locate plugins is deprecated and will be removed in a future release
+Creating summariser <summary>
+Created the tree successfully using /Users/ssrujan/Documents/Codex/2026-10-14/slack-plugin-slack-openai-curated-remote-2/outputs/FinGenie-Srujan-Testing/release-hosted-retest/hosted-read-only.jmx
+Starting standalone test @ 2026 Dec 3 20:56:43 IST (1796311603433)
+Waiting for possible Shutdown/StopTestNow/HeapDump/ThreadDump message on port 4445
+Warning: Nashorn engine is planned to be removed from a future JDK release
+summary +      9 in 00:00:17 =    0.5/s Avg:   858 Min:   580 Max:  1100 Err:     0 (0.00%) Active: 1 Started: 1 Finished: 0
+summary +     15 in 00:00:30 =    0.5/s Avg:   874 Min:   698 Max:  1633 Err:     0 (0.00%) Active: 1 Started: 1 Finished: 0
+summary =     24 in 00:00:47 =    0.5/s Avg:   868 Min:   580 Max:  1633 Err:     0 (0.00%)
+summary +      7 in 00:00:14 =    0.5/s Avg:   850 Min:   610 Max:  1093 Err:     0 (0.00%) Active: 0 Started: 1 Finished: 1
+summary =     31 in 00:01:02 =    0.5/s Avg:   864 Min:   580 Max:  1633 Err:     0 (0.00%)
+Tidying up ...    @ 2026 Dec 3 20:57:45 IST (1796311665343)
+... end of run
