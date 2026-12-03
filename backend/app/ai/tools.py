@@ -83,7 +83,7 @@ def merge_source_refs(tool_results: list["ToolResult"]) -> list[SourceRefModel]:
 
     return [
         SourceRefModel(
-            document_id=doc_id,
+            document_id=str(doc_id or ""),
             sheet_name=sheet,
             source_rows=sorted(list(rows)),
             field_paths=paths,
