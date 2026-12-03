@@ -90,6 +90,14 @@ def _extract_line_items_total(
     return total, source_rows, field_paths
 
 
+def _get_positive_unit_scale(statement_data: dict[str, Any]) -> Decimal | None:
+    """Extracts unit_scale and ensures it is a finite positive Decimal."""
+    scale_val = _to_decimal(statement_data.get("unit_scale"))
+    if scale_val is None or scale_val <= Decimal("0"):
+        return None
+    return scale_val
+
+
 def calculate_working_capital(statement_data: dict[str, Any]) -> dict[str, Any]:
     """Calculates Working Capital: (Current Assets - Current Liabilities) * unit_scale.
 
@@ -118,14 +126,14 @@ def calculate_working_capital(statement_data: dict[str, Any]) -> dict[str, Any]:
             "source_refs": [],
         }
 
-    scale_val = _to_decimal(statement_data.get("unit_scale"))
+    scale_val = _get_positive_unit_scale(statement_data)
     if scale_val is None:
         return {
             "key": "working_capital",
             "value": None,
             "unit": currency or "unknown",
             "status": STATUS_UNAVAILABLE,
-            "reason": "Missing required 'unit_scale' in balance sheet data.",
+            "reason": "Missing or non-positive 'unit_scale' in balance sheet data.",
             "calculation_id": CALCULATION_ID_WORKING_CAPITAL,
             "source_refs": [],
         }
@@ -408,10 +416,10 @@ def analyze_balance_sheet(
         warnings.append("Missing statement currency; monetary units unconfirmed.")
         currency = "unknown"
 
-    scale_val = _to_decimal(statement_data.get("unit_scale"))
+    scale_val = _get_positive_unit_scale(statement_data)
     if scale_val is None:
         reliability = RELIABILITY_INSUFFICIENT_DATA
-        warnings.append("Missing unit_scale in balance sheet data.")
+        warnings.append("Missing or non-positive unit_scale in balance sheet data.")
 
     wc_metric = calculate_working_capital(statement_data)
     diff_metric = calculate_balance_difference(statement_data)
@@ -427,7 +435,10 @@ def analyze_balance_sheet(
         reliability = RELIABILITY_INSUFFICIENT_DATA
         if diff_metric["reason"]:
             warnings.append(diff_metric["reason"])
-    elif diff_metric["value"] != Decimal("0"):
+    elif (
+        diff_metric["value"] != Decimal("0")
+        and reliability != RELIABILITY_INSUFFICIENT_DATA
+    ):
         reliability = RELIABILITY_UNRELIABLE
         warnings.append(
             f"Balance sheet reconciliation failed: Assets != Liabilities + Equity (discrepancy: {diff_metric['value']})."

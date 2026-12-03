@@ -408,3 +408,26 @@ def test_negative_working_capital_and_decimal_precision() -> None:
     envelope = analyze_balance_sheet(statement)
     assert envelope["reliability"] == "valid"
     assert envelope["warnings"] == []
+
+
+def test_non_positive_unit_scale_and_reliability_precedence() -> None:
+    """Reject zero/negative unit_scale and keep insufficient_data precedence."""
+    base = load_fixture("balance-sheet.json")
+
+    for bad_scale in (0, -1000, "0", "-5"):
+        invalid_scale = {**base, "unit_scale": bad_scale}
+        wc = calculate_working_capital(invalid_scale)
+        assert wc["status"] == STATUS_UNAVAILABLE
+        assert "non-positive" in wc["reason"]
+
+        analysis = analyze_balance_sheet(invalid_scale)
+        assert analysis["reliability"] == RELIABILITY_INSUFFICIENT_DATA
+        assert any("unit_scale" in w for w in analysis["warnings"])
+
+    unbalanced_zero_scale = {
+        **base,
+        "unit_scale": 0,
+        "assets": {**base["assets"], "total": 999},
+    }
+    precedence_analysis = analyze_balance_sheet(unbalanced_zero_scale)
+    assert precedence_analysis["reliability"] == RELIABILITY_INSUFFICIENT_DATA
