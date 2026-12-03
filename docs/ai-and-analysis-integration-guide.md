@@ -104,7 +104,7 @@ result_metric = calculate_net_cash_flow(workspace_data)
 
 Prince's AI tool engine routes balance sheet analysis, liquidity questions, and reconciliation checks directly to your functions.
 
-### Expected Function Signatures:
+### Implemented Function Signatures & Guards:
 ```python
 from typing import Any
 
@@ -115,7 +115,7 @@ def calculate_working_capital(statement_data: dict[str, Any]) -> dict[str, Any]:
         working_capital = (sum(current_assets) - sum(current_liabilities)) * unit_scale
     
     Rules:
-        - unit_scale comes from statement_data["unit_scale"] (1 = units, 1000 = thousands, 100000 = lakhs, 10000000 = crores).
+        - unit_scale comes from statement_data["unit_scale"] (1 = units, 1000 = thousands, 100000 = lakhs, 10000000 = crores) and must be finite and strictly positive (> 0).
         - Value is converted to base currency (e.g., INR 7,000,000).
         - calculation_id: "balance_sheet.working_capital.v1"
         - Traceability: collects source_rows from unit_scale and all contributing asset/liability line items.
@@ -142,18 +142,31 @@ def calculate_balance_difference(statement_data: dict[str, Any]) -> dict[str, An
     Rules:
         - A difference of Decimal("0") indicates a perfectly balanced statement.
         - calculation_id: "balance_sheet.balance_difference.v1"
-        - Traceability: points to source_rows of assets.total, liabilities.total, and equity.total.
+        - Traceability: points to source_rows of unit_scale, assets.total, liabilities.total, and equity.total.
     """
     ...
 
-def analyze_balance_sheet(statement_data: dict[str, Any], workspace_id: str | None = None) -> dict[str, Any]:
-    """Generates the full financial analysis envelope matching contracts/examples/balance-sheet-analysis.json."""
+def analyze_balance_sheet(
+    statement_data: dict[str, Any],
+    workspace_id: str | None = None,
+    *,
+    include_current_ratio: bool = False,
+) -> dict[str, Any]:
+    """Generates the full financial analysis envelope matching contracts/examples/balance-sheet-analysis.json.
+    Rejects booleans, non-finite values (NaN/Infinity), and non-positive unit_scale (preserving insufficient_data precedence).
+    """
+    ...
+
+def serialize_analysis_result(analysis: dict[str, Any]) -> dict[str, Any]:
+    """Serializes Decimal metric values into JSON-safe int/float primitives while leaving invalid inputs safe."""
     ...
 ```
 
-### Reference Fixtures for Aarushi:
+### Reference Fixtures & Final Evidence for Aarushi:
 - Input JSON structure: [`contracts/examples/balance-sheet.json`](../contracts/examples/balance-sheet.json)
 - Expected Analysis Output: [`contracts/examples/balance-sheet-analysis.json`](../contracts/examples/balance-sheet-analysis.json)
+- Module Specification & Scenarios: [`backend/app/analysis/README-balance-sheet-analytics.md`](../backend/app/analysis/README-balance-sheet-analytics.md)
+- Final Coverage & White-Box Branch Matrix (17/17 tests, 185/185 statements, 78/78 branches — 100%): [`submission/aarushi/README.md`](../submission/aarushi/README.md) & [`submission/aarushi/white-box-branch-matrix.md`](../submission/aarushi/white-box-branch-matrix.md)
 
 ---
 
