@@ -127,7 +127,7 @@ The original live responses in Section 7 are historical observations from the fi
 
 The local follow-up also tested an answer containing **1,000 repeated INR amounts in 18,000 characters**, using 50 measured executions after five warm-up calls. Its median was **252.3272 ms**, p95 was **270.9883 ms**, and maximum was **368.0420 ms**. This input took substantially longer than the single-amount padded inputs, showing that both answer length and the number of amounts affect validation time. The follow-up local evidence records this case and fresh measurements of the earlier local workloads. The original live measurements remain in their original evidence file.
 
-Repeated live attacks and concurrent-user tests remain outside these measurements.
+Repeated live attacks and concurrent-user tests were outside the November measurements. The December load results are below.
 
 ## 10. Overall verification
 
@@ -172,3 +172,22 @@ New runs record the number of attempted and completed provider calls for each su
 - [Follow-up local measurements](testing-evidence/non-functional-local-followup.json)
 - [Measurements and live responses](testing-evidence/non-functional-results.json)
 - [Full backend test output](testing-evidence/backend-tests.txt)
+
+## 12. December load, stress and release checks
+
+| Campaign | Tested revision and environment | Result |
+| --- | --- | --- |
+| Paced local load and stress | `e08b026`, isolated local fixture | 2,424 passed. At 10 clients p95 was 40 ms. At 40 clients p95 was 165 ms. Five-client recovery passed. |
+| Release-code local stress and recovery | `2f529fe`, isolated local fixture | 960 passed across 15 and 20 stress clients and five recovery clients. At 20 clients p95 was 139 ms. Health returned HTTP 200 after recovery. |
+| Deployed two-account read checks | `2f529fe`, hosted backend and seeded disposable accounts | Two sign-ins succeeded. All six own-workspace reads returned 200. All six cross-workspace reads returned 404. |
+| Approved hosted read-only load attempt | `2f529fe`, hosted backend | The first dashboard request took 1,682 ms and returned HTTP 200, but failed the full-response assertion. The runner stopped. Five- and ten-client stages were unrun. |
+| Authentication browser checks | Shlok Patel’s `cacfb5d`, local frontend and simulated Auth/API | Nine passed across desktop Chrome, Chrome mobile emulation, and desktop Edge. Deployed browser checks remain open. |
+
+The failed assertion compares the dashboard response with the preflight fixture. The actual response body was not retained, so the cause could not be confirmed. This attempt does not establish hosted capacity. A second hosted campaign requires approval. Hosted stress was outside the approved scope.
+
+- [Local paced metrics and request logs](testing-evidence/dec03/local-paced/)
+- [Release-code local stress metrics and request logs](testing-evidence/dec03/release-local-stress/)
+- [Hosted attempt and ownership smoke check](testing-evidence/dec03/hosted-load/metrics.json)
+- [Shlok’s local browser results](testing-evidence/dec03/shlok-auth-gui-results.json)
+- [Non-functional testing PDF](../submission/srujan/FinGenie-Non-Functional-Testing-Readable.pdf)
+- [Mutation testing PDF](../submission/srujan/FinGenie-Mutation-Testing.pdf)

@@ -1,0 +1,27 @@
+{
+  "release": "2f529fefd9001fb7dbc5fdd1a52b1e529c800849",
+  "api": "https://fingenie-api.onrender.com/api",
+  "preflight": {
+    "health": 200,
+    "disposable_sign_ins": 2,
+    "own_read_http_200": 6,
+    "cross_owner_read_http_404": 6,
+    "routes": [
+      "dashboard",
+      "analysis",
+      "transactions"
+    ]
+  },
+  "phase_1": {
+    "users": 1,
+    "requests": 1,
+    "route": "dashboard",
+    "http_status": 200,
+    "latency_ms": 1682,
+    "assertion_passed": false,
+    "assertion_message": "Owned response differs from the preflight fixture"
+  },
+  "phases_5_and_10": "Unrun after the first assertion failure",
+  "disposition": "Stopped on the first dashboard assertion failure. The actual response body was not retained, so product behavior versus assertion behavior is unresolved.",
+  "tool_startup": "The initial Java 24 startup collected zero samples. The one actual hosted attempt used Java 11."
+}
