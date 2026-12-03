@@ -5,6 +5,10 @@ import {
 } from "../../../services/supabase.js";
 import { sanitizeReturnPath } from "../utils/urlSecurity.js";
 import {
+  clearOAuthReturnTo,
+  consumeOAuthReturnTo,
+} from "../utils/oauthRedirect.js";
+import {
   getInFlightCallbackPromise,
   setInFlightCallbackPromise,
   recordRecoveryIntent,
@@ -48,6 +52,7 @@ export function AuthCallbackPage() {
         hashParams.get("error");
 
       if (rawError) {
+        clearOAuthReturnTo();
         if (active) {
           setError(safeDecode(rawError));
           setProcessing(false);
@@ -56,6 +61,7 @@ export function AuthCallbackPage() {
       }
 
       if (!client || !client.auth) {
+        clearOAuthReturnTo();
         if (active) {
           setError("Authentication client is not configured.");
           setProcessing(false);
@@ -164,7 +170,8 @@ export function AuthCallbackPage() {
 
           const destination = isRecovery
             ? "/reset-password"
-            : returnTo || "/documents";
+            : consumeOAuthReturnTo() || returnTo || "/documents";
+          if (isRecovery) clearOAuthReturnTo();
           return { error: null, destination };
         })();
         setInFlightCallbackPromise(activePromise, callbackKey);
@@ -175,6 +182,7 @@ export function AuthCallbackPage() {
         if (!active) return;
 
         if (result.error) {
+          clearOAuthReturnTo();
           setError(result.error);
           setProcessing(false);
         } else if (result.destination) {
@@ -182,6 +190,7 @@ export function AuthCallbackPage() {
         }
       } catch (err) {
         if (!active) return;
+        clearOAuthReturnTo();
         setError(err?.message || "Unexpected authentication callback error.");
         setProcessing(false);
       }

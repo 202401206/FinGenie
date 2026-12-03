@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { sanitizeReturnPath } from "../utils/urlSecurity.js";
+import { GoogleSignInButton } from "../components/GoogleSignInButton.jsx";
 import "./Auth.css";
 
 export function LoginPage({
@@ -16,6 +17,8 @@ export function LoginPage({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const busy = loading || googleLoading;
 
   // Extract return path from query string or fall back to validated defaultReturnTo
   const getReturnPath = () => {
@@ -31,6 +34,7 @@ export function LoginPage({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy) return;
     setError("");
     setLoading(true);
 
@@ -140,6 +144,16 @@ export function LoginPage({
             Sign in to your financial workspace
           </p>
 
+          <GoogleSignInButton
+            returnTo={getReturnPath}
+            disabled={loading || status === "initializing"}
+            onBusyChange={setGoogleLoading}
+            onError={setError}
+          />
+          <div className="fg-auth-divider">
+            <span>or use your email</span>
+          </div>
+
           {error && (
             <div className="fg-auth-alert fg-auth-alert-error" role="alert">
               <span aria-hidden="true">⚠️</span>
@@ -161,7 +175,7 @@ export function LoginPage({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
                 className="fg-auth-input"
-                disabled={loading}
+                disabled={busy}
               />
             </div>
 
@@ -196,7 +210,7 @@ export function LoginPage({
                   placeholder="••••••••"
                   className="fg-auth-input"
                   style={{ paddingRight: "44px" }}
-                  disabled={loading}
+                  disabled={busy}
                 />
                 <button
                   type="button"
@@ -212,7 +226,7 @@ export function LoginPage({
 
             <button
               type="submit"
-              disabled={loading || !email || !password}
+              disabled={busy || !email || !password}
               className="fg-auth-submit-btn"
             >
               {loading ? "Signing in..." : "Sign In"}
@@ -222,6 +236,7 @@ export function LoginPage({
               <button
                 type="button"
                 onClick={onEnableDemoMode}
+                disabled={busy}
                 style={{
                   background: "rgba(29, 138, 96, 0.08)",
                   color: "#1D8A60",

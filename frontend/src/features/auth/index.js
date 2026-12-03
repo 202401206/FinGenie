@@ -20,6 +20,7 @@ export { default as AuthCallbackPage } from "./pages/AuthCallbackPage.jsx";
 // Client operations and Supabase instance
 export {
   signInWithPassword,
+  signInWithGoogle,
   signUpWithPassword,
   resendConfirmationEmail,
   signOutClient,
