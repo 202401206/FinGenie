@@ -3,13 +3,11 @@ import {
   supabase,
   getEffectiveSupabaseClient,
 } from "../../../services/supabase.js";
-import { sanitizeReturnPath } from "../utils/urlSecurity.js";
 import {
   getInFlightCallbackPromise,
   setInFlightCallbackPromise,
-  recordRecoveryIntent,
-  isRecoveryIntentForSession,
 } from "./callbackCoordinator.js";
+import { completeAuthCallback } from "./callbackFlow.js";
 import "./Auth.css";
 
 function safeDecode(val) {
@@ -23,6 +21,7 @@ function safeDecode(val) {
 
 export function AuthCallbackPage() {
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState(null);
   const [processing, setProcessing] = useState(true);
 
   useEffect(() => {
@@ -63,110 +62,15 @@ export function AuthCallbackPage() {
         return;
       }
 
-      const hasCode = Boolean(params.get("code"));
-      const isRecoveryFromUrl =
-        (params.get("type") || hashParams.get("type")) === "recovery";
-      const returnTo = sanitizeReturnPath(params.get("returnTo"));
-
-      // Key the in-flight promise by the query and hash so distinct callbacks run fresh
-      const callbackKey = url.search + url.hash || "default";
+      // Query variants of the same PKCE code still share one in-flight exchange.
+      const code = params.get("code");
+      const callbackKey = code
+        ? `pkce:${code}`
+        : url.search + url.hash || "default";
 
       let activePromise = getInFlightCallbackPromise(callbackKey);
       if (!activePromise) {
-        activePromise = (async () => {
-          let initErr = null;
-          let recoveryDetected = false;
-
-          // Register auth state listener to capture SDK PASSWORD_RECOVERY event
-          let unsubscribeAuth = null;
-          if (typeof client.auth?.onAuthStateChange === "function") {
-            const { data } = client.auth.onAuthStateChange(
-              (event, eventSession) => {
-                if (event === "PASSWORD_RECOVERY" && eventSession) {
-                  recoveryDetected = true;
-                  recordRecoveryIntent(eventSession);
-                }
-              },
-            );
-            unsubscribeAuth = data?.subscription?.unsubscribe;
-          }
-
-          // Let SDK auto-initialization own URL code exchange (flowType: 'pkce' and detectSessionInUrl: true)
-          if (client.auth.initializePromise) {
-            try {
-              const initResult = await client.auth.initializePromise;
-              if (initResult?.error) {
-                initErr = initResult.error;
-              }
-            } catch (err) {
-              initErr = err;
-            }
-          }
-
-          if (typeof unsubscribeAuth === "function") {
-            unsubscribeAuth();
-          }
-
-          // If a callback code was present but initialization failed, surface the error
-          // even if an unrelated pre-existing session exists in storage
-          if (hasCode && initErr) {
-            return {
-              error:
-                initErr.message ||
-                "Failed to exchange authorization code for session.",
-              destination: null,
-            };
-          }
-
-          // Read session established by SDK auto-detection
-          let session = null;
-          try {
-            const { data, error: sessionErr } = await client.auth.getSession();
-            if (sessionErr) {
-              return { error: sessionErr.message, destination: null };
-            }
-            session = data?.session || null;
-          } catch (err) {
-            return {
-              error:
-                err.message ||
-                "Error occurred while verifying your authentication link.",
-              destination: null,
-            };
-          }
-
-          if (!session) {
-            if (hasCode) {
-              return {
-                error:
-                  "Unable to verify authentication link. It may have expired or been used already.",
-                destination: null,
-              };
-            }
-            return {
-              error: "No active authentication session found.",
-              destination: null,
-            };
-          }
-
-          // Clean sensitive URL parameters from address bar after successful consumption
-          try {
-            const cleanUrl = `${window.location.origin}${window.location.pathname}`;
-            window.history.replaceState({}, document.title, cleanUrl);
-          } catch {
-            // In non-browser environments or if history fails, continue
-          }
-
-          const isRecovery =
-            recoveryDetected ||
-            isRecoveryFromUrl ||
-            isRecoveryIntentForSession(session);
-
-          const destination = isRecovery
-            ? "/reset-password"
-            : returnTo || "/documents";
-          return { error: null, destination };
-        })();
+        activePromise = completeAuthCallback(client, url);
         setInFlightCallbackPromise(activePromise, callbackKey);
       }
 
@@ -176,6 +80,9 @@ export function AuthCallbackPage() {
 
         if (result.error) {
           setError(result.error);
+          setProcessing(false);
+        } else if (result.notice) {
+          setNotice(result.notice);
           setProcessing(false);
         } else if (result.destination) {
           window.location.assign(result.destination);
@@ -220,6 +127,20 @@ export function AuthCallbackPage() {
                 animation: "fg-spin 1s linear infinite",
               }}
             />
+          </div>
+        ) : notice ? (
+          <div role="status">
+            <div className="fg-auth-header">
+              <h2>{notice.title}</h2>
+              <p>{notice.message}</p>
+            </div>
+            <a
+              href={notice.actionHref}
+              className="fg-auth-button fg-auth-button-primary"
+              style={{ display: "inline-block", textDecoration: "none" }}
+            >
+              {notice.actionLabel}
+            </a>
           </div>
         ) : error ? (
           <div>
