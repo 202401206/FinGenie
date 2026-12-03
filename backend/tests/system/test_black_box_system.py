@@ -1,8 +1,10 @@
 """System-level black-box and acceptance tests through public interfaces.
 
-Tests public HTTP endpoints (over disposable PGlite PostgreSQL + synthetic Auth/Storage)
-and public analysis/schema contracts using strictly synthetic fixtures.
-Zero internal helper imports or private financial records are used.
+Exercises public HTTP endpoints on ``app.main:app`` (backed by shared integration
+test-harness fixtures for disposable PGlite PostgreSQL, synthetic Auth/Storage
+transport, and monkeypatched offline/fault boundaries) alongside public ``app.analysis``
+and ``app.schemas`` contracts using strictly synthetic fixtures and zero private
+financial records.
 """
 
 from __future__ import annotations
@@ -1114,7 +1116,7 @@ class TestEndToEndBlackBoxApiWorkflows:
             get_settings,
             lambda: Settings(supabase_url=None, supabase_publishable_key=None),
         )
-        app.dependency_overrides.pop(get_auth_client, None)
+        monkeypatch.delitem(app.dependency_overrides, get_auth_client, raising=False)
         with TestClient(app) as client:
             res = client.get("/api/me", headers=OWNER_HEADERS)
             assert res.status_code == 503

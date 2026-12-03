@@ -2,7 +2,7 @@
 
 > **Branch:** QA & System Design submission branch (created from clean `main` at `e08b026`)
 > **Owner Role:** QA Team (System / Black-Box / Acceptance Testing & System / Object Design)
-> **Privacy Note:** Contains synthetic test fixtures only. Zero personal names, student names, API keys, passwords, or access tokens are stored in this directory.
+> **Privacy Note:** Uses synthetic test fixtures and role-based ownership labels only. Zero personal/student names, private paths, API keys, passwords, or access tokens are stored in this directory.
 
 ## Deliverable Index
 

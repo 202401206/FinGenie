@@ -82,6 +82,15 @@ classDiagram
         +list~str~ field_paths
     }
 
+    class AnalysisSourceRef {
+        +UUID document_id
+        +list~int~ source_rows
+    }
+
+    class ProjectionSourceRef {
+        +list~str~ field_paths
+    }
+
     class AnalysisMetric {
         +str key
         +str unit
@@ -138,6 +147,9 @@ classDiagram
     BalanceSheet *-- SectionItems
     SectionItems *-- LineItem
     BalanceSheet *-- Equity
+    SourceRefModel <|-- AnalysisSourceRef
+    AnalysisSourceRef <|-- ProjectionSourceRef
     WorkspaceAnalysisResponse *-- AnalysisMetric
-    AnalysisMetric *-- SourceRefModel
+    AnalysisMetric *-- AnalysisSourceRef
     WorkspaceDashboardResponse *-- WorkspaceAnalysisResponse
+    WorkspaceProjectionsResponse *-- ProjectionSourceRef
