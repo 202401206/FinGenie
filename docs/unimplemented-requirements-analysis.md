@@ -52,18 +52,19 @@ Building features like cloud-based multi-year forecasting or deep-learning OCR i
 ## 3. Deep-Dive Analysis of Core Deferred Features
 
 ```
-+----------------------------------------------------------------------------------------------------+
-|                                    FINGENIE SCOPE TAXONOMY                                         |
-+----------------------------------------------------+-----------------------------------------------+
-|                 v1.0 (CORE MVP)                    |               v2.0 (DEFERRED SCOPE)           |
-|            Deterministic & Auditable               |            Complex, Statistical, Regulated    |
-+----------------------------------------------------+-----------------------------------------------+
-| • Structured Ingestion (CSV / XLSX)                | • Unstructured OCR & Scanned Vision Pipeline  |
-| • Exact Arithmetic (Python Decimal, 28-pt)         | • Multi-Year Predictive AI/ML Forecasting     |
-| • 1-Based Source-Row Traceability (#row-142)       | • Automated Tax Planning & Statutory Advisory |
-| • Decoupled LLM + Number Guard Value Verification  | • Cross-Bank Account Aggregator (AA) Sync     |
-| • Historical KPIs Only (Runway Planned: Phase 1.5) | • Unsupervised Black-Box Spend Clustering     |
-+----------------------------------------------------+-----------------------------------------------+
++------------------------------------------------------------------------------------------------------+
+|                                     FINGENIE SCOPE TAXONOMY                                          |
++------------------------------------------------------+-----------------------------------------------+
+|               v1.0 / MAIN BASELINE                   |               v2.0 (DEFERRED SCOPE)           |
+|            Deterministic & Auditable                 |            Complex, Statistical, Regulated    |
++------------------------------------------------------+-----------------------------------------------+
+| • Structured Ingestion (CSV / XLSX)                  | • Unstructured OCR & Scanned Vision Pipeline  |
+| • Exact Arithmetic (Python Decimal, 28-pt)           | • Multi-Year Predictive AI/ML Forecasting     |
+| • 1-Based Source-Row Traceability (#row-142)         | • Automated Tax Planning & Statutory Advisory |
+| • Decoupled LLM + Number Guard Value Verification    | • Cross-Bank Account Aggregator (AA) Sync     |
+| • Historical KPIs + Short-Term Projections & Runway  | • Unsupervised Black-Box Spend Clustering     |
+|   (FR-13: Implemented, 3-Month Complete History Gate)|                                               |
++------------------------------------------------------+-----------------------------------------------+
 ```
 
 ### 3.1 Deferred Feature 1: Multi-Year Predictive Financial Forecasting
@@ -76,14 +77,12 @@ The capability to predict an individual's or enterprise's future account balance
 1. **The "Snapshot vs. Flow" Fallacy:**  
    In accounting theory, a balance sheet represents a static, point-in-time snapshot of financial position at a single calendar instant (e.g., midnight on March 31). It contains zero time-series velocity or longitudinal rate-of-change data. Attempting to project multi-year future cash flow or solvency trajectories from an isolated single-period balance sheet is methodologically invalid. Without multi-period operational cash-flow statements or longitudinal transaction logs, any generated curve is a mathematical fiction.
 
-2. **Planned Data Sufficiency Gating & Longitudinal Edge Cases (FR-13, Phase 1.5):**  
-   Under functional requirement **FR-13**, FinGenie's **planned Phase 1.5** rule specifies that deterministic short-term estimates (such as baseline cash burn, cash-depletion runway, and short-term future balance estimates) will remain gated behind verifiable historical transaction depth rather than shipping on partial v1.0 uploads:
-   $$\text{Historical Data Depth} \ge \approx 90\text{ days (roughly three months of suitable, continuous bank transactions)}$$
-   In particular, two edge cases must be enforced before surfacing estimates:
-   - **Missing periods within a 90-day span:** A 90-day calendar span between the earliest and latest transactions is insufficient if intermediate weeks or months are missing or sparse; continuous period coverage must be verified so data gaps do not skew average net burn.
-   - **Zero or negative net burn:** When total inflows equal or exceed total outflows ($\text{net burn} \le 0$, i.e., cash-flow neutral or net cash accumulation), a cash-depletion runway is undefined and must be reported as **unavailable** rather than extrapolated into a misleading number.  
+2. **Implemented Short-Term Projections vs. Deferred Multi-Year Forecasting (FR-13):**  
+   On `main`, FinGenie **already implements** deterministic short-term bank balance projections (1–6 months via monthly average net cash flow) and cash runway under functional requirement **FR-13**. However, these deterministic short-term outputs are strictly gated by historical data eligibility rather than running on arbitrary partial uploads:
+   - **Three Consecutive Complete Calendar Months:** The declared statement period must begin on the 1st of a calendar month, end on the last day of a calendar month, and span **at least three consecutive complete calendar months** (using the last three complete calendar months as the baseline window, with valid balance reconciliation and complete history). Crucially, **an explicitly covered calendar month with no transactions still counts** toward the three-month window and contributes zero net cash flow.
+   - **Cash Runway Edge Cases:** When the closing balance is **non-positive ($\le 0$)**, cash runway is **zero (`0.00` months)**. When the closing balance is **positive ($> 0$)** and cash flow is **flat or growing** (non-negative net cash flow over the 3-month window), cash runway is reported as **unavailable** (`not_depleting`) rather than extrapolated into a misleading number.  
    *Note on Enterprise Comparative Modeling:* The alternative approach of evaluating **two audited fiscal years** applies specifically to comparative enterprise balance-sheet analysis. This option is listed separately as a future proposal for corporate trend forecasting rather than as part of the core FR-13 baseline.  
-   In v1.0, user onboarding primarily involves uploading a single recent monthly bank statement (~30 days), so v1.0 restricts output to historical KPIs. Attempting multi-year forecasting on 30 days of data violates basic statistical sampling criteria, resulting in severe overfitting where a one-off festival purchase or annual insurance premium is mistakenly modeled as a recurring monthly expenditure.
+   For single-month bank statements (~30 days), short-term projections are gated off (`insufficient_history`), and **multi-year predictive forecasting (1–5 years)** remains **deferred to v2.0**. Attempting multi-year statistical or ML forecasting on 30 days—or even 3 months—of data violates statistical sampling criteria, resulting in severe overfitting where a one-off festival purchase or annual insurance premium is mistakenly modeled as a recurring monthly expenditure.
 
 3. **Compounding Forecast Uncertainty & Non-Linear Shocks:**  
    Financial markets, business revenues, and personal cash flows are subject to non-stationary stochastic processes. Multi-year forecasting requires modeling complex exogenous variables:
@@ -106,15 +105,15 @@ The capability to predict an individual's or enterprise's future account balance
 ### 3.2 Deferred Feature 2: Automated Tax Optimization & Statutory Advisory
 
 #### 3.2.1 Feature Description
-Algorithmic computation of individual or corporate tax liabilities, automated recommendations for tax-saving investments (e.g., Section 80C, 80D under the Indian Income Tax Act, 1961), automated selection between the Old and New Tax Regimes, and calculation of Input Tax Credit (ITC) for Goods and Services Tax (GST).
+Algorithmic computation of individual or corporate tax liabilities, automated recommendations for tax-saving deductions (across the **Income-tax Act, 2025** effective 1 April 2026 and earlier/transitional tax years governed by the **Income-tax Act, 1961**, such as Section 80C/80D deductions), automated selection between the Old and New Tax Regimes, and calculation of Input Tax Credit (ITC) for Goods and Services Tax (GST).
 
 #### 3.2.2 Engineering, Legal & Operational Reasons for Deferral
 
-1. **Statutory Compliance, Regulatory Boundaries, and User Liability:**  
+1. **Statutory Compliance, Regulatory Boundaries, and Misclassification Risk:**  
    Automated tax optimization and filing recommendations cross multiple Indian statutory boundaries depending on the specific capability:
    - **Investment Advisory:** Recommending specific tax-saving financial instruments or securities (such as ELSS mutual funds) for consideration falls under **Regulation 3 of the SEBI (Investment Advisers) Regulations, 2013**, which prohibits acting as an investment adviser without SEBI registration (with exemptions such as Regulation 4(f) for Chartered Accountants limited to advice *incidental* to their primary practice).
-   - **Professional Practice & Return Filing:** Statutory tax-audit attestation and certification (such as audits under **Section 44AB of the Income-tax Act, 1961**) and practice as a Chartered Accountant are restricted to ICAI-registered members under the **Chartered Accountants Act, 1949**, while authorized electronic return filing intermediaries are governed by CBDT's **Electronic Furnishing of Return of Income Scheme, 2007** (E-Return Intermediary framework).
-   - **Taxpayer Penalty Exposure:** An automated recommendation that erroneously claims an ineligible deduction (e.g., classifying personal dining expenses as business deductions) exposes users to statutory interest under **Sections 234A/234B/234C** and under-reporting or misreporting penalties under **Section 270A of the Income-tax Act, 1961**.
+   - **Professional Practice & Return Filing:** Statutory tax-audit attestation and certification (such as tax-audit requirements under the **Income-tax Act, 1961** for earlier/transitional tax years and corresponding provisions under the **Income-tax Act, 2025** effective 1 April 2026) and practice as a Chartered Accountant are restricted to ICAI-registered members under the **Chartered Accountants Act, 1949**, while authorized electronic return filing intermediaries are governed by CBDT's **Electronic Furnishing of Return of Income Scheme, 2007** (E-Return Intermediary framework).
+   - **Ineligible Deduction Risk:** Because bank statements alone do not establish whether an expense qualifies for a tax deduction, an automated recommendation that misclassifies a personal or non-deductible transfer as an eligible deduction exposes users to statutory compliance risk, interest, and penalties across applicable tax years.
 
 2. **Severe Information Asymmetry in Bank Narrations:**  
    Bank statements record payment **settlements**, not legal **invoices**. A bank narration typically reads:
@@ -125,8 +124,8 @@ Algorithmic computation of individual or corporate tax liabilities, automated re
    - Did the recipient issue a valid GST tax invoice with an active GSTIN?  
    Attempting to infer tax deductions or compute GST returns from bank transaction strings alone is technically impossible without guessing, directly violating FinGenie's data-integrity mandate (**NFR-23**).
 
-3. **High Policy Volatility and Regime Duality:**  
-   The Indian taxation framework is subject to high statutory volatility. The co-existence of two divergent systems—the **Old Tax Regime** (replete with dozens of itemized exemptions: HRA, LTA, 80C, 80D, 24(b)) and the **New Tax Regime** (featuring concessional slabs but zero personal exemptions, with complex Section 87A marginal relief rules)—means that an optimization algorithm would require maintaining a massive, constantly shifting statutory rule engine. Hardcoding such tax logic in v1.0 would incur immense architectural coupling and maintenance overhead (**NFR-19**).
+3. **High Policy Volatility and Statutory Transitions:**  
+   The Indian taxation framework is subject to high statutory volatility. Following the transition from the **Income-tax Act, 1961** (which still governs earlier tax years under transitional provisions) to the **Income-tax Act, 2025** effective **1 April 2026**, alongside the co-existence of Old and New Tax Regime structures (with itemized exemptions vs. concessional slabs and marginal relief rules for applicable tax years), an optimization engine would require maintaining a constantly shifting multi-year statutory rule engine. Hardcoding such tax logic in v1.0 would incur immense architectural coupling and maintenance overhead (**NFR-19**).
 
 4. **Clear Requirement Demarcation in Project Baseline:**  
    Functional requirement **FR-20** explicitly establishes an immutable boundary:
@@ -201,22 +200,22 @@ To establish an authoritative, academically defensible boundary for FinGenie, th
 | Priority Tier     | Requirements Included                             | Engineering Justification |
 +-------------------+----------------------------------------------------+---------------------------+
 | MUST HAVE (M)     | • FR-01: Secure Supabase Auth & Session Handling   | Core platform viability,  |
-| (Core MVP)        | • FR-02, 03, 04: Structured CSV/XLSX Ingestion     | mathematical integrity,   |
-|                   | • FR-06, 07, 08: Indian Formats (Lakh/Crore, UPI)  | auditable provenance, and |
+| (Core MVP &       | • FR-02, 03, 04: Structured CSV/XLSX Ingestion     | mathematical integrity,   |
+|  Main Baseline)   | • FR-06, 07, 08: Indian Formats (Lakh/Crore, UPI)  | auditable provenance, and |
 |                   | • FR-09: 1-Based Source-Row Traceability           | Number Guard checks on    |
 |                   | • FR-10, 11, 12: Deterministic KPI Engine          | tool-backed AI amounts.   |
-|                   | • FR-17, 18, 19, 20: Grounded AI & Number Guard    | Per the team's trade-off  |
-|                   | • FR-24: Manual UI Row & Metadata Correction       | document, FR-24 and FR-25 |
-|                   | • FR-25: Rule-Based Spend Categorization           | are prioritized in Core   |
-|                   |                                                    | MVP as deterministic keys.|
+|                   | • FR-13: Deterministic Short-Term Projections &    | FR-13 projections/runway  |
+|                   |   Cash Runway (Implemented on main; gated to 3     | are implemented on main;  |
+|                   |   consecutive complete calendar months)            | FR-24 and FR-25 are       |
+|                   | • FR-17, 18, 19, 20: Grounded AI & Number Guard    | prioritized in Core MVP   |
+|                   | • FR-24: Manual UI Row & Metadata Correction       | per trade-off document.   |
+|                   | • FR-25: Rule-Based Spend Categorization           |                           |
 +-------------------+----------------------------------------------------+---------------------------+
 | SHOULD HAVE (S)   | • FR-21: Multi-Workspace History Management        | Essential for user        |
 |                   | • FR-22: Permanent 1-Click Data Purge / Privacy    | retention, auditability,  |
 |                   |                                                    | and privacy control.      |
 +-------------------+----------------------------------------------------+---------------------------+
-| COULD HAVE (C)    | • FR-13: Short-Term Runway & Deterministic         | Planned for Phase 1.5;    |
-|                   |   Estimates (Gated to >= 90 Days Transactions)     | gated to ~3 months data.  |
-|                   | • FR-23: PDF Report Export Engine                  | Stretch usability items.  |
+| COULD HAVE (C)    | • FR-23: PDF Report Export Engine                  | Stretch usability items.  |
 |                   | • Client-side digital PDF text extractor           |                           |
 +-------------------+----------------------------------------------------+---------------------------+
 | WON'T HAVE (W)    | • Multi-Year Predictive AI/ML Forecasting          | Explicitly excluded to    |
@@ -233,7 +232,7 @@ In accordance with the team's formal trade-off document, **FR-24** and **FR-25**
 | Requirement ID & Title | Trade-Off Priority | Implementation Status | Shipped Capabilities vs. Active Scope |
 | :--- | :--- | :--- | :--- |
 | **FR-24: Manual UI Row & Metadata Correction** | **Core MVP (Must Have)** | **Partially Implemented (In Progress)** | **Shipped:** The audit inspection foundation is live via the Transaction Detail Drawer (`TransactionDetailDrawer.jsx`), providing immutable 1-based source-row attribution (`Row #{transaction.source_row}`), raw narration preservation, and document origin binding.<br>**Active Scope (Current Sprint):** Interactive inline UI fields allowing users to directly edit or override misclassified amounts, dates, or narrations in the ledger prior to downstream AI aggregation are staged for release. |
-| **FR-25: Rule-Based Spend Categorization** | **Core MVP (Must Have)** | **Partially Implemented (In Progress)** | **Shipped:** Settlement channel identification (UPI, NEFT, IMPS, RTGS, Card POS, ATM) is extracted from raw transaction narrations via deterministic regex patterns.<br>**Active Scope (Current Sprint):** End-to-end user-facing spend category assignments (e.g., Dining, Utilities, Healthcare, Payroll) and editable category tag mappings in the transaction ledger view are undergoing integration with the frontend adapter. |
+| **FR-25: Rule-Based Spend Categorization** | **Core MVP (Must Have)** | **Implemented (Backend) / Partial (UI Editing)** | **Shipped on `main`:** Deterministic rule-based spending category classification across 7 fixed categories (`backend/app/analysis/spending_category_analyzer.py`, wired into `backend/app/ai/tools.py`) using keyword matching, merchant overrides, and longest-phrase resolution, alongside deterministic settlement channel extraction (UPI, NEFT, IMPS, RTGS, Card POS, ATM).<br>**Remaining Scope:** User-editable custom category tag mappings and overrides in the frontend transaction ledger view. |
 
 ---
 
@@ -241,22 +240,23 @@ In accordance with the team's formal trade-off document, **FR-24** and **FR-25**
 
 FinGenie adopts a staged architectural progression, ensuring that each release builds upon a mathematically verified foundation:
 
-### Phase 1: Core MVP (Current Stable Release — Sprint 1, 2 & 3)
+### Phase 1: Core MVP & `main` Backend Baseline (Sprint 1, 2 & 3)
 - **Ingestion:** Native Indian CSV and XLSX bank statements and balance sheets.
 - **Arithmetic Engine:** 100% deterministic Python `Decimal` calculations (28-digit precision, no floating-point rounding errors).
+- **Deterministic Short-Term Projections & Cash Runway (FR-13 — Implemented):** Deterministic 1–6 month bank balance projections and cash runway are implemented on `main` (`backend/app/analysis/projections.py`), gated to statements covering at least **three consecutive complete calendar months** (where a covered month with no transactions still counts); runway is **zero** when the closing balance is non-positive and **unavailable** for a positive closing balance with flat or growing cash flow.
 - **Traceability:** Full source attribution mapping calculated metrics to 1-based source spreadsheet rows (`source_rows=[142]`).
 - **AI Safety:** Decoupled architecture with deterministic Python calculations and post-generation verification via the **Numeric Verification Guard** (`verify_tool_results_text`), which checks that digit-based amounts and explicit currency/percent units in AI responses match available tool results (noting that a verified amount can still be assigned to the wrong metric label in prose).
 - **Data Security & Privacy (Shipped):** Authenticated workspace isolation with Supabase Row-Level Security (RLS), secure JWT validation, and 1-click permanent workspace data deletion (**FR-22**).
-- **Deterministic Categorization & Audit (FR-24, FR-25):** Core MVP baseline established with transaction inspection drawer and payment channel detection; full inline editing and custom category rule assignment actively in progress.
+- **Deterministic Categorization & Audit (FR-24, FR-25):** Transaction inspection drawer (`TransactionDetailDrawer.jsx`), payment channel detection, and deterministic backend rule-based spending categorization (`spending_category_analyzer.py`) are shipped on `main`; interactive UI row editing and custom category overrides remain planned.
 
 ### Phase 1.5: Analytical Stabilization & Usability (Post-MVP Interim Release)
-- **Gated Deterministic Estimates (FR-13):** Planned deterministic cash burn rate, runway, and short-term future balance estimates activated only when roughly three months ($\approx 90$ days) of suitable, continuous bank transaction history are verified (rejecting 90-day spans with missing intermediate periods, and marking cash-depletion runway **unavailable** when net burn is zero or negative).
 - **Digital PDF Text Extraction:** Client-side, in-browser text parsing for digitally generated PDF bank statements (excluding scanned images), with no password storage.
 - **Clean PDF Dashboard Reports (FR-23):** Print-ready vector PDF report exports containing KPI cards, charts, and audit provenance tables.
 - **Ephemeral In-Memory Sessions (Proposed Roadmap):** Optional ephemeral session analysis mode enabling privacy-conscious users to execute financial diagnostics in memory without persisting statements or parsed records to database storage.
 - **Client-Side PII Masking (Proposed Roadmap):** Browser-based pre-filtering and masking of sensitive identifiers (PAN, account numbers, personal names) before sending narration snippets to external AI API endpoints.
 
 ### Phase 2.0: Commercial Expansion & Intelligent Ingestion (v2.0 Milestone)
+- **Multi-Year Predictive Financial Forecasting:** Long-term (1–5 year) autoregressive and probabilistic projections with confidence envelopes, contingent on 12–24 months of longitudinal history.
 - **Comparative Enterprise Forecasting (Future Proposal):** Multi-period comparative balance sheet modeling requiring two consecutive audited fiscal years of financial statements.
 - **Human-in-the-Loop OCR Engine:** Optical character recognition for scanned statements paired with an interactive bounding-box correction UI.
 - **Cross-Bank Reconciliation (FR-26):** Algorithmic contra-entry matching to deduplicate inter-account funds transfers across multi-statement uploads.
@@ -271,15 +271,15 @@ For academic examinations, project vivas, and faculty evaluations, examiners fre
 
 ### Question 1: "Why did your team not implement AI-driven multi-year financial forecasting?"
 * **Core Architectural Defense:**  
-  *"We deliberately avoided multi-year forecasting in v1.0 due to the fundamental **'Snapshot vs. Flow' accounting fallacy**. A balance sheet is a static, point-in-time snapshot containing zero velocity data. In v1.0, FinGenie focuses strictly on deterministic historical KPIs; under functional requirement **FR-13**, our **planned Phase 1.5** rule gates deterministic short-term estimates (such as cash burn, runway, and short-term balance estimates) behind roughly three months (approx. 90 days) of suitable bank transactions.*  
-  *Even under that planned rule, two edge cases require explicit handling: first, a 90-day calendar span with missing intermediate periods does not satisfy continuous data coverage; second, when net burn is zero or negative (inflows match or exceed outflows), a cash-depletion runway must remain **unavailable** rather than producing a misleading figure.*  
-  *Extrapolating multi-year trajectories from a single monthly statement (~30 days) causes severe statistical overfitting and rapidly widening uncertainty from unmodeled exogenous shocks. The option to evaluate two audited fiscal years applies to comparative enterprise balance-sheet analysis and is cataloged separately as a future proposal. Meanwhile, our **Numeric Verification Guard** (`verify_tool_results_text`) verifies that numeric literals and explicit units in AI responses match available deterministic tool results—though because a valid amount from tool results can still be assigned to the wrong metric in prose, restricting v1.0 to auditable historical KPIs keeps every reported figure traceable to source rows."*
+  *"First, it helps to separate what is implemented from what is deferred: FinGenie's backend on `main` **already implements deterministic short-term bank projections (1–6 months) and cash runway** under **FR-13**, whereas **AI-driven multi-year predictive forecasting** is deferred to v2.0.*  
+  *For our implemented short-term projections, the eligibility rule is **three consecutive complete calendar months**—and **a covered month with no transactions still counts** toward that period with zero net cash flow. For cash runway, **runway is zero when the closing balance is non-positive**, and **for a positive balance with flat or growing cash flow, runway is unavailable** rather than producing a misleading number.*  
+  *Multi-year predictive forecasting, by contrast, was deliberately deferred because of the **'Snapshot vs. Flow' accounting fallacy** on static balance sheets, severe statistical overfitting if extrapolated from short or single-month (~30-day) statements, and rapidly widening uncertainty from unmodeled exogenous shocks. The option to evaluate two audited fiscal years applies to comparative enterprise balance-sheet analysis and is cataloged separately as a future proposal. Meanwhile, our **Numeric Verification Guard** (`verify_tool_results_text`) verifies that numeric literals and explicit units in AI responses match available deterministic tool results—though because a valid amount from tool results can still be assigned to the wrong metric in prose, keeping long-range probabilistic ML models out of scope preserves auditable, deterministic outputs."*
 
 ### Question 2: "Why does FinGenie not calculate tax savings or recommend tax deductions?"
 * **Core Architectural Defense:**  
-  *"There are two definitive software engineering and legal barriers: **Statutory Compliance Boundaries** and **Information Asymmetry in Bank Narrations**.*  
-  *While tax advisory was explored during initial feature brainstorming, personalized advice on tax-saving investment products falls under **Regulation 3 of the SEBI (Investment Advisers) Regulations, 2013**, statutory tax-audit certification (such as under **Section 44AB of the Income-tax Act, 1961**) and Chartered Accountant practice are governed by the **Chartered Accountants Act, 1949**, and authorized e-filing intermediaries operate under CBDT's **Electronic Furnishing of Return of Income Scheme, 2007**. Moreover, misclassifying personal expenses as business deductions exposes users to interest under **Sections 234A/234B/234C** and penalties under **Section 270A of the Income-tax Act, 1961**.*  
-  *Furthermore, bank statement narrations show payment settlement strings (such as UPI IDs or IMPS codes), not underlying legal tax invoices. A statement does not indicate whether a ₹20,000 transfer was an operational business expense, capital asset, or personal gift, nor does it contain GSTINs or HSN codes. Without tax invoices, computing deductions is pure speculation. FinGenie strictly follows requirement **FR-20**, functioning as an informational financial analysis platform while explicitly disclaiming statutory tax and investment advisory."*
+  *"There are two definitive software engineering and legal barriers: **Information Asymmetry in Bank Narrations** and **Statutory Compliance Boundaries**.*  
+  *Most fundamentally, **bank statements alone don't establish whether an expense qualifies for a deduction**. Bank narrations show payment settlement strings (such as UPI IDs or IMPS codes), not underlying legal tax invoices—a statement does not indicate whether a ₹20,000 transfer was a deductible operational business expense, a capital asset, or a personal gift, nor does it contain GSTINs or HSN codes. Without invoices and tax context, computing deductions is pure speculation.*  
+  *In addition, tax advisory was only explored during initial brainstorming and crosses clear regulatory boundaries: personalized investment advice falls under **Regulation 3 of the SEBI (Investment Advisers) Regulations, 2013**, Chartered Accountant practice and statutory tax-audit certification are governed by the **Chartered Accountants Act, 1949** and Indian income-tax law (the **Income-tax Act, 2025** effective 1 April 2026, with transitional provisions under the **Income-tax Act, 1961** for earlier tax years), and authorized e-filing intermediaries operate under CBDT's **Electronic Furnishing of Return of Income Scheme, 2007**. FinGenie strictly follows requirement **FR-20**, functioning as an informational financial analysis platform while explicitly disclaiming statutory tax and investment advisory."*
 
 ### Question 3: "Why did you restrict uploads to CSV and XLSX instead of allowing scanned PDFs or mobile camera photos via OCR?"
 * **Core Architectural Defense:**  
