@@ -154,7 +154,10 @@ def _blocks_from_tool_results(
             metric_cards.append(
                 MetricCard(
                     id=tr.name,
-                    label=tr.name.replace("bank_", "").replace("balance_sheet_", "").replace("_", " ").title(),
+                    label=tr.name.replace("bank_", "")
+                    .replace("balance_sheet_", "")
+                    .replace("_", " ")
+                    .title(),
                     value=val,
                     unit=tr.unit,
                     description=f"Verified calculation ({tr.calculation_id}).",
@@ -166,14 +169,21 @@ def _blocks_from_tool_results(
             )
             continue
 
-        if tr.name in seen_tools and tr.name not in {"bank_simulate_scenario", "bank_query_transactions"}:
+        if tr.name in seen_tools and tr.name not in {
+            "bank_simulate_scenario",
+            "bank_query_transactions",
+        }:
             continue
         seen_tools.add(tr.name)
 
         rep = tr.report or {}
 
         if tr.name == "bank_spending_categories":
-            cats = [c for c in (rep.get("categories") or []) if (_to_decimal(c.get("amount")) or 0) > 0]
+            cats = [
+                c
+                for c in (rep.get("categories") or [])
+                if (_to_decimal(c.get("amount")) or 0) > 0
+            ]
             if cats:
                 blocks.append(
                     ChartBlock(
@@ -189,7 +199,9 @@ def _blocks_from_tool_results(
                                     key="amount",
                                     label="Amount",
                                     data=[_to_decimal(c.get("amount")) for c in cats],
-                                    percentages=[_to_decimal(c.get("percentage")) for c in cats],
+                                    percentages=[
+                                        _to_decimal(c.get("percentage")) for c in cats
+                                    ],
                                 )
                             ],
                             calculation_id=tr.calculation_id,
@@ -204,16 +216,31 @@ def _blocks_from_tool_results(
                             id="spending_categories_table",
                             title="Category Breakdown",
                             columns=[
-                                TableColumn(key="category", label="Category", type="string"),
-                                TableColumn(key="amount", label="Amount", type="currency", unit=currency),
-                                TableColumn(key="percentage", label="Share %", type="percent"),
-                                TableColumn(key="transaction_count", label="Count", type="number"),
+                                TableColumn(
+                                    key="category", label="Category", type="string"
+                                ),
+                                TableColumn(
+                                    key="amount",
+                                    label="Amount",
+                                    type="currency",
+                                    unit=currency,
+                                ),
+                                TableColumn(
+                                    key="percentage", label="Share %", type="percent"
+                                ),
+                                TableColumn(
+                                    key="transaction_count",
+                                    label="Count",
+                                    type="number",
+                                ),
                             ],
                             rows=[
                                 {
                                     "category": c.get("category"),
                                     "amount": float(_to_decimal(c.get("amount")) or 0),
-                                    "percentage": float(_to_decimal(c.get("percentage")) or 0),
+                                    "percentage": float(
+                                        _to_decimal(c.get("percentage")) or 0
+                                    ),
                                     "transaction_count": c.get("transaction_count"),
                                 }
                                 for c in cats
@@ -237,9 +264,30 @@ def _blocks_from_tool_results(
                             unit=currency,
                             labels=[str(m.get("month")) for m in months],
                             series=[
-                                ChartSeries(key="credit", label="Credits", data=[_to_decimal(m.get("total_credit")) for m in months]),
-                                ChartSeries(key="debit", label="Debits", data=[_to_decimal(m.get("total_debit")) for m in months]),
-                                ChartSeries(key="net", label="Net", data=[_to_decimal(m.get("net_cash_flow")) for m in months]),
+                                ChartSeries(
+                                    key="credit",
+                                    label="Credits",
+                                    data=[
+                                        _to_decimal(m.get("total_credit"))
+                                        for m in months
+                                    ],
+                                ),
+                                ChartSeries(
+                                    key="debit",
+                                    label="Debits",
+                                    data=[
+                                        _to_decimal(m.get("total_debit"))
+                                        for m in months
+                                    ],
+                                ),
+                                ChartSeries(
+                                    key="net",
+                                    label="Net",
+                                    data=[
+                                        _to_decimal(m.get("net_cash_flow"))
+                                        for m in months
+                                    ],
+                                ),
                             ],
                             calculation_id=tr.calculation_id,
                             source_refs=_refs_from_tool(tr),
@@ -260,28 +308,62 @@ def _blocks_from_tool_results(
                         title=f"Comparison ({ma_label} vs {mb_label})",
                         columns=[
                             TableColumn(key="metric", label="Metric", type="string"),
-                            TableColumn(key="month_a", label=ma_label, type="currency", unit=currency),
-                            TableColumn(key="month_b", label=mb_label, type="currency", unit=currency),
-                            TableColumn(key="delta", label="Delta", type="currency", unit=currency),
+                            TableColumn(
+                                key="month_a",
+                                label=ma_label,
+                                type="currency",
+                                unit=currency,
+                            ),
+                            TableColumn(
+                                key="month_b",
+                                label=mb_label,
+                                type="currency",
+                                unit=currency,
+                            ),
+                            TableColumn(
+                                key="delta",
+                                label="Delta",
+                                type="currency",
+                                unit=currency,
+                            ),
                         ],
                         rows=[
                             {
                                 "metric": "Credits",
-                                "month_a": float(_to_decimal(ma.get("total_credit")) or 0),
-                                "month_b": float(_to_decimal(mb.get("total_credit")) or 0),
-                                "delta": float(_to_decimal(rep.get("credit_difference")) or 0),
+                                "month_a": float(
+                                    _to_decimal(ma.get("total_credit")) or 0
+                                ),
+                                "month_b": float(
+                                    _to_decimal(mb.get("total_credit")) or 0
+                                ),
+                                "delta": float(
+                                    _to_decimal(rep.get("credit_difference")) or 0
+                                ),
                             },
                             {
                                 "metric": "Debits",
-                                "month_a": float(_to_decimal(ma.get("total_debit")) or 0),
-                                "month_b": float(_to_decimal(mb.get("total_debit")) or 0),
-                                "delta": float(_to_decimal(rep.get("debit_difference")) or 0),
+                                "month_a": float(
+                                    _to_decimal(ma.get("total_debit")) or 0
+                                ),
+                                "month_b": float(
+                                    _to_decimal(mb.get("total_debit")) or 0
+                                ),
+                                "delta": float(
+                                    _to_decimal(rep.get("debit_difference")) or 0
+                                ),
                             },
                             {
                                 "metric": "Net Cash Flow",
-                                "month_a": float(_to_decimal(ma.get("net_cash_flow")) or 0),
-                                "month_b": float(_to_decimal(mb.get("net_cash_flow")) or 0),
-                                "delta": float(_to_decimal(rep.get("net_cash_flow_difference")) or 0),
+                                "month_a": float(
+                                    _to_decimal(ma.get("net_cash_flow")) or 0
+                                ),
+                                "month_b": float(
+                                    _to_decimal(mb.get("net_cash_flow")) or 0
+                                ),
+                                "delta": float(
+                                    _to_decimal(rep.get("net_cash_flow_difference"))
+                                    or 0
+                                ),
                             },
                         ],
                         calculation_id=tr.calculation_id,
@@ -293,13 +375,20 @@ def _blocks_from_tool_results(
         elif tr.name in {"bank_query_transactions", "bank_category_transactions"}:
             txs = rep.get("transactions") or []
             if not txs and rep.get("categories"):
-                txs = [t for c in rep["categories"] for t in (c.get("transactions") or [])]
+                txs = [
+                    t for c in rep["categories"] for t in (c.get("transactions") or [])
+                ]
             items = [
                 TransactionItem(
                     date=str(t.get("date") or ""),
                     description=str(t.get("description") or ""),
-                    amount=_to_decimal(t.get("amount") or t.get("debit") or t.get("credit")) or Decimal("0"),
-                    direction="credit" if str(t.get("direction") or "").lower() == "credit" else "debit",
+                    amount=_to_decimal(
+                        t.get("amount") or t.get("debit") or t.get("credit")
+                    )
+                    or Decimal("0"),
+                    direction="credit"
+                    if str(t.get("direction") or "").lower() == "credit"
+                    else "debit",
                     category=t.get("category"),
                     flags=[],
                 )
@@ -325,16 +414,29 @@ def _blocks_from_tool_results(
                         id="recurring_streams",
                         title="Recurring Payments",
                         columns=[
-                            TableColumn(key="description", label="Description", type="string"),
+                            TableColumn(
+                                key="description", label="Description", type="string"
+                            ),
                             TableColumn(key="cadence", label="Cadence", type="string"),
-                            TableColumn(key="average_amount", label="Avg Amount", type="currency", unit=currency),
-                            TableColumn(key="occurrence_count", label="Occurrences", type="number"),
+                            TableColumn(
+                                key="average_amount",
+                                label="Avg Amount",
+                                type="currency",
+                                unit=currency,
+                            ),
+                            TableColumn(
+                                key="occurrence_count",
+                                label="Occurrences",
+                                type="number",
+                            ),
                         ],
                         rows=[
                             {
                                 "description": s.get("description"),
                                 "cadence": s.get("cadence"),
-                                "average_amount": float(_to_decimal(s.get("average_amount")) or 0),
+                                "average_amount": float(
+                                    _to_decimal(s.get("average_amount")) or 0
+                                ),
                                 "occurrence_count": s.get("occurrence_count"),
                             }
                             for s in streams
@@ -356,8 +458,15 @@ def _blocks_from_tool_results(
                         columns=[
                             TableColumn(key="group_id", label="Group", type="string"),
                             TableColumn(key="date", label="Date", type="date"),
-                            TableColumn(key="direction", label="Direction", type="string"),
-                            TableColumn(key="amount", label="Amount", type="currency", unit=currency),
+                            TableColumn(
+                                key="direction", label="Direction", type="string"
+                            ),
+                            TableColumn(
+                                key="amount",
+                                label="Amount",
+                                type="currency",
+                                unit=currency,
+                            ),
                         ],
                         rows=[
                             {
@@ -384,8 +493,15 @@ def _blocks_from_tool_results(
                         title="Unusual Transactions",
                         columns=[
                             TableColumn(key="date", label="Date", type="date"),
-                            TableColumn(key="description", label="Description", type="string"),
-                            TableColumn(key="amount", label="Amount", type="currency", unit=currency),
+                            TableColumn(
+                                key="description", label="Description", type="string"
+                            ),
+                            TableColumn(
+                                key="amount",
+                                label="Amount",
+                                type="currency",
+                                unit=currency,
+                            ),
                             TableColumn(key="reasons", label="Reasons", type="string"),
                         ],
                         rows=[
@@ -419,7 +535,10 @@ def _blocks_from_tool_results(
                                 ChartSeries(
                                     key="expected_balance",
                                     label="Expected Balance",
-                                    data=[_to_decimal(p.get("expected_balance")) for p in pts],
+                                    data=[
+                                        _to_decimal(p.get("expected_balance"))
+                                        for p in pts
+                                    ],
                                 )
                             ],
                             calculation_id=tr.calculation_id,
@@ -435,7 +554,9 @@ def _blocks_from_tool_results(
             proj_net = _to_decimal(rep.get("projected_net_cash_flow")) or Decimal("0")
             pct = _to_decimal(rep.get("reduce_percent"))
             params: list[ScenarioParameter] = []
-            formulas = ["projected_net_cash_flow = current_net_cash_flow + estimated_savings"]
+            formulas = [
+                "projected_net_cash_flow = current_net_cash_flow + estimated_savings"
+            ]
             if pct is not None:
                 params.append(
                     ScenarioParameter(
@@ -450,7 +571,9 @@ def _blocks_from_tool_results(
                         current_value=pct,
                     )
                 )
-                formulas.insert(0, "estimated_savings = target_spend * (reduce_percent / 100)")
+                formulas.insert(
+                    0, "estimated_savings = target_spend * (reduce_percent / 100)"
+                )
             blocks.append(
                 ScenarioBlock(
                     id=next_id("scenario"),
@@ -497,27 +620,64 @@ def _blocks_from_tool_results(
             )
 
     if metric_cards:
-        blocks.insert(0, MetricsBlock(id="metrics_0", title="Verified Metrics", items=metric_cards))
+        blocks.insert(
+            0,
+            MetricsBlock(id="metrics_0", title="Verified Metrics", items=metric_cards),
+        )
 
     return blocks, list(dict.fromkeys(limitations))
 
 
-def _suggest_follow_ups(is_bank: bool, executed_tools: list[ToolResult]) -> list[SuggestedAction]:
+def _suggest_follow_ups(
+    is_bank: bool, executed_tools: list[ToolResult]
+) -> list[SuggestedAction]:
     names = {t.name for t in executed_tools}
     if is_bank:
         suggestions: list[SuggestedAction] = []
         if "bank_spending_categories" not in names:
-            suggestions.append(SuggestedAction(label="Spending breakdown", prompt="Show my spending categories", action_type="query"))
+            suggestions.append(
+                SuggestedAction(
+                    label="Spending breakdown",
+                    prompt="Show my spending categories",
+                    action_type="query",
+                )
+            )
         if "bank_monthly_cash_flow" not in names:
-            suggestions.append(SuggestedAction(label="Monthly cash flow", prompt="Break down my monthly cash flow", action_type="query"))
+            suggestions.append(
+                SuggestedAction(
+                    label="Monthly cash flow",
+                    prompt="Break down my monthly cash flow",
+                    action_type="query",
+                )
+            )
         if "bank_simulate_scenario" not in names:
-            suggestions.append(SuggestedAction(label="Simulate 20% cut", prompt="What if I reduce my top spending category by 20%?", action_type="scenario"))
+            suggestions.append(
+                SuggestedAction(
+                    label="Simulate 20% cut",
+                    prompt="What if I reduce my top spending category by 20%?",
+                    action_type="scenario",
+                )
+            )
         if "bank_unusual_transactions" not in names:
-            suggestions.append(SuggestedAction(label="Check anomalies", prompt="Flag any unusual or duplicate transactions", action_type="query"))
+            suggestions.append(
+                SuggestedAction(
+                    label="Check anomalies",
+                    prompt="Flag any unusual or duplicate transactions",
+                    action_type="query",
+                )
+            )
         return suggestions[:3]
     return [
-        SuggestedAction(label="Check liquidity", prompt="What is my working capital and current ratio?", action_type="query"),
-        SuggestedAction(label="Verify reconciliation", prompt="Is the balance sheet balanced?", action_type="query"),
+        SuggestedAction(
+            label="Check liquidity",
+            prompt="What is my working capital and current ratio?",
+            action_type="query",
+        ),
+        SuggestedAction(
+            label="Verify reconciliation",
+            prompt="Is the balance sheet balanced?",
+            action_type="query",
+        ),
     ]
 
 
@@ -562,7 +722,9 @@ async def _offline_chat_v2(
                     id="unavail_1",
                     topic="external_data",
                     reason="External data such as credit scores, stock prices, or tax rules is not in your workspace document.",
-                    limitations=["FinGenie only answers from verified workspace documents."],
+                    limitations=[
+                        "FinGenie only answers from verified workspace documents."
+                    ],
                 )
             ],
             suggestions=_suggest_follow_ups(is_bank, []),
@@ -573,7 +735,9 @@ async def _offline_chat_v2(
 
     async def run(name: str, args: dict[str, Any] | None = None) -> ToolResult:
         await _check_cancelled(is_disconnected)
-        await _emit(on_event, "tool_start", {"tool": name, "message": f"Running {name}..."})
+        await _emit(
+            on_event, "tool_start", {"tool": name, "message": f"Running {name}..."}
+        )
         res = execute_tool(name, args or {}, data)
         executed.append(res)
         await _emit(
@@ -588,33 +752,56 @@ async def _offline_chat_v2(
             pct_match = re.search(r"(\d+(?:\.\d+)?)\s*%", q)
             pct = float(pct_match.group(1)) if pct_match else 20.0
             cats = await run("bank_spending_categories")
-            cat_list = [c for c in ((cats.report or {}).get("categories") or []) if (_to_decimal(c.get("amount")) or 0) > 0]
-            target_cat = str(cat_list[0].get("category")) if cat_list else "Food and Groceries"
+            cat_list = [
+                c
+                for c in ((cats.report or {}).get("categories") or [])
+                if (_to_decimal(c.get("amount")) or 0) > 0
+            ]
+            target_cat = (
+                str(cat_list[0].get("category")) if cat_list else "Food and Groceries"
+            )
             for c in cat_list:
                 cname = str(c.get("category") or "")
                 if cname.casefold() in q or cname.casefold() in hist_text:
                     target_cat = cname
                     break
-            sim = await run("bank_simulate_scenario", {"reduce_category": target_cat, "reduce_percent": pct})
+            sim = await run(
+                "bank_simulate_scenario",
+                {"reduce_category": target_cat, "reduce_percent": pct},
+            )
             sav = sim.value
             proj_net = (sim.report or {}).get("projected_net_cash_flow")
             narrative_parts.append(
                 f"Reducing {target_cat} by {pct}% saves {currency} {sav} and brings net cash flow to {currency} {proj_net}."
             )
-        elif any(w in q for w in ("why", "high", "driver", "merchant")) and ("food" in q or "spending" in hist_text or "food" in hist_text):
+        elif any(w in q for w in ("why", "high", "driver", "merchant")) and (
+            "food" in q or "spending" in hist_text or "food" in hist_text
+        ):
             cats = await run("bank_spending_categories")
-            cat_list = [c for c in ((cats.report or {}).get("categories") or []) if (_to_decimal(c.get("amount")) or 0) > 0]
-            target_cat = str(cat_list[0].get("category")) if cat_list else "Food and Groceries"
+            cat_list = [
+                c
+                for c in ((cats.report or {}).get("categories") or [])
+                if (_to_decimal(c.get("amount")) or 0) > 0
+            ]
+            target_cat = (
+                str(cat_list[0].get("category")) if cat_list else "Food and Groceries"
+            )
             txs = await run("bank_category_transactions", {"category": target_cat})
             rep = txs.report or {}
             tx_items = rep.get("transactions") or [
-                t for c in (rep.get("categories") or []) for t in (c.get("transactions") or [])
+                t
+                for c in (rep.get("categories") or [])
+                for t in (c.get("transactions") or [])
             ]
-            narrative_parts.append(f"{target_cat} contains {len(tx_items)} matching transactions totaling {currency} {txs.value}.")
+            narrative_parts.append(
+                f"{target_cat} contains {len(tx_items)} matching transactions totaling {currency} {txs.value}."
+            )
         elif "projection" in q or "runway" in q or "forecast" in q:
             proj = await run("bank_projections", {"months": 3})
             narrative_parts.append(
-                "Generated 3-month balance projection." if proj.status == "available" else (proj.reason or "Projections unavailable.")
+                "Generated 3-month balance projection."
+                if proj.status == "available"
+                else (proj.reason or "Projections unavailable.")
             )
         elif "compare" in q or "last month" in q or "month" in q:
             monthly = await run("bank_monthly_cash_flow")
@@ -631,10 +818,16 @@ async def _offline_chat_v2(
                 narrative_parts.append("Only one month is present in this statement.")
         elif any(w in q for w in ("category", "categories", "spend", "spending")):
             cats = await run("bank_spending_categories")
-            cat_list = [c for c in ((cats.report or {}).get("categories") or []) if (_to_decimal(c.get("amount")) or 0) > 0]
+            cat_list = [
+                c
+                for c in ((cats.report or {}).get("categories") or [])
+                if (_to_decimal(c.get("amount")) or 0) > 0
+            ]
             if cat_list:
                 top = cat_list[0]
-                narrative_parts.append(f"Top spending category is {top.get('category')} at {currency} {top.get('amount')} ({top.get('percentage')}%).")
+                narrative_parts.append(
+                    f"Top spending category is {top.get('category')} at {currency} {top.get('amount')} ({top.get('percentage')}%)."
+                )
         elif "recurring" in q or "subscription" in q:
             rec = await run("bank_recurring_transactions")
             cnt = (rec.report or {}).get("recurring_streams_count", 0)
@@ -662,7 +855,11 @@ async def _offline_chat_v2(
             f"Balance difference is {currency} {rec.value}. Working capital is {currency} {wc.value} and current ratio is {cr.value}."
         )
 
-    await _emit(on_event, "verifying", {"stage": "number_guard", "message": "Verifying numeric claims..."})
+    await _emit(
+        on_event,
+        "verifying",
+        {"stage": "number_guard", "message": "Verifying numeric claims..."},
+    )
     text = " ".join(narrative_parts).strip()
     blocks, limitations = _blocks_from_tool_results(executed, currency)
     blocks.insert(0, TextBlock(id="txt_0", markdown=text))
@@ -696,21 +893,33 @@ async def chat_v2_with_workspace(
     if "transactions" not in workspace_data and "assets" not in workspace_data:
         raise ValueError("Unsupported or unrecognized workspace data format.")
 
-    await _emit(on_event, "status", {"stage": "retrieving_data", "message": "Loaded verified workspace data."})
+    await _emit(
+        on_event,
+        "status",
+        {"stage": "retrieving_data", "message": "Loaded verified workspace data."},
+    )
     await _check_cancelled(is_disconnected)
 
     llm = _default_llm(provider)
     if not llm.is_configured:
-        return await _offline_chat_v2(cleaned_msg, workspace_data, history, on_event, is_disconnected)
+        return await _offline_chat_v2(
+            cleaned_msg, workspace_data, history, on_event, is_disconnected
+        )
 
     is_bank = "transactions" in workspace_data
     currency = str(workspace_data.get("currency") or "unknown")
-    messages: list[dict[str, Any]] = [{"role": "system", "content": SYSTEM_CHAT_V2_PROMPT}]
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": SYSTEM_CHAT_V2_PROMPT}
+    ]
     if history:
         for turn in history[-20:]:
             role = turn.get("role")
             content = turn.get("content")
-            if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+            if (
+                role in ("user", "assistant")
+                and isinstance(content, str)
+                and content.strip()
+            ):
                 messages.append({"role": role, "content": content})
     messages.append({"role": "user", "content": cleaned_msg})
 
@@ -719,7 +928,9 @@ async def chat_v2_with_workspace(
 
     for _ in range(max_turns):
         await _check_cancelled(is_disconnected)
-        response = await llm.generate(messages=messages, tools=FINANCIAL_TOOLS, temperature=0.1, timeout=60.0)
+        response = await llm.generate(
+            messages=messages, tools=FINANCIAL_TOOLS, temperature=0.1, timeout=60.0
+        )
         if not response.tool_calls:
             final_text = response.content or ""
             break
@@ -732,7 +943,10 @@ async def chat_v2_with_workspace(
                     {
                         "id": tc.id,
                         "type": "function",
-                        "function": {"name": tc.name, "arguments": json.dumps(tc.arguments)},
+                        "function": {
+                            "name": tc.name,
+                            "arguments": json.dumps(tc.arguments),
+                        },
                     }
                     for tc in response.tool_calls
                 ],
@@ -740,7 +954,11 @@ async def chat_v2_with_workspace(
         )
         for tc in response.tool_calls:
             await _check_cancelled(is_disconnected)
-            await _emit(on_event, "tool_start", {"tool": tc.name, "message": f"Executing {tc.name}..."})
+            await _emit(
+                on_event,
+                "tool_start",
+                {"tool": tc.name, "message": f"Executing {tc.name}..."},
+            )
             try:
                 res = execute_tool(tc.name, tc.arguments, workspace_data)
                 executed_tools.append(res)
@@ -748,11 +966,17 @@ async def chat_v2_with_workspace(
                 await _emit(
                     on_event,
                     "tool_result",
-                    {"tool": tc.name, "status": res.status, "calculation_id": res.calculation_id},
+                    {
+                        "tool": tc.name,
+                        "status": res.status,
+                        "calculation_id": res.calculation_id,
+                    },
                 )
             except Exception as exc:
                 tool_content = json.dumps({"error": str(exc), "status": "unavailable"})
-                await _emit(on_event, "tool_result", {"tool": tc.name, "status": "unavailable"})
+                await _emit(
+                    on_event, "tool_result", {"tool": tc.name, "status": "unavailable"}
+                )
             messages.append(
                 {
                     "role": "tool",
@@ -763,7 +987,11 @@ async def chat_v2_with_workspace(
             )
 
     await _check_cancelled(is_disconnected)
-    await _emit(on_event, "verifying", {"stage": "number_guard", "message": "Verifying numeric claims..."})
+    await _emit(
+        on_event,
+        "verifying",
+        {"stage": "number_guard", "message": "Verifying numeric claims..."},
+    )
 
     verified_text = await verify_and_retry_text(
         initial_text=final_text,

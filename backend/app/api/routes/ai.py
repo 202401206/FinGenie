@@ -77,7 +77,9 @@ async def get_ready_workspace_bundle(
             },
         )
     document = context.parsed_json
-    dumped = document.model_dump(mode="python", include=set(type(document).model_fields))
+    dumped = document.model_dump(
+        mode="python", include=set(type(document).model_fields)
+    )
     return context.workspace.id, context.document_id, dumped
 
 
@@ -256,10 +258,19 @@ async def chat_endpoint(
     responses={
         401: {"model": ErrorResponse, "description": "Authentication required."},
         404: {"model": ErrorResponse, "description": "Workspace not found."},
-        409: {"model": ErrorResponse, "description": "Document or required metrics are not ready."},
+        409: {
+            "model": ErrorResponse,
+            "description": "Document or required metrics are not ready.",
+        },
         429: {"model": ErrorResponse, "description": "AI rate limit reached."},
-        502: {"model": ErrorResponse, "description": "Provider or numeric verification failed."},
-        503: {"model": ErrorResponse, "description": "Workspace data or provider unavailable."},
+        502: {
+            "model": ErrorResponse,
+            "description": "Provider or numeric verification failed.",
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "Workspace data or provider unavailable.",
+        },
     },
 )
 async def get_summary_v2_endpoint(
@@ -291,10 +302,19 @@ async def get_summary_v2_endpoint(
     responses={
         401: {"model": ErrorResponse, "description": "Authentication required."},
         404: {"model": ErrorResponse, "description": "Workspace not found."},
-        409: {"model": ErrorResponse, "description": "Document or required metrics are not ready."},
+        409: {
+            "model": ErrorResponse,
+            "description": "Document or required metrics are not ready.",
+        },
         429: RATE_LIMIT_RESPONSES[429],
-        502: {"model": ErrorResponse, "description": "Provider or numeric verification failed."},
-        503: {"model": ErrorResponse, "description": "Workspace data or provider unavailable."},
+        502: {
+            "model": ErrorResponse,
+            "description": "Provider or numeric verification failed.",
+        },
+        503: {
+            "model": ErrorResponse,
+            "description": "Workspace data or provider unavailable.",
+        },
     },
 )
 async def chat_v2_endpoint(
@@ -326,7 +346,10 @@ async def chat_v2_endpoint(
     responses={
         401: {"model": ErrorResponse, "description": "Authentication required."},
         404: {"model": ErrorResponse, "description": "Workspace not found."},
-        409: {"model": ErrorResponse, "description": "Document or required metrics are not ready."},
+        409: {
+            "model": ErrorResponse,
+            "description": "Document or required metrics are not ready.",
+        },
         429: RATE_LIMIT_RESPONSES[429],
     },
 )
@@ -360,18 +383,28 @@ async def chat_v2_stream_endpoint(
             await queue.put(
                 format_sse_event(
                     "error",
-                    {"code": "ai_validation_failed", "message": "Numeric verification failed."},
+                    {
+                        "code": "ai_validation_failed",
+                        "message": "Numeric verification failed.",
+                    },
                 )
             )
         except (GroqError, GeminiError) as exc:
             http_exc = _handle_provider_error(exc)
-            detail = http_exc.detail if isinstance(http_exc.detail, dict) else {"code": "ai_provider_error", "message": str(http_exc.detail)}
+            detail = (
+                http_exc.detail
+                if isinstance(http_exc.detail, dict)
+                else {"code": "ai_provider_error", "message": str(http_exc.detail)}
+            )
             await queue.put(format_sse_event("error", detail))
         except Exception:
             await queue.put(
                 format_sse_event(
                     "error",
-                    {"code": "chat_unavailable", "message": "The chat response could not be completed."},
+                    {
+                        "code": "chat_unavailable",
+                        "message": "The chat response could not be completed.",
+                    },
                 )
             )
         finally:

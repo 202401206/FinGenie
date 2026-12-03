@@ -101,7 +101,10 @@ def test_v2_endpoints_require_auth() -> None:
 
 
 def test_v2_missing_workspace_returns_404(auth_client: TestClient) -> None:
-    assert auth_client.post(f"/api/workspaces/{NONEXISTENT_WS}/summary/v2").status_code == 404
+    assert (
+        auth_client.post(f"/api/workspaces/{NONEXISTENT_WS}/summary/v2").status_code
+        == 404
+    )
     assert (
         auth_client.post(
             f"/api/workspaces/{NONEXISTENT_WS}/chat/v2",
@@ -130,7 +133,12 @@ def test_summary_v2_bank_statement_structured_sections(auth_client: TestClient) 
     }
 
     metric_ids = {m["id"] for m in body["metrics"]}
-    assert {"total_credit", "total_debit", "net_cash_flow", "closing_balance"} <= metric_ids
+    assert {
+        "total_credit",
+        "total_debit",
+        "net_cash_flow",
+        "closing_balance",
+    } <= metric_ids
 
     sections = body["sections"]
     assert set(sections.keys()) == {
@@ -153,10 +161,19 @@ def test_summary_v2_balance_sheet_structured_sections(auth_client: TestClient) -
 
     assert body["version"] == "2.0"
     assert body["document_type"] == "balance_sheet"
-    assert body["executive_assessment"]["overall_health"] in {"strong", "stable", "caution"}
+    assert body["executive_assessment"]["overall_health"] in {
+        "strong",
+        "stable",
+        "caution",
+    }
 
     metric_ids = {m["id"] for m in body["metrics"]}
-    assert {"working_capital", "current_ratio", "debt_to_equity", "balance_difference"} <= metric_ids
+    assert {
+        "working_capital",
+        "current_ratio",
+        "debt_to_equity",
+        "balance_difference",
+    } <= metric_ids
 
     sections = body["sections"]
     assert set(sections.keys()) == {
@@ -229,7 +246,9 @@ def test_chat_v2_adaptive_greeting_and_unavailable(auth_client: TestClient) -> N
     assert any(b["type"] == "unavailable" for b in unavail.json()["blocks"])
 
 
-def test_chat_v2_stream_emits_processing_events_and_done(auth_client: TestClient) -> None:
+def test_chat_v2_stream_emits_processing_events_and_done(
+    auth_client: TestClient,
+) -> None:
     with auth_client.stream(
         "POST",
         f"/api/workspaces/{BANK_WS}/chat/v2/stream",
@@ -242,9 +261,15 @@ def test_chat_v2_stream_emits_processing_events_and_done(auth_client: TestClient
     events = []
     for frame in raw.strip().split("\n\n"):
         lines = frame.splitlines()
-        ev = next(line.removeprefix("event: ") for line in lines if line.startswith("event: "))
+        ev = next(
+            line.removeprefix("event: ") for line in lines if line.startswith("event: ")
+        )
         data = json.loads(
-            next(line.removeprefix("data: ") for line in lines if line.startswith("data: "))
+            next(
+                line.removeprefix("data: ")
+                for line in lines
+                if line.startswith("data: ")
+            )
         )
         events.append((ev, data))
 
@@ -259,7 +284,9 @@ def test_chat_v2_stream_emits_processing_events_and_done(auth_client: TestClient
     assert done_payload["blocks"]
 
 
-def test_summary_v2_enforces_number_guard_on_llm_output(auth_client: TestClient) -> None:
+def test_summary_v2_enforces_number_guard_on_llm_output(
+    auth_client: TestClient,
+) -> None:
     class BadLLM:
         is_configured = True
 
@@ -277,11 +304,21 @@ def test_summary_v2_enforces_number_guard_on_llm_output(auth_client: TestClient)
 def test_v1_endpoints_remain_backward_compatible(auth_client: TestClient) -> None:
     s1 = auth_client.post(f"/api/workspaces/{BANK_WS}/summary")
     assert s1.status_code == 200
-    assert set(s1.json().keys()) == {"text", "calculation_ids", "source_refs", "disclaimer"}
+    assert set(s1.json().keys()) == {
+        "text",
+        "calculation_ids",
+        "source_refs",
+        "disclaimer",
+    }
 
     c1 = auth_client.post(
         f"/api/workspaces/{BANK_WS}/chat",
         json={"message": "What is my net cash flow?"},
     )
     assert c1.status_code == 200
-    assert set(c1.json().keys()) == {"text", "calculation_ids", "source_refs", "disclaimer"}
+    assert set(c1.json().keys()) == {
+        "text",
+        "calculation_ids",
+        "source_refs",
+        "disclaimer",
+    }
