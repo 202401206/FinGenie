@@ -1,5 +1,5 @@
-import { lazy, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { lazy, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { AppLayout } from "../../components/layout/AppLayout.jsx";
 import { Notice } from "../../components/ui/Notice.jsx";
 import { usePreferences } from "../../hooks/usePreferences.js";
@@ -147,15 +147,13 @@ export default function DemoPage() {
   const prefs = usePreferences();
   const privacy = Boolean(prefs?.interface?.privacy);
   const navigate = useNavigate();
+  const location = useLocation();
+  const pendingNavigation = useRef(null);
   const [params, setParams] = useSearchParams();
   const requestedSample = params.get("sample");
   const sample = Object.hasOwn(demoDocuments, requestedSample)
     ? requestedSample
     : null;
-  const selectedSample = useRef(sample);
-  useLayoutEffect(() => {
-    selectedSample.current = sample;
-  }, [sample]);
   const document = sample ? demoDocuments[sample].document : null;
   const workspaceId = sample ? demoDocuments[sample].workspaceId : null;
   const requestedPage = params.get("view");
@@ -178,14 +176,18 @@ export default function DemoPage() {
   );
   const rows = document ? demoLedger(sample) : null;
 
-  function open(page, key = selectedSample.current) {
-    // A lazy route can keep the previous sidebar mounted during navigation.
-    // Preserve an explicit selection immediately for subsequent quick clicks.
-    selectedSample.current = key;
+  function open(page, key) {
+    // A lazy page can leave the previous view visible while its route loads.
+    // A second click from that view should carry the most recently selected sample.
+    if (key === undefined) {
+      const pending = pendingNavigation.current;
+      key = pending?.from === location.key ? pending.sample : sample;
+    }
     setSelection(null);
     const next = new URLSearchParams();
     if (key) next.set("sample", key);
     if (page !== "home") next.set("view", page);
+    pendingNavigation.current = { from: location.key, sample: key };
     setParams(next);
   }
 

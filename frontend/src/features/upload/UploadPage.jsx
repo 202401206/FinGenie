@@ -99,7 +99,7 @@ export default function UploadPage() {
       disabled={uncertain || cooldown > now || !mutationTransportAvailable()}
       onSubmit={submit}
       onSelectionChange={() => {
-        if (!uncertain) setError(null);
+        if (!uncertain && cooldown <= Date.now()) setError(null);
       }}
       warning={
         !mutationTransportAvailable() && (
@@ -108,6 +108,45 @@ export default function UploadPage() {
             error="The authenticated connection is awaiting a response-confirmation update. No file will be sent."
           />
         )
+      }
+      feedback={
+        <>
+          {busy && (
+            <p role="status">
+              Uploading and processing. Please wait; completion time is unknown.
+            </p>
+          )}
+          {error && (
+            <Notice title="Upload not confirmed" error={error.message}>
+              {error.attemptId && <p>Attempt ID: {error.attemptId}</p>}
+              {error.status === 401 && (
+                <p>
+                  <Link to="/login?reauth=1" state={{ returnTo: "/upload" }}>
+                    Sign in again
+                  </Link>{" "}
+                  with the same account before reviewing the attempt.
+                </p>
+              )}
+              {["data_deletion_in_progress", "data_deletion_pending"].includes(
+                error.code,
+              ) && <Link to="/settings">Resume deletion in Settings</Link>}
+              {cooldown > now && (
+                <p>
+                  Wait {Math.ceil((cooldown - now) / 1000)} seconds before
+                  another deliberate submission.
+                </p>
+              )}
+            </Notice>
+          )}
+          {uncertain && (
+            <Notice title="The upload may have completed">
+              <p>
+                Do not resubmit this file. Review recent upload attempts,
+                including when the response and attempt ID were lost.
+              </p>
+            </Notice>
+          )}
+        </>
       }
       recent={
         <section
@@ -157,41 +196,6 @@ export default function UploadPage() {
         </section>
       }
     >
-      {busy && (
-        <p role="status">
-          Uploading and processing. Please wait; completion time is unknown.
-        </p>
-      )}
-      {error && (
-        <Notice title="Upload not confirmed" error={error.message}>
-          {error.attemptId && <p>Attempt ID: {error.attemptId}</p>}
-          {error.status === 401 && (
-            <p>
-              <Link to="/login?reauth=1" state={{ returnTo: "/upload" }}>
-                Sign in again
-              </Link>{" "}
-              with the same account before reviewing the attempt.
-            </p>
-          )}
-          {["data_deletion_in_progress", "data_deletion_pending"].includes(
-            error.code,
-          ) && <Link to="/settings">Resume deletion in Settings</Link>}
-          {cooldown > now && (
-            <p>
-              Wait {Math.ceil((cooldown - now) / 1000)} seconds before another
-              deliberate submission.
-            </p>
-          )}
-        </Notice>
-      )}
-      {uncertain && (
-        <Notice title="The upload may have completed">
-          <p>
-            Do not resubmit this file. Review recent upload attempts, including
-            when the response and attempt ID were lost.
-          </p>
-        </Notice>
-      )}
       <RecoveryPanel
         key={`${user?.id}:${financialEpoch}`}
         knownAttemptId={error?.attemptId}

@@ -295,8 +295,10 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
   expect(
     await screen.findByRole("heading", { name: "Documents" }),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Open Bank statement" }));
-  await user.click(screen.getByRole("button", { name: "AI Assistant" }));
+  act(() => {
+    fireEvent.click(screen.getByRole("button", { name: "Open Bank statement" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
+  });
   expect(
     await screen.findByRole("button", { name: "Send question" }),
   ).toBeInTheDocument();

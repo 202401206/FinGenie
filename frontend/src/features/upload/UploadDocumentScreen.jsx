@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { validateUpload } from "./uploadService.js";
 import "./UploadPage.css";
 
@@ -11,34 +11,52 @@ export function UploadDocumentScreen({
   onSelectionChange,
   warning,
   recent,
+  feedback,
   children,
 }) {
   const [userType, setUserType] = useState("personal");
   const [documentType, setDocumentType] = useState("bank_statement");
   const [file, setFile] = useState(null);
-  const [fileError, setFileError] = useState("");
+  const [selectionError, setSelectionError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
+
+  const values = { userType, documentType, file };
+  let fileError = "";
+  if (file) {
+    try {
+      validateUpload(values);
+    } catch (error) {
+      fileError = error.message;
+    }
+  }
 
   function choose(candidate) {
     if (busy) return;
     onSelectionChange?.();
     setFile(candidate);
-    setFileError("");
-    try {
-      if (candidate)
-        validateUpload({ userType, documentType, file: candidate });
-    } catch (error) {
-      setFileError(error.message);
+    setSelectionError("");
+  }
+
+  function drop(event) {
+    event.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    if (busy) return;
+    const files = event.dataTransfer.files;
+    if (files.length !== 1) {
+      choose(null);
+      setSelectionError("Choose exactly one file.");
+      return;
     }
+    choose(files[0]);
   }
 
   function submit(event) {
     event.preventDefault();
-    if (busy || disabled) return;
-    const values = { userType, documentType, file };
-    try {
-      if (!demo || file) validateUpload(values);
-    } catch (error) {
-      setFileError(error.message);
+    if (busy || disabled || fileError) return;
+    if (!demo && !file) {
+      setSelectionError("Select a CSV or XLSX file.");
       return;
     }
     onSubmit(values);
@@ -97,40 +115,67 @@ export function UploadDocumentScreen({
           </label>
           <div
             className="drop-zone"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              if (busy) return;
-              if (event.dataTransfer.files.length !== 1) {
-                onSelectionChange?.();
-                setFile(null);
-                setFileError("Choose exactly one file.");
+            data-dragging={dragging && !busy ? "true" : undefined}
+            onDragEnter={(event) => {
+              if (
+                busy ||
+                !Array.from(event.dataTransfer.types ?? []).includes("Files")
+              )
                 return;
-              }
-              choose(event.dataTransfer.files[0]);
+              event.preventDefault();
+              dragDepth.current++;
+              setDragging(true);
             }}
+            onDragLeave={() => {
+              dragDepth.current = Math.max(0, dragDepth.current - 1);
+              if (!dragDepth.current) setDragging(false);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = busy ? "none" : "copy";
+            }}
+            onDrop={drop}
           >
             <label className="fg-upload-file-picker">
-              <span>Choose file</span>
+              <span>{file ? "Replace file" : "Choose file"}</span>
               <input
                 type="file"
                 accept=".csv,.xlsx"
                 className="fg-hidden-file-input"
-                aria-describedby="fg-upload-file-rules"
+                aria-describedby={
+                  fileError || selectionError
+                    ? "fg-upload-file-rules fg-upload-file-error"
+                    : "fg-upload-file-rules"
+                }
+                aria-invalid={Boolean(fileError || selectionError) || undefined}
                 onChange={(event) => {
-                  choose(event.target.files[0] ?? null);
+                  const picked = event.target.files[0];
+                  if (picked) choose(picked);
                   event.target.value = "";
                 }}
               />
             </label>
             <p id="fg-upload-file-rules">Or drop one file here.</p>
             <p>UTF-8 CSV or unencrypted XLSX, up to 5 MiB.</p>
+            <div aria-live="polite" aria-atomic="true">
+              {file && (
+                <>
+                  <p>
+                    {privacy ? "File selected" : file.name} ·{" "}
+                    {file.size.toLocaleString()} bytes
+                  </p>
+                  <p className="fg-upload-eligibility">
+                    {fileError
+                      ? "File cannot be uploaded."
+                      : demo
+                        ? "Eligible for simulation."
+                        : "Ready to upload."}
+                  </p>
+                </>
+              )}
+            </div>
             {file && (
               <div className="fg-upload-selected-file">
-                <p>
-                  {privacy ? "File selected" : file.name} ·{" "}
-                  {file.size.toLocaleString()} bytes
-                </p>
                 <button
                   type="button"
                   className="fg-button"
@@ -141,15 +186,19 @@ export function UploadDocumentScreen({
               </div>
             )}
           </div>
-          {fileError && (
-            <p className="fg-upload-file-error" role="alert">
-              {fileError}
+          {(fileError || selectionError) && (
+            <p
+              id="fg-upload-file-error"
+              className="fg-upload-file-error"
+              role="alert"
+            >
+              {fileError || selectionError}
             </p>
           )}
           <button
             type="submit"
             className="fg-button fg-button--primary upload-submit-button"
-            disabled={busy || disabled}
+            disabled={busy || disabled || Boolean(fileError)}
           >
             {busy
               ? "Processing…"
@@ -159,6 +208,7 @@ export function UploadDocumentScreen({
           </button>
         </fieldset>
       </form>
+      {feedback}
       {recent}
       {children}
     </section>

@@ -16,19 +16,30 @@ export function AppAuthProvider({ children }) {
   const demo = useMatch("/demo");
   return demo ? children : <AuthProvider>{children}</AuthProvider>;
 }
+function AuthUnavailable({ auth, showDemo = false }) {
+  return (
+    <Notice
+      title="Sign-in service unavailable"
+      error={
+        auth.error || "Your session could not be verified. Please try again."
+      }
+      onRetry={
+        auth.errorReason === "configuration"
+          ? undefined
+          : auth.retrySessionVerification
+      }
+    >
+      {showDemo && <a href="/demo">Explore demo</a>}
+    </Notice>
+  );
+}
+
 export function Protected({ children }) {
   const auth = useAppAuth();
   const location = useLocation();
   if (auth.status === "initializing")
     return <Notice title="Checking your session…" />;
-  if (auth.status === "unavailable")
-    return (
-      <Notice
-        title="Sign-in service unavailable"
-        error="Your session could not be verified. Try again after the service is configured or restored."
-        onRetry={auth.retrySessionVerification}
-      />
-    );
+  if (auth.status === "unavailable") return <AuthUnavailable auth={auth} />;
   if (auth.status !== "authenticated")
     return (
       <Navigate
@@ -55,15 +66,7 @@ export function AuthEntry({ signup = false }) {
   if (auth.status === "initializing")
     return <Notice title="Checking your session…" />;
   if (auth.status === "unavailable")
-    return (
-      <Notice
-        title="Sign-in service unavailable"
-        error="Configure the public Supabase connection before signing in."
-        onRetry={auth.retrySessionVerification}
-      >
-        <a href="/demo">Explore demo</a>
-      </Notice>
-    );
+    return <AuthUnavailable auth={auth} showDemo />;
   const form = signup ? (
     <SignUpPage
       returnTo={safeTarget}
@@ -102,6 +105,10 @@ export function AuthEntry({ signup = false }) {
           {location.state.logoutNotice}
         </p>
       )}
+      {auth.status === "unauthenticated" &&
+        ["expired_session", "identity_mismatch"].includes(auth.errorReason) && (
+          <p role="alert">{auth.error}</p>
+        )}
       <RouteContent>{form}</RouteContent>
     </>
   );
