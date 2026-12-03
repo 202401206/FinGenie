@@ -1,0 +1,100 @@
+classDiagram
+    class StatementParser {
+        <<Protocol>>
+        +__call__(content, kind, document_id) BankStatement | BalanceSheet
+    }
+
+    class UploadService {
+        -StatementParser bank_parser
+        -StatementParser balance_parser
+        -SourceUploadAccess access
+        -ParsedDocumentRepository parsed_docs
+        -UploadRecoveryService recovery
+        -UploadPolicy policy
+        +process(file, user_type, document_type) UploadResponse
+    }
+
+    class UploadAttemptService {
+        -UploadAttemptRepository repository
+        -UploadRecoveryService recovery
+        -SourceStorage storage
+        +list_attempts(limit, offset) UploadAttemptPage
+        +get_attempt(attempt_id) UploadAttemptSummary
+        +recover(attempt_id) UploadRecoveryResponse
+    }
+
+    class UploadRecoveryService {
+        -UploadRecoveryRepository repository
+        -SourceStorage storage
+        +begin(attempt) RecoveryDecision
+        +release(attempt) None
+    }
+
+    class WorkspaceRepository {
+        -AsyncClient client
+        -UUID user_id
+        -str token
+        +list_workspaces(limit, offset) Page~WorkspaceRecord~
+        +get_workspace(workspace_id) WorkspaceDetails
+        +get_parsed_document(workspace_id) ParsedDocumentContext
+        +list_transactions(workspace_id, limit, offset) Page~TransactionRecord~
+    }
+
+    class SettingsRepository {
+        -AsyncClient client
+        -UUID user_id
+        -str token
+        +get_preferences() UserPreferences
+        +patch_preferences(patch) UserPreferences
+        +begin_deletion(operation_id) DeletionJob
+        +finish_deletion(operation_id) None
+    }
+
+    class RequestRateLimiter {
+        -int _max_buckets
+        -dict _windows
+        -Lock _lock
+        +consume(user_id, group, limit, window_seconds) int
+    }
+
+    class ToolResult {
+        +str name
+        +Decimal | None value
+        +str | None unit
+        +str calculation_id
+        +str status
+        +str | None reason
+        +list~SourceRef~ source_refs
+        +to_dict() dict
+    }
+
+    class VerificationResult {
+        +bool valid
+        +tuple~GuardIssue~ issues
+        +tuple~Decimal~ unverified_numbers
+    }
+
+    class ClaimVerification {
+        +bool valid
+        +tuple~str~ reasons
+    }
+
+    class GroqProvider {
+        +bool is_configured
+        +generate_with_tools(messages, tools) GroqResponse
+        +generate(messages) GroqResponse
+    }
+
+    class GeminiProvider {
+        +bool is_configured
+        +generate_with_tools(messages, tools) GroqResponse
+        +generate(messages) GroqResponse
+    }
+
+    UploadService ..> StatementParser : invokes
+    UploadService --> UploadRecoveryService : reconciles failures
+    UploadAttemptService --> UploadRecoveryService : executes recovery
+    WorkspaceRepository ..> ParsedDocumentContext : returns
+    GroqProvider ..> GeminiProvider : shared GroqResponse contract
+    VerificationResult ..> ToolResult : verifies numbers against
+    ClaimVerification ..> ToolResult : verifies claims against

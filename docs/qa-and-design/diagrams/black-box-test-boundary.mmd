@@ -1,0 +1,18 @@
+flowchart LR
+    subgraph Executed["Executed Black-Box Boundary (PASS / Verified)"]
+        H["Public ASGI / FastAPI Entry<br/>(app.main:app, 17 Routes)"]
+        A["Synthetic Auth & Private Storage Transport<br/>(Bearer JWT Validation, RLS Enforcement)"]
+        PG[("Disposable PostgreSQL + RLS<br/>(PGlite + 8 Migrations)")]
+        ANA["Public Analysis & Schema Boundary<br/>(Bank KPIs, Balance Sheet, Projections,<br/>Duplicate, Recurring, Categories, Unusual)"]
+        FE["Frontend Automated Test Runner<br/>(107 Tests, ESLint, Vite Production Build)"]
+        H --> A --> PG
+        H --> ANA
+    end
+
+    subgraph Blocked["Live / Hosted / Teammate Boundary (BLOCKED)"]
+        SRV["Local Backend http://127.0.0.1:8000<br/>(Connection Refused: WinError 10061)"]
+        SUP["Live Hosted Supabase Auth / Storage / DB<br/>(Missing backend/.env & frontend/.env)"]
+        LLM["Live Groq / Gemini LLM Endpoints<br/>(Unconfigured API Keys)"]
+        GUI["Browser GUI Evidence & Reports<br/>(Auth, Upload/Settings, Dashboard, Summary/Assistant Owners)"]
+        SIG["Team Leader Final Release Sign-Off<br/>(release_approved = false)"]
+    end

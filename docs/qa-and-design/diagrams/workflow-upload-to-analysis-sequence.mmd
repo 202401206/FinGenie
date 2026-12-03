@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor User as Client / Browser
+    participant API as FastAPI (dashboard.py / projections.py)
+    participant Dep as workspace_dependencies.read_owned_document
+    participant Repo as WorkspaceRepository (PostgreSQL RLS)
+    participant Svc as workspace_dashboard / workspace_projections
+    participant Pure as dashboard_metrics / projections (Decimal)
+
+    User->>API: GET /api/workspaces/{id}/dashboard (Bearer JWT)
+    API->>Dep: read_owned_document(workspace_id, repository)
+    Dep->>Repo: get_parsed_document(workspace_id)
+    Repo-->>Dep: ParsedDocumentContext (ParsedBankStatement | ParsedBalanceSheet)
+    Dep-->>API: context
+    API->>Svc: build_workspace_dashboard(context)
+    Svc->>Pure: bank_dashboard_metrics() or balance_dashboard_metrics()
+    Pure-->>Svc: metrics, charts, largest_inflows/outflows, warnings
+    Svc-->>API: WorkspaceDashboardResponse
+    API-->>User: 200 OK (to_wire_json exact Decimal JSON)
+
+    User->>API: GET /api/workspaces/{id}/projections?months=3
+    API->>Dep: read_owned_document(workspace_id, repository)
+    Dep-->>API: context
+    API->>Svc: build_workspace_projections(context, months=3)
+    Svc->>Pure: build_bank_projections(data, months=3)
+    alt Document is balance_sheet
+        API-->>User: 409 unsupported_document_type
+    else History < 3 complete calendar months
+        Pure-->>Svc: ProjectionUnavailable(insufficient_history)
+        API-->>User: 409 insufficient_history
+    else Missing currency, unreliable balance, or gaps
+        Pure-->>Svc: ProjectionUnavailable(projection_not_ready)
+        API-->>User: 409 projection_not_ready
+    else Valid 3-month bank history
+        Pure-->>Svc: 3 Forecast Points + CashRunway + Assumptions + SourceRefs
+        Svc-->>API: WorkspaceProjectionsResponse
+        API-->>User: 200 OK (to_wire_json exact Decimal JSON)
+    end
