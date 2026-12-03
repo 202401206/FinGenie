@@ -8,12 +8,31 @@ import { adaptTransactionList } from "../../utils/transactionAdapter.js";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DashboardPage } from "../dashboard/DashboardPage.jsx";
-import AISummaryPage, { FinancialSummary } from "../summary/AISummaryPage.jsx";
-import { useDemoSummary } from "../summary/useFinancialSummary.js";
+import SummaryV2Page from "../summary/SummaryV2Page.jsx";
+import { summarySamples, useDemoSummaryV2 } from "./useDemoSummaryV2.js";
 import { DEMO_ANALYSIS, DEMO_TRANSACTIONS } from "../summary/summaryMock.js";
 import { DEMO_DOCUMENTS } from "../assistant/demoChat.js";
 import { useAssistantConversation } from "../assistant/useAssistantConversation.js";
 import { AssistantPage } from "../assistant/AssistantPage.jsx";
+import { assistantVersion } from "../ai-v2/api.js";
+
+function OtherSamplePreview({ onNavigate }) {
+  return (
+    <section
+      className="fg-v2-summary fg-v2-summary--embedded"
+      aria-label="AI financial summary"
+    >
+      <h2>AI financial summary</h2>
+      <button
+        type="button"
+        className="fg-v2-text-button"
+        onClick={() => onNavigate("summary")}
+      >
+        Open the selected sample report ↗
+      </button>
+    </section>
+  );
+}
 
 export default function DemoPage() {
   const prefs = usePreferences();
@@ -25,15 +44,18 @@ export default function DemoPage() {
     ),
   );
   const [selected, setSelected] = useState(null);
+  const [summaryQuestion, setSummaryQuestion] = useState(null);
   const [seen] = useState(() => new Set());
   const [documentType, setDocumentType] = useState("bank_statement");
   const document = DEMO_DOCUMENTS[documentType];
   const reportDocument = DEMO_DOCUMENTS.bank_statement;
-  const summary = useDemoSummary(true);
+  const [sample, setSample] = useState("bank");
+  const summary = useDemoSummaryV2(sample);
   const conversation = useAssistantConversation(
     "demo",
     document.id,
     document.id,
+    { version: assistantVersion },
   );
   const rows = adaptTransactionList(DEMO_TRANSACTIONS, reportDocument);
   function onNavigate(page) {
@@ -42,10 +64,15 @@ export default function DemoPage() {
   }
   const summaryProps = {
     workspaceId: reportDocument.id,
-    documentMetadata: reportDocument,
+    documentMetadata: summarySamples[sample].document,
     summary,
     isDemoMode: true,
     onNavigate,
+    onAskAssistant(question) {
+      setDocumentType(summarySamples[sample].document.document_type);
+      setSummaryQuestion(question);
+      onNavigate("assistant");
+    },
   };
   return (
     <AppLayout activePage={view} onNavigate={onNavigate} demo>
@@ -58,6 +85,13 @@ export default function DemoPage() {
             onClick={() => onNavigate("dashboard")}
           >
             Open sample dashboard
+          </button>
+          <button
+            className="fg-button"
+            type="button"
+            onClick={() => onNavigate("summary")}
+          >
+            Open sample report
           </button>
           <Link to="/login">Back to sign in</Link>
         </section>
@@ -79,7 +113,11 @@ export default function DemoPage() {
         </>
       ) : view === "assistant" ? (
         <AssistantPage
+          key={document.id}
           conversation={conversation}
+          version={assistantVersion}
+          summaryQuestion={summaryQuestion}
+          onSummaryQuestionUsed={() => setSummaryQuestion(null)}
           workspaceId={document.id}
           document={document}
           documentType={documentType}
@@ -89,7 +127,22 @@ export default function DemoPage() {
           onChooseDocument={() => setView("dashboard")}
         />
       ) : view === "summary" ? (
-        <AISummaryPage {...summaryProps} />
+        <>
+          <label className="fg-v2-demo-options">
+            Sample report
+            <select
+              value={sample}
+              onChange={(event) => setSample(event.target.value)}
+            >
+              {Object.entries(summarySamples).map(([id, fixture]) => (
+                <option key={id} value={id}>
+                  {fixture.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <SummaryV2Page {...summaryProps} />
+        </>
       ) : (
         <DashboardPage
           isDemoMode
@@ -100,10 +153,12 @@ export default function DemoPage() {
           chartMotion={{ seen, key: "demo" }}
           total={DEMO_TRANSACTIONS.length}
           onNavigate={onNavigate}
-          SummaryComponent={FinancialSummary}
+          SummaryComponent={
+            sample === "bank" ? SummaryV2Page : OtherSamplePreview
+          }
           summaryProps={{
             ...summaryProps,
-            documentMetadata: DEMO_DOCUMENTS.bank_statement,
+            documentMetadata: summarySamples[sample].document,
           }}
         />
       )}

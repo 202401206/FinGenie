@@ -954,3 +954,135 @@ button.fg-chat-suggestion {
     clip-path: inset(50%);
   }
 }
+
+.fg-chat--v2 {
+  --chat-content-width: 52rem;
+  --chat-turn-spacing: 2.65rem;
+  --chat-exhibit-spacing: 0.85rem;
+}
+
+:root[data-density="compact"] .fg-chat--v2 {
+  --chat-turn-spacing: 1.7rem;
+  --chat-exhibit-spacing: 0.55rem;
+}
+
+.fg-chat--v2 .fg-chat-turn + .fg-chat-turn {
+  margin-top: var(--chat-turn-spacing);
+}
+
+.fg-chat--v2 .fg-chat-reply {
+  flex: 1;
+  max-width: none;
+}
+
+.fg-chat--v2 .fg-chat-answer-text {
+  max-width: 68ch;
+}
+
+.fg-chat-exhibits {
+  display: grid;
+  gap: var(--chat-exhibit-spacing, 0.85rem);
+  min-width: 0;
+  margin-block: 0.45rem 1rem;
+}
+
+.fg-chat-exhibits > :is(section, details),
+.fg-chat-exhibit {
+  min-width: 0;
+}
+
+.fg-chat-exhibits :is(h3, h4) {
+  margin-block: 0 0.4rem;
+}
+
+.fg-chat-exhibit {
+  border-block-start: 1px solid var(--fg-border);
+}
+
+.fg-chat-exhibit > summary {
+  cursor: pointer;
+  padding-block: 0.65rem;
+  font-weight: 650;
+}
+
+.fg-chat-exhibit > div {
+  min-width: 0;
+  padding-block-end: 0.7rem;
+}
+
+.fg-chat-scenario,
+.fg-chat-unavailable {
+  padding: clamp(0.85rem, 2vw, 1.3rem);
+  border-radius: 0.85rem;
+  background: var(--fg-surface-2);
+  min-width: 0;
+}
+
+.fg-chat-scenario > p,
+.fg-chat-unavailable > p {
+  margin-block: 0.4rem 0.75rem;
+}
+
+.fg-chat-scenario-controls {
+  display: grid;
+  grid-template-columns: auto minmax(4rem, 1fr);
+  gap: 0.6rem 0.8rem;
+  align-items: center;
+  padding: 0;
+  margin: 0 0 1rem;
+  border: 0;
+  min-width: 0;
+}
+
+.fg-chat-scenario-controls legend {
+  font-weight: 650;
+  margin-bottom: 0.55rem;
+}
+
+.fg-chat-scenario-controls input {
+  min-width: 0;
+  accent-color: var(--fg-primary);
+}
+
+.fg-chat-scenario-controls input[type="text"] {
+  color: var(--fg-text);
+  background: var(--fg-surface);
+  border: 1px solid var(--fg-border);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-chat-scenario-controls > :is(p, button) {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 0;
+}
+
+.fg-chat-scenario-results dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.fg-chat-stop {
+  margin-block-end: 0.4rem;
+}
+
+.fg-chat-stop > span {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  background: currentColor;
+  border-radius: 0.12rem;
+}
+
+@media (max-width: 540px) {
+  .fg-chat--v2 .fg-chat-assistant-message {
+    display: block;
+  }
+
+  .fg-chat--v2 .fg-chat-assistant-message > .fg-chat-avatar {
+    display: none;
+  }
+}

@@ -167,7 +167,7 @@ export function normalizeError(status, data, retryAfter = null) {
  * Attaches Authorization: Bearer token for protected requests.
  * Supports explicit auth: false for public endpoints.
  */
-export async function apiRequestWithResponse(
+export async function apiRequestRaw(
   endpoint,
   options = {},
   explicitToken = null,
@@ -283,6 +283,16 @@ export async function apiRequestWithResponse(
     throw error;
   }
 
+  return response;
+}
+
+/** Status and JSON body for existing callers. */
+export async function apiRequestWithResponse(
+  endpoint,
+  options = {},
+  explicitToken = null,
+) {
+  const response = await apiRequestRaw(endpoint, options, explicitToken);
   // 204 No Content
   const data = response.status === 204 ? null : await response.json();
   return { status: response.status, data };

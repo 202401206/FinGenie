@@ -12,6 +12,23 @@ import { App } from "../App.jsx";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { setSupabaseClientForTesting } from "../services/supabase.js";
 import dashboard from "../../../contracts/examples/bank-dashboard.json";
+import summaryFixture from "../../../contracts/examples/ai-v2/summary-bank.json?raw";
+
+function summaryReply(narrative) {
+  return new Response(
+    summaryFixture
+      .replaceAll(
+        "20000000-0000-4000-8000-000000000017",
+        dashboard.workspace_id,
+      )
+      .replaceAll("30000000-0000-4000-8000-000000000001", dashboard.document_id)
+      .replace(
+        /"narrative": "[^"]+"/,
+        `"narrative": ${JSON.stringify(narrative)}`,
+      ),
+    { headers: { "Content-Type": "application/json" } },
+  );
+}
 
 const workspace = {
   id: dashboard.workspace_id,
@@ -27,7 +44,11 @@ const document = {
 };
 const page = (items) => ({ items, total: items.length, limit: 50, offset: 0 });
 const reply = (text) => ({
+  version: "2.0",
   text,
+  blocks: [{ type: "text", id: "answer", markdown: text }],
+  suggestions: [],
+  limitations: [],
   calculation_ids: ["bank.total_credit.v1"],
   source_refs: [
     {
@@ -39,10 +60,17 @@ const reply = (text) => ({
   ],
   disclaimer: "This is not financial advice.",
 });
+function chatReply(text) {
+  return new Response(`event: done\ndata: ${JSON.stringify(reply(text))}\n\n`, {
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
 let identity;
 let requests;
 let pendingSummary;
 let summarySignal;
+let pendingChat;
+let chatSignal;
 function auth() {
   return {
     status: "authenticated",
@@ -65,6 +93,8 @@ beforeEach(() => {
   identity = "owner-a";
   requests = [];
   pendingSummary = null;
+  pendingChat = null;
+  chatSignal = null;
   summarySignal = null;
   setSupabaseClientForTesting({
     auth: {
@@ -89,17 +119,24 @@ beforeEach(() => {
           },
           { status: 404 },
         );
-      if (path.endsWith("/summary")) {
+      if (path.endsWith("/summary/v2")) {
         if (pendingSummary) {
           summarySignal = options.signal;
           return new Promise((resolve) => {
             pendingSummary.resolve = resolve;
           });
         }
-        return Response.json(reply("Verified synthetic summary."));
+        return summaryReply("Verified synthetic summary.");
       }
-      if (path.endsWith("/chat"))
-        return Response.json(reply("Verified synthetic answer."));
+      if (path.endsWith("/chat/v2/stream")) {
+        if (pendingChat) {
+          chatSignal = options.signal;
+          return new Promise((resolve) => {
+            pendingChat.resolve = resolve;
+          });
+        }
+        return chatReply("Verified synthetic answer.");
+      }
       if (path.endsWith("/dashboard")) return Response.json(dashboard);
       if (path.endsWith("/analysis")) return Response.json(dashboard.analysis);
       if (path.endsWith("/transactions")) return Response.json(page([]));
@@ -122,8 +159,20 @@ it("connects real dashboard, summary, assistant and ledger routes using one auth
   await screen.findByText("Verified synthetic summary.");
   await user.click(screen.getByRole("link", { name: "AI Summary" }));
   await screen.findByText("Verified synthetic summary.");
-  expect(requests.filter((r) => r.path.endsWith("/summary"))).toHaveLength(1);
-  await user.click(screen.getByRole("link", { name: "AI Assistant" }));
+  expect(requests.filter((r) => r.path.endsWith("/summary/v2"))).toHaveLength(
+    1,
+  );
+  await user.click(screen.getAllByRole("button", { name: /Ask Assistant/ })[0]);
+  const draft = await screen.findByRole("textbox", {
+    name: /question|message/i,
+  });
+  expect(draft).toHaveValue(
+    "Compare the recorded credits, debits, and net flow by month.",
+  );
+  expect(
+    requests.filter((r) => r.path.endsWith("/chat/v2/stream")),
+  ).toHaveLength(0);
+  await user.clear(draft);
   await user.type(
     await screen.findByRole("textbox", { name: /question|message/i }),
     "What is my total credit?",
@@ -132,11 +181,12 @@ it("connects real dashboard, summary, assistant and ledger routes using one auth
   await screen.findByText("Verified synthetic answer.");
   await user.click(screen.getByRole("link", { name: "Transactions" }));
   await screen.findByRole("heading", { name: "Transactions", level: 1 });
-  const summaryRequest = requests.find((r) => r.path.endsWith("/summary"));
-  const chatRequest = requests.find((r) => r.path.endsWith("/chat"));
+  const summaryRequest = requests.find((r) => r.path.endsWith("/summary/v2"));
+  const chatRequest = requests.find((r) => r.path.endsWith("/chat/v2/stream"));
   expect(JSON.parse(summaryRequest.options.body)).toEqual({});
   expect(JSON.parse(chatRequest.options.body)).toEqual({
     message: "What is my total credit?",
+    history: [],
   });
 });
 
@@ -153,14 +203,57 @@ it("invalidates pending financial replies on an account change and never mounts 
   view.rerender(tree());
   await screen.findByText("Workspace unavailable");
   expect(summarySignal.aborted).toBe(true);
-  await act(async () =>
-    finish(Response.json(reply("Old account private result."))),
-  );
+  await act(async () => finish(summaryReply("Old account private result.")));
   expect(
     screen.queryByText("Old account private result."),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: /^Generate/i }),
+  ).not.toBeInTheDocument();
+});
+
+it("preserves completed chats through routes and isolates Assistant requests when the account changes", async () => {
+  const user = userEvent.setup();
+  const route = `/workspaces/${workspace.id}/chat`;
+  const view = render(tree(route));
+  const send = async (message) => {
+    await user.type(
+      await screen.findByRole("textbox", { name: "Your question" }),
+      message,
+    );
+    await user.click(screen.getByRole("button", { name: "Send question" }));
+  };
+  await send("First question");
+  await screen.findByText("Verified synthetic answer.");
+  await user.click(screen.getByRole("link", { name: "AI Summary" }));
+  await user.click(screen.getByRole("link", { name: "AI Assistant" }));
+  await screen.findByText("Verified synthetic answer.");
+
+  pendingChat = {};
+  await send("Second question");
+  await waitFor(() => expect(pendingChat.resolve).toBeTypeOf("function"));
+  const question = requests.findLast(({ path }) =>
+    path.endsWith("/chat/v2/stream"),
+  );
+  expect(JSON.parse(question.options.body)).toEqual({
+    message: "Second question",
+    history: [
+      { role: "user", content: "First question" },
+      { role: "assistant", content: "Verified synthetic answer." },
+    ],
+  });
+  const finish = pendingChat.resolve;
+  identity = "owner-b";
+  view.rerender(tree(route));
+  await screen.findByText("Workspace unavailable");
+  expect(chatSignal.aborted).toBe(true);
+  await act(async () =>
+    finish(chatReply("Late answer from the previous account.")),
+  );
+  expect(
+    screen.queryByText(
+      /Verified synthetic answer|Late answer from the previous account/,
+    ),
   ).not.toBeInTheDocument();
 });
 
@@ -185,6 +278,19 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
   expect(
     screen.queryByText("Sample Balance Sheet.xlsx"),
   ).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Generate report" }));
+  await screen.findByRole("heading", { name: "Cash flow", level: 2 });
+  await user.selectOptions(screen.getByLabelText("Sample report"), "balance");
+  await user.click(screen.getByRole("button", { name: "Generate report" }));
+  await screen.findByRole("heading", { name: "Financial structure", level: 2 });
+  await user.selectOptions(
+    screen.getByLabelText("Sample report"),
+    "unreconciled",
+  );
+  await user.click(screen.getByRole("button", { name: "Generate report" }));
+  expect(
+    await screen.findByText("Unreconciled", { exact: true }),
+  ).toBeInTheDocument();
   expect(requests).toHaveLength(0);
 });
 

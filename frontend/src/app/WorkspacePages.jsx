@@ -1,9 +1,10 @@
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { DashboardPage } from "../features/dashboard/DashboardPage.jsx";
 import AISummaryPage, {
   FinancialSummary,
 } from "../features/summary/AISummaryPage.jsx";
+import SummaryV2Page from "../features/summary/SummaryV2Page.jsx";
 import { AssistantPage } from "../features/assistant/AssistantPage.jsx";
 import { TransactionHistoryPage } from "../features/transactions/TransactionHistoryPage.jsx";
 import { TransactionDetailDrawer } from "../features/transactions/TransactionDetailDrawer.jsx";
@@ -45,19 +46,45 @@ export function RoutedDashboard() {
       onRetry={x.refreshTransactions}
       onNavigate={x.onNavigate}
       onInspectEvidence={x.inspectEvidence}
-      SummaryComponent={FinancialSummary}
+      SummaryComponent={
+        x.summaryProps.summary.version === "1.0"
+          ? FinancialSummary
+          : SummaryV2Page
+      }
       summaryProps={x.summaryProps}
     />
   );
 }
 export function RoutedSummary() {
-  return <AISummaryPage {...useWorkspaceExperience().summaryProps} />;
+  const props = useWorkspaceExperience().summaryProps;
+  return props.summary.version === "1.0" ? (
+    <AISummaryPage {...props} />
+  ) : (
+    <SummaryV2Page {...props} />
+  );
 }
 export function RoutedAssistant() {
   const x = useWorkspaceExperience();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const prompt = location.state?.summaryQuestion;
+  const summaryQuestion =
+    prompt?.documentId === x.metadata?.id &&
+    typeof prompt?.question === "string"
+      ? prompt.question
+      : null;
   return (
     <AssistantPage
       conversation={x.conversation}
+      version={x.assistantVersion}
+      summaryQuestion={summaryQuestion}
+      onSummaryQuestionUsed={() =>
+        navigate(location.pathname + location.search, {
+          replace: true,
+          state: null,
+          preventScrollReset: true,
+        })
+      }
       workspaceId={x.owned.workspaceId}
       document={x.metadata}
       documentType={x.owned.workspace?.document_type}

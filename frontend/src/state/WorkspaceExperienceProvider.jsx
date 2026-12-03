@@ -10,7 +10,13 @@ import { adaptTransactionList } from "../utils/transactionAdapter.js";
 import { useFinancialSummary } from "../features/summary/useFinancialSummary.js";
 import { useAssistantConversation } from "../features/assistant/useAssistantConversation.js";
 
-function Experience({ children, seen }) {
+import { assistantVersion } from "../features/ai-v2/api.js";
+import { createAiCooldown } from "../features/ai-v2/cooldown.js";
+
+const summaryVersion =
+  import.meta.env?.VITE_AI_SUMMARY_VERSION === "1.0" ? "1.0" : "2.0";
+
+function Experience({ children, seen, cooldown }) {
   const auth = useAppAuth();
   const owned = useWorkspace();
   const financial = useFinancialData();
@@ -53,12 +59,19 @@ function Experience({ children, seen }) {
     documentId: document?.id,
     ready,
     token: auth.session?.access_token,
-    visible: /\/(dashboard|summary)$/.test(location.pathname),
+    documentType: metadata?.document_type,
+    version: summaryVersion,
+    cooldown,
+    visible: (summaryVersion === "1.0"
+      ? /\/(dashboard|summary)\/?$/
+      : /\/dashboard\/?$/
+    ).test(location.pathname),
   });
   const conversation = useAssistantConversation(
     auth.user?.id,
     workspaceId,
     ready ? document.id : null,
+    { version: assistantVersion, cooldown },
   );
   function onNavigate(view) {
     const publicPages = {
@@ -81,6 +94,13 @@ function Experience({ children, seen }) {
           : "/documents"),
     );
   }
+  function askAssistant(question) {
+    if (!ready) return;
+    navigate(`/workspaces/${encodeURIComponent(workspaceId)}/chat`, {
+      state: { summaryQuestion: { documentId: document.id, question } },
+    });
+  }
+
   const summaryProps = {
     workspaceId,
     documentMetadata: metadata,
@@ -89,6 +109,7 @@ function Experience({ children, seen }) {
     deletionPending: financial.deletionPending,
     onNavigate,
     onRetryWorkspace: owned.refreshWorkspace,
+    onAskAssistant: askAssistant,
     summary,
   };
   const value = {
@@ -99,6 +120,7 @@ function Experience({ children, seen }) {
     metadata,
     ready,
     conversation,
+    assistantVersion,
     summaryProps,
     transactions:
       bank && page.data ? adaptTransactionList(page.data.items, metadata) : [],
@@ -130,14 +152,20 @@ function Experience({ children, seen }) {
 
 /** Keep answers across route changes, but never across an owner, workspace or financial reset. */
 export function WorkspaceExperienceProvider({ children }) {
-  const [seen] = useState(() => new Set());
   const auth = useAppAuth();
+  return <AccountExperience key={auth.user?.id}>{children}</AccountExperience>;
+}
+
+function AccountExperience({ children }) {
+  const [seen] = useState(() => new Set());
+  const [cooldown] = useState(createAiCooldown);
   const { workspaceId } = useWorkspace();
   const { financialEpoch } = useFinancialData();
   return (
     <Experience
       seen={seen}
-      key={`${auth.user?.id}:${workspaceId}:${financialEpoch}`}
+      cooldown={cooldown}
+      key={`${workspaceId}:${financialEpoch}`}
     >
       {children}
     </Experience>

@@ -2,6 +2,8 @@ import { useToast } from "../../hooks/useToast.js";
 import React, { useState } from "react";
 import { AssistantIcon } from "./AssistantIcon.jsx";
 import { CALCULATIONS } from "./catalog.js";
+import { AssistantExhibits } from "./AssistantExhibits.jsx";
+import { ReportEvidence } from "../ai-v2/components/ReportEvidence.jsx";
 
 function inlineText(text) {
   return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((part, index) => {
@@ -110,9 +112,16 @@ function CalculationMethods({ calculationIds }) {
   );
 }
 
-function Answer({ response, document, onRegenerate, regenerateDisabled }) {
+function Answer({
+  response,
+  document,
+  context,
+  onRegenerate,
+  regenerateDisabled,
+}) {
   const [copyResult, setCopyResult] = useState(null);
   const notify = useToast();
+  const v2 = response.version === "2.0";
   const copyStatus =
     copyResult?.response === response ? copyResult.message : "";
 
@@ -134,31 +143,63 @@ function Answer({ response, document, onRegenerate, regenerateDisabled }) {
 
   return (
     <>
-      <AnswerText text={response.text} />
+      {v2 ? (
+        <>
+          {!response.blocks.some(
+            (block) =>
+              block.type === "text" && block.markdown === response.text,
+          ) && <AnswerText text={response.text} />}
+          <AssistantExhibits
+            response={response}
+            context={context}
+            Text={AnswerText}
+          />
+          {response.limitations.length > 0 && (
+            <details className="fg-chat-exhibit">
+              <summary>Answer limitations</summary>
+              <div>
+                <ul>
+                  {response.limitations.map((note, index) => (
+                    <li key={index}>{note}</li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          )}
+          <ReportEvidence
+            context={context}
+            sourceRefs={response.source_refs}
+            calculationIds={response.calculation_ids}
+          />
+        </>
+      ) : (
+        <AnswerText text={response.text} />
+      )}
       {response.disclaimer && (
         <p className="fg-chat-disclaimer">{response.disclaimer}</p>
       )}
-      {(response.source_refs.length > 0 ||
-        response.calculation_ids.length > 0) && (
-        <details className="fg-chat-details">
-          <summary>
-            <AssistantIcon name="sources" size={15} />
-            Answer evidence
-            <AssistantIcon name="chevron" size={14} />
-          </summary>
-          <div className="fg-chat-provenance">
-            {response.source_refs.length > 0 && (
-              <SourceReferences
-                sourceRefs={response.source_refs}
-                document={document}
-              />
-            )}
-            {response.calculation_ids.length > 0 && (
-              <CalculationMethods calculationIds={response.calculation_ids} />
-            )}
-          </div>
-        </details>
-      )}
+      {!v2 &&
+        (response.source_refs.length > 0 ||
+          response.calculation_ids.length > 0) && (
+          <details className="fg-chat-details">
+            <summary>
+              <AssistantIcon name="sources" size={15} />
+              Answer evidence
+              <AssistantIcon name="chevron" size={14} />
+            </summary>
+            <div className="fg-chat-provenance">
+              {response.source_refs.length > 0 && (
+                <SourceReferences
+                  sourceRefs={response.source_refs}
+                  document={document}
+                />
+              )}
+              {response.calculation_ids.length > 0 && (
+                <CalculationMethods calculationIds={response.calculation_ids} />
+              )}
+            </div>
+          </details>
+        )}
       <div className="fg-chat-answer-actions">
         <button type="button" className="fg-chat-quiet" onClick={copyResponse}>
           <AssistantIcon
@@ -187,6 +228,7 @@ function Answer({ response, document, onRegenerate, regenerateDisabled }) {
 export function AssistantTurn({
   turn,
   document,
+  context,
   editing,
   editDisabled,
   onEdit,
@@ -221,6 +263,8 @@ export function AssistantTurn({
           <div className="fg-chat-message-label">FinGenie</div>
           {turn.response && (
             <Answer
+              key={turn.revision}
+              context={context}
               response={turn.response}
               document={document}
               onRegenerate={onRegenerate}
@@ -234,9 +278,10 @@ export function AssistantTurn({
                 <i />
                 <i />
               </span>
-              {turn.response
-                ? "Regenerating your answer…"
-                : "Preparing your answer…"}
+              {turn.progress ??
+                (turn.response
+                  ? "Regenerating your answer…"
+                  : "Preparing your answer…")}
             </div>
           )}
           {turn.status === "failed" && (

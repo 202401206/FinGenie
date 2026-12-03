@@ -1,7 +1,12 @@
 import { apiRequest } from "../../services/api.js";
 import { isValidAnalysisPayload } from "../dashboard/dashboardService.js";
 
-export async function getReportAnalysis(workspaceId, documentId, signal, token = null) {
+export async function getReportAnalysis(
+  workspaceId,
+  documentId,
+  signal,
+  token = null,
+) {
   const data = await apiRequest(
     `/workspaces/${encodeURIComponent(workspaceId)}/dashboard`,
     { signal },
@@ -78,6 +83,17 @@ export function getSummaryBlockedReason(analysis) {
 
 export function summaryErrorState(error) {
   switch (error.code) {
+    case "invalid_summary_response":
+      return {
+        message: "The report could not be verified. Try again.",
+        retryable: true,
+      };
+    case "data_deletion_in_progress":
+    case "data_deletion_pending":
+      return {
+        message: "Reports are unavailable while deletion is pending.",
+        retryable: false,
+      };
     case "document_not_ready":
       return {
         message:
@@ -135,7 +151,7 @@ export function summaryErrorState(error) {
         retryable: true,
       };
     default:
-      if (error.status === 401)
+      if (error.status === 401 || error.status === 403)
         return {
           message:
             "Your session has expired. Sign out and sign back in to continue.",
@@ -172,6 +188,7 @@ function retryDeadline(error, now) {
 export function createSummarySession({
   request = requestSummary,
   now = Date.now,
+  cooldown,
 } = {}) {
   let snapshot = { ...EMPTY, key: null, userId: null, retryAt: 0 };
   let active = null;
@@ -194,30 +211,52 @@ export function createSummarySession({
     });
   }
 
-  async function generate(key, workspaceId, documentId) {
+  async function generate(key, workspaceId, documentId, options) {
     if (
       !key ||
       snapshot.key !== key ||
       active ||
-      snapshot.retryAt > now() ||
+      Math.max(snapshot.retryAt, cooldown?.getSnapshot() ?? 0) > now() ||
       snapshot.error?.retryable === false
     )
       return;
     const controller = new AbortController();
     active = controller;
-    publish({ ...snapshot, ...EMPTY, status: "loading" });
+    const previous = options?.retainReport ? snapshot.report : null;
+    const generatedAt = previous ? snapshot.generatedAt : null;
+    publish({
+      ...snapshot,
+      ...EMPTY,
+      report: previous,
+      generatedAt,
+      status: "loading",
+    });
     try {
-      const report = await request(workspaceId, documentId, controller.signal);
+      const report = await request(
+        workspaceId,
+        documentId,
+        controller.signal,
+        options,
+      );
       if (active === controller) {
         publish({ ...snapshot, status: "success", report, generatedAt: now() });
       }
     } catch (error) {
       if (active !== controller) return;
+      const failure = summaryErrorState(error);
+      const retryAt =
+        retryDeadline(error, now()) ||
+        (cooldown && error.status === 429 && !error.retryAfter
+          ? now() + 10_000
+          : 0);
+      cooldown?.extend(retryAt);
       publish({
         ...snapshot,
+        report: failure.retryable ? snapshot.report : null,
+        generatedAt: failure.retryable ? snapshot.generatedAt : null,
         status: "error",
-        error: summaryErrorState(error),
-        retryAt: retryDeadline(error, now()),
+        error: failure,
+        retryAt,
       });
     } finally {
       if (active === controller) active = null;
