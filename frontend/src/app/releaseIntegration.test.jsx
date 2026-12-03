@@ -153,7 +153,11 @@ afterEach(() => setSupabaseClientForTesting(null));
 it("connects real dashboard, summary, assistant and ledger routes using one authenticated workspace", async () => {
   const user = userEvent.setup();
   render(tree());
-  await screen.findByText("Financial Statement Dashboard");
+  await screen.findByText(
+    "Financial Statement Dashboard",
+    {},
+    { timeout: 5000 },
+  );
   const generate = await screen.findByRole("button", { name: /^Generate/i });
   await waitFor(() => expect(generate).not.toBeDisabled());
   await user.click(generate);
@@ -260,6 +264,27 @@ it("preserves completed chats through routes and isolates Assistant requests whe
   ).not.toBeInTheDocument();
 });
 
+it("keeps an explicitly selected sample across rapid demo navigation", async () => {
+  render(
+    <MemoryRouter initialEntries={["/demo"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  const open = await screen.findByRole("button", {
+    name: "Open Bank statement",
+  });
+  const summary = screen.getByRole("button", { name: "AI Summary" });
+  act(() => {
+    fireEvent.click(open);
+    fireEvent.click(summary);
+  });
+  await screen.findByRole("heading", {
+    name: "Bank statement review",
+    level: 1,
+  });
+  expect(screen.getByText("Sample Bank Statement.csv")).toBeInTheDocument();
+});
+
 it("keeps the synthetic demo usable without a live account or backend", async () => {
   const user = userEvent.setup();
   render(
@@ -276,6 +301,10 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
     await screen.findByRole("button", { name: "Send question" }),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "AI Summary" }));
+  await screen.findByRole("heading", {
+    name: "Bank statement review",
+    level: 1,
+  });
   expect(screen.getByText("Sample Bank Statement.csv")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Generate report" }));
   await screen.findByRole("heading", { name: "Cash flow", level: 2 });

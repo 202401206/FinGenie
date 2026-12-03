@@ -1,6 +1,7 @@
 """FastAPI routes for AI Summary and Conversational Assistant."""
 
 import asyncio
+import logging
 from typing import Any
 from uuid import UUID
 
@@ -41,6 +42,7 @@ from app.schemas.responses import ChatResponse, SummaryResponse
 from app.services.workspace_analysis import build_workspace_analysis
 
 router = APIRouter(prefix="/workspaces", tags=["ai"])
+logger = logging.getLogger(__name__)
 
 SUMMARY_METRICS = {
     DocumentType.BANK_STATEMENT: {
@@ -165,6 +167,13 @@ def _handle_provider_error(exc: GroqError | GeminiError) -> HTTPException:
     Ensures no raw API keys, upstream response bodies, or private financial content
     leak into client errors.
     """
+    # Log only the exception kind and status, never provider bodies, credentials
+    # or financial prompts. These fields identify configuration/quota failures.
+    logger.warning(
+        "AI provider request failed: kind=%s status=%s",
+        type(exc).__name__,
+        getattr(exc, "status_code", None),
+    )
     if isinstance(exc, (GroqConfigurationError, GeminiConfigurationError)):
         return HTTPException(
             status_code=503,

@@ -51,6 +51,14 @@ function mockLocationAssign(onAssign) {
   globalThis.__mockLocationAssign = onAssign;
 }
 
+// Successful SDK startup exchanges also remove the consumed code from the URL.
+function autoExchangedSession(session) {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("code");
+  window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+  return { data: { session }, error: null };
+}
+
 // Helper component that consumes useAuth and renders public state for assertions
 function AuthConsumer({ onState }) {
   const auth = useAuth();
@@ -309,15 +317,11 @@ test("Repair 2A: callback page allows SDK initialization to own code exchange wi
   const mockClient = {
     auth: {
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({
-        data: {
-          session: {
-            access_token: "new-token",
-            user: { id: "callback-user-id" },
-          },
-        },
-        error: null,
-      }),
+      getSession: async () =>
+        autoExchangedSession({
+          access_token: "new-token",
+          user: { id: "callback-user-id" },
+        }),
       exchangeCodeForSession: async () => {
         exchangeCalls += 1;
         return { error: null };
@@ -393,15 +397,11 @@ test("Repair 2C: password recovery callback routes to /reset-password", async ()
   const mockClient = {
     auth: {
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({
-        data: {
-          session: {
-            access_token: "recovery-token",
-            user: { id: "rec-user-id" },
-          },
-        },
-        error: null,
-      }),
+      getSession: async () =>
+        autoExchangedSession({
+          access_token: "recovery-token",
+          user: { id: "rec-user-id" },
+        }),
     },
   };
   setSupabaseClientForTesting(mockClient);
@@ -966,10 +966,7 @@ test("Fix 2A: PKCE callback without type=recovery routes to /reset-password when
   const mockClient = {
     auth: {
       initializePromise: initPromise,
-      getSession: async () => ({
-        data: { session: recoverySession },
-        error: null,
-      }),
+      getSession: async () => autoExchangedSession(recoverySession),
       onAuthStateChange: (cb) => {
         authListener = cb;
         return { data: { subscription: { unsubscribe: () => {} } } };
@@ -1019,10 +1016,8 @@ test("Fix 2B: distinct callback flows across time do not reuse cached destinatio
   const mockClient1 = {
     auth: {
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({
-        data: { session: { access_token: "tok-1", user: { id: "u-1" } } },
-        error: null,
-      }),
+      getSession: async () =>
+        autoExchangedSession({ access_token: "tok-1", user: { id: "u-1" } }),
       onAuthStateChange: () => ({
         data: { subscription: { unsubscribe: () => {} } },
       }),
@@ -1044,10 +1039,8 @@ test("Fix 2B: distinct callback flows across time do not reuse cached destinatio
   const mockClient2 = {
     auth: {
       initializePromise: Promise.resolve({ error: null }),
-      getSession: async () => ({
-        data: { session: { access_token: "tok-2", user: { id: "u-2" } } },
-        error: null,
-      }),
+      getSession: async () =>
+        autoExchangedSession({ access_token: "tok-2", user: { id: "u-2" } }),
       onAuthStateChange: (cb) => {
         cb("PASSWORD_RECOVERY", {
           access_token: "tok-2",

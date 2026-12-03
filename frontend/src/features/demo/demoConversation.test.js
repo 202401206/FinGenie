@@ -26,6 +26,23 @@ async function assistant(sample) {
 }
 
 describe("the local demo Assistant", () => {
+  it("uses the explicit percentage written as per cent", async () => {
+    const { ask } = await assistant("bank");
+    const result = ask("Reduce spending by 5 per cent");
+    expect(result.blocks[0].type).toBe("scenario");
+    expect(result.blocks[0].results[0].value).toBe("120");
+  });
+
+  it.each([
+    "Reduce spending by minus 5 percent",
+    "Reduce spending by negative 5 percent",
+    "Reduce spending by 1,000%",
+  ])("does not calculate a different rate for %s", async (question) => {
+    const { ask } = await assistant("bank");
+    const answer = ask(question);
+    expect(answer.blocks.some(({ type }) => type === "scenario")).toBe(false);
+  });
+
   it("greets and understands ordinary paraphrases without private calls", async () => {
     const request = vi.spyOn(globalThis, "fetch");
     const hello = await requestDemoChatV2({

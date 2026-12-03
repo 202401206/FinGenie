@@ -10,6 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai.chatbot import AIValidationError
+from app.ai.providers.gemini_provider import (
+    GeminiAPIError,
+    GeminiConfigurationError,
+    GeminiError,
+)
 from app.ai.providers.groq_provider import GroqAPIError, GroqConfigurationError
 from app.core.security import get_auth_client
 from app.db.dependencies import get_workspace_repository
@@ -344,3 +349,33 @@ def test_post_summary_validation_failed_502(
     assert data["detail"]["code"] == "ai_validation_failed"
     assert "Numeric verification failed" in data["detail"]["message"]
     assert "2026" not in response.text
+
+
+@pytest.mark.parametrize("endpoint", ["summary", "chat"])
+@pytest.mark.parametrize(
+    "error,status,code",
+    [
+        (GeminiConfigurationError("private API key"), 503, "provider_unavailable"),
+        (GeminiAPIError(429, "private quota detail"), 429, "rate_limit_exceeded"),
+        (GeminiAPIError(503, "private upstream detail"), 503, "provider_unavailable"),
+        (GeminiAPIError(504, "private upstream detail"), 503, "provider_unavailable"),
+        (GeminiAPIError(401, "private API key"), 502, "ai_provider_error"),
+        (GeminiAPIError(400, "private financial data"), 502, "ai_provider_error"),
+        (GeminiAPIError(500, "private upstream detail"), 502, "ai_provider_error"),
+        (GeminiError("private internal detail"), 502, "ai_provider_error"),
+    ],
+)
+def test_gemini_failures_use_safe_api_errors(
+    auth_client, endpoint, error, status, code, caplog
+):
+    target = "generate_summary" if endpoint == "summary" else "chat_with_workspace"
+    with patch(f"app.api.routes.ai.{target}", side_effect=error):
+        response = auth_client.post(
+            f"/api/workspaces/{BANK_WS}/{endpoint}",
+            json={} if endpoint == "summary" else {"message": "Show my cash flow"},
+        )
+    assert response.status_code == status
+    assert response.json()["detail"]["code"] == code
+    assert "private" not in response.text
+    assert "private" not in caplog.text
+    assert type(error).__name__ in caplog.text

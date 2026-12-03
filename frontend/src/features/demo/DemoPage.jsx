@@ -1,4 +1,4 @@
-import { lazy, useState } from "react";
+import { lazy, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppLayout } from "../../components/layout/AppLayout.jsx";
 import { Notice } from "../../components/ui/Notice.jsx";
@@ -152,6 +152,10 @@ export default function DemoPage() {
   const sample = Object.hasOwn(demoDocuments, requestedSample)
     ? requestedSample
     : null;
+  const selectedSample = useRef(sample);
+  useLayoutEffect(() => {
+    selectedSample.current = sample;
+  }, [sample]);
   const document = sample ? demoDocuments[sample].document : null;
   const workspaceId = sample ? demoDocuments[sample].workspaceId : null;
   const requestedPage = params.get("view");
@@ -174,7 +178,10 @@ export default function DemoPage() {
   );
   const rows = document ? demoLedger(sample) : null;
 
-  function open(page, key = sample) {
+  function open(page, key = selectedSample.current) {
+    // A lazy route can keep the previous sidebar mounted during navigation.
+    // Preserve an explicit selection immediately for subsequent quick clicks.
+    selectedSample.current = key;
     setSelection(null);
     const next = new URLSearchParams();
     if (key) next.set("sample", key);
