@@ -1,0 +1,21 @@
+Company: Synthetic Demo Industries
+Reporting Date: 2026-03-31
+Currency: INR,Scale: Lakhs
+Particulars,Amount
+Current Assets,
+Cash and Cash Equivalents,120
+Trade Receivables,80
+Total Current Assets,200
+Non-Current Assets,
+Property Plant and Equipment,300
+Total Assets,500
+Current Liabilities,
+Trade Payables,100
+Total Current Liabilities,100
+Non-Current Liabilities,
+Long-Term Borrowings,150
+Total Liabilities,250
+Equity,
+Share Capital,200
+Retained Earnings,50
+Total Equity,250

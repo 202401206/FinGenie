@@ -1,0 +1,384 @@
+{
+  "description": "Independently computed expected answers for all FinGenie synthetic sample files (for Frontend, Srujan load/stress, Anshuman API, Rashi black-box/acceptance, and Demo).",
+  "generated_by": "Dhaval Popat (Parser/Projection owner)",
+  "files": {
+    "bank_statement_3m_runway.csv": {
+      "document_type": "bank_statement",
+      "file_kind": "csv",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Demo Bank",
+        "currency": "INR",
+        "period_start": "2026-01-01",
+        "period_end": "2026-03-31",
+        "opening_balance": "18000",
+        "closing_balance": "9000",
+        "transaction_count": 6,
+        "transaction_source_rows": [6, 7, 8, 9, 10, 11],
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "33000",
+        "total_debit": "42000",
+        "net_cash_flow": "-9000",
+        "reconciliation_discrepancy": "0"
+      },
+      "projections": {
+        "status": "available",
+        "baseline_month": "2026-03",
+        "months_3": [
+          {"month": "2026-04", "expected_balance": "6000.00"},
+          {"month": "2026-05", "expected_balance": "3000.00"},
+          {"month": "2026-06", "expected_balance": "0.00"}
+        ],
+        "months_6": [
+          {"month": "2026-04", "expected_balance": "6000.00"},
+          {"month": "2026-05", "expected_balance": "3000.00"},
+          {"month": "2026-06", "expected_balance": "0.00"},
+          {"month": "2026-07", "expected_balance": "-3000.00"},
+          {"month": "2026-08", "expected_balance": "-6000.00"},
+          {"month": "2026-09", "expected_balance": "-9000.00"}
+        ],
+        "runway": {"status": "available", "value": "3.00", "unit": "months", "reason": null}
+      }
+    },
+    "bank_statement_3m_runway.xlsx": {
+      "document_type": "bank_statement",
+      "file_kind": "xlsx",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Demo Bank",
+        "currency": "INR",
+        "period_start": "2026-01-01",
+        "period_end": "2026-03-31",
+        "opening_balance": "18000",
+        "closing_balance": "9000",
+        "transaction_count": 6,
+        "transaction_source_rows": [6, 7, 8, 9, 10, 11],
+        "sheet_name": "Corporate Checking"
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "33000",
+        "total_debit": "42000",
+        "net_cash_flow": "-9000",
+        "reconciliation_discrepancy": "0"
+      },
+      "projections": {
+        "status": "available",
+        "baseline_month": "2026-03",
+        "months_3": [
+          {"month": "2026-04", "expected_balance": "6000.00"},
+          {"month": "2026-05", "expected_balance": "3000.00"},
+          {"month": "2026-06", "expected_balance": "0.00"}
+        ],
+        "runway": {"status": "available", "value": "3.00", "unit": "months", "reason": null}
+      }
+    },
+    "bank_statement_growth_layout_b.csv": {
+      "document_type": "bank_statement",
+      "file_kind": "csv",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Commercial Bank",
+        "currency": "USD",
+        "period_start": "2025-11-01",
+        "period_end": "2026-01-31",
+        "opening_balance": "50000.00",
+        "closing_balance": "71000.00",
+        "transaction_count": 4,
+        "transaction_source_rows": [6, 7, 8, 9],
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "40000.00",
+        "total_debit": "19000.00",
+        "net_cash_flow": "21000.00",
+        "reconciliation_discrepancy": "0.00"
+      },
+      "projections": {
+        "status": "available",
+        "baseline_month": "2026-01",
+        "months_3": [
+          {"month": "2026-02", "expected_balance": "78000.00"},
+          {"month": "2026-03", "expected_balance": "85000.00"},
+          {"month": "2026-04", "expected_balance": "92000.00"}
+        ],
+        "runway": {"status": "unavailable", "value": null, "unit": "months", "reason": "not_depleting"}
+      }
+    },
+    "bank_statement_growth_layout_b.xlsx": {
+      "document_type": "bank_statement",
+      "file_kind": "xlsx",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Commercial Bank",
+        "currency": "USD",
+        "period_start": "2025-11-01",
+        "period_end": "2026-01-31",
+        "opening_balance": "50000.00",
+        "closing_balance": "71000.00",
+        "transaction_count": 4,
+        "transaction_source_rows": [6, 7, 8, 9],
+        "sheet_name": "Commercial Ops"
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "40000.00",
+        "total_debit": "19000.00",
+        "net_cash_flow": "21000.00",
+        "reconciliation_discrepancy": "0.00"
+      },
+      "projections": {
+        "status": "available",
+        "baseline_month": "2026-01",
+        "months_3": [
+          {"month": "2026-02", "expected_balance": "78000.00"},
+          {"month": "2026-03", "expected_balance": "85000.00"},
+          {"month": "2026-04", "expected_balance": "92000.00"}
+        ],
+        "runway": {"status": "unavailable", "value": null, "unit": "months", "reason": "not_depleting"}
+      }
+    },
+    "bank_statement_1m_partial_history.csv": {
+      "document_type": "bank_statement",
+      "file_kind": "csv",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Demo Bank",
+        "currency": "INR",
+        "period_start": "2026-01-01",
+        "period_end": "2026-01-31",
+        "opening_balance": "10000",
+        "closing_balance": "12500",
+        "transaction_count": 3,
+        "transaction_source_rows": [6, 7, 8],
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "5000",
+        "total_debit": "2500",
+        "net_cash_flow": "2500",
+        "reconciliation_discrepancy": "0"
+      },
+      "projections": {
+        "status": "unavailable",
+        "expected_http_status": 409,
+        "error_code": "insufficient_history"
+      }
+    },
+    "bank_statement_1m_partial_history.xlsx": {
+      "document_type": "bank_statement",
+      "file_kind": "xlsx",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Demo Bank",
+        "currency": "INR",
+        "period_start": "2026-01-01",
+        "period_end": "2026-01-31",
+        "opening_balance": "10000",
+        "closing_balance": "12500",
+        "transaction_count": 3,
+        "transaction_source_rows": [6, 7, 8],
+        "sheet_name": "Savings Account"
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "5000",
+        "total_debit": "2500",
+        "net_cash_flow": "2500",
+        "reconciliation_discrepancy": "0"
+      },
+      "projections": {
+        "status": "unavailable",
+        "expected_http_status": 409,
+        "error_code": "insufficient_history"
+      }
+    },
+    "bank_statement_negative_balance.csv": {
+      "document_type": "bank_statement",
+      "file_kind": "csv",
+      "allowed_user_types": ["personal", "business"],
+      "expected_upload_http_status": 201,
+      "parser": {
+        "bank": "Synthetic Overdraft Bank",
+        "currency": "INR",
+        "period_start": "2026-01-01",
+        "period_end": "2026-03-31",
+        "opening_balance": "2000",
+        "closing_balance": "-3000",
+        "transaction_count": 3,
+        "transaction_source_rows": [6, 7, 8],
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "total_credit": "1000",
+        "total_debit": "6000",
+        "net_cash_flow": "-5000",
+        "reconciliation_discrepancy": "0"
+      },
+      "projections": {
+        "status": "available",
+        "baseline_month": "2026-03",
+        "months_3": [
+          {"month": "2026-04", "expected_balance": "-4666.67"},
+          {"month": "2026-05", "expected_balance": "-6333.33"},
+          {"month": "2026-06", "expected_balance": "-8000.00"}
+        ],
+        "runway": {"status": "available", "value": "0.00", "unit": "months", "reason": null}
+      }
+    },
+    "balance_sheet_layout_a_lakhs.csv": {
+      "document_type": "balance_sheet",
+      "file_kind": "csv",
+      "allowed_user_types": ["business"],
+      "personal_user_expected_http_status": 422,
+      "expected_upload_http_status": 201,
+      "parser": {
+        "company": "Synthetic Demo Industries",
+        "reporting_date": "2026-03-31",
+        "currency": "INR",
+        "unit_scale": 100000,
+        "assets_total": "500",
+        "liabilities_total": "250",
+        "equity_total": "250",
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "working_capital": "10000000",
+        "balance_difference": "0",
+        "current_ratio": "2.00"
+      }
+    },
+    "balance_sheet_layout_a_lakhs.xlsx": {
+      "document_type": "balance_sheet",
+      "file_kind": "xlsx",
+      "allowed_user_types": ["business"],
+      "personal_user_expected_http_status": 422,
+      "expected_upload_http_status": 201,
+      "parser": {
+        "company": "Synthetic Demo Industries",
+        "reporting_date": "2026-03-31",
+        "currency": "INR",
+        "unit_scale": 100000,
+        "assets_total": "500",
+        "liabilities_total": "250",
+        "equity_total": "250",
+        "sheet_name": "Balance Sheet"
+      },
+      "analysis": {
+        "reliability": "valid",
+        "working_capital": "10000000",
+        "balance_difference": "0",
+        "current_ratio": "2.00"
+      }
+    },
+    "balance_sheet_layout_b_comparative.csv": {
+      "document_type": "balance_sheet",
+      "file_kind": "csv",
+      "allowed_user_types": ["business"],
+      "personal_user_expected_http_status": 422,
+      "expected_upload_http_status": 201,
+      "parser": {
+        "company": "Synthetic Global Corp",
+        "reporting_date": "2026-03-31",
+        "currency": "USD",
+        "unit_scale": 1000000,
+        "assets_total": "2000",
+        "liabilities_total": "1000",
+        "equity_total": "1000",
+        "prior_period_count": 10,
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "working_capital": "400000000",
+        "balance_difference": "0",
+        "current_ratio": "2.00"
+      }
+    },
+    "balance_sheet_layout_b_comparative.xlsx": {
+      "document_type": "balance_sheet",
+      "file_kind": "xlsx",
+      "allowed_user_types": ["business"],
+      "personal_user_expected_http_status": 422,
+      "expected_upload_http_status": 201,
+      "parser": {
+        "company": "Synthetic Global Corp",
+        "reporting_date": "2026-03-31",
+        "currency": "USD",
+        "unit_scale": 1000000,
+        "assets_total": "2000",
+        "liabilities_total": "1000",
+        "equity_total": "1000",
+        "prior_period_count": 10,
+        "sheet_name": "Financial Position"
+      },
+      "analysis": {
+        "reliability": "valid",
+        "working_capital": "400000000",
+        "balance_difference": "0",
+        "current_ratio": "2.00"
+      }
+    },
+    "balance_sheet_zero_liabilities_deficit.csv": {
+      "document_type": "balance_sheet",
+      "file_kind": "csv",
+      "allowed_user_types": ["business"],
+      "personal_user_expected_http_status": 422,
+      "expected_upload_http_status": 201,
+      "parser": {
+        "company": "Synthetic Bootstrapped Co",
+        "reporting_date": "2026-03-31",
+        "currency": "INR",
+        "unit_scale": 1000,
+        "assets_total": "75",
+        "liabilities_total": "0",
+        "equity_total": "75",
+        "retained_earnings": "-25",
+        "sheet_name": null
+      },
+      "analysis": {
+        "reliability": "valid",
+        "working_capital": "75000",
+        "balance_difference": "0",
+        "current_ratio_status": "unavailable"
+      }
+    },
+    "invalid_unsupported_headers.csv": {
+      "document_type": "bank_statement",
+      "file_kind": "csv",
+      "expected_upload_http_status": 422,
+      "expected_error": "UnsupportedFormatError"
+    },
+    "invalid_bad_date_and_numbers.csv": {
+      "document_type": "bank_statement",
+      "file_kind": "csv",
+      "expected_upload_http_status": 422,
+      "expected_error": "InvalidStatementError"
+    },
+    "invalid_formula_cell.xlsx": {
+      "document_type": "bank_statement",
+      "file_kind": "xlsx",
+      "expected_upload_http_status": 422,
+      "expected_error": "InvalidStatementError"
+    },
+    "invalid_ambiguous_worksheets.xlsx": {
+      "document_type": "bank_statement",
+      "file_kind": "xlsx",
+      "expected_upload_http_status": 422,
+      "expected_error": "AmbiguousWorksheetError"
+    }
+  }
+}

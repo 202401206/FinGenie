@@ -998,3 +998,242 @@ def test_source_refs_deduplication_and_sorting():
     assert "closing_balance" in paths
     assert "period_start" in paths
     assert "period_end" in paths
+
+
+# -----------------------------------------------------------------------------
+# Additional White-Box & Boundary Coverage Tests
+# -----------------------------------------------------------------------------
+
+
+def test_integer_monetary_values_accepted_and_converted_to_decimal():
+    """Exact int balances and transaction amounts are accepted and converted to Decimal."""
+    txs = [
+        {
+            "date": date(2026, 1, 15),
+            "description": "Integer credit",
+            "debit": 0,
+            "credit": 3000,
+            "balance": 13000,
+            "source_row": 5,
+        },
+        {
+            "date": date(2026, 3, 20),
+            "description": "Integer debit",
+            "debit": 6000,
+            "credit": 0,
+            "balance": 7000,
+            "source_row": 6,
+        },
+    ]
+    data = _make_statement_data(
+        opening_balance=10000,
+        closing_balance=7000,
+        transactions=txs,
+    )
+
+    result = build_bank_projections(data, months=2)
+    assert result["points"][0]["expected_balance"] == Decimal("6000.00")
+    assert result["points"][1]["expected_balance"] == Decimal("5000.00")
+    assert result["runway"]["value"] == Decimal("7.00")
+
+
+def test_empty_transactions_with_mismatched_balances_raises_not_ready():
+    """Zero transactions with opening_balance != closing_balance raises projection_not_ready."""
+    data = _make_statement_data(
+        opening_balance=Decimal("10000"),
+        closing_balance=Decimal("9000"),
+        transactions=[],
+    )
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+@pytest.mark.parametrize("bad_data", [None, [], "not-a-dict", 123])
+def test_non_dict_statement_data_raises_not_ready(bad_data):
+    """Non-dictionary statement_data raises projection_not_ready."""
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(bad_data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_invalid_uuid_string_in_source_metadata_raises_not_ready():
+    """Malformed document_id string raises projection_not_ready."""
+    data = _make_statement_data(document_id="not-a-valid-uuid")
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_non_string_sheet_name_coerced():
+    """Non-string sheet_name coerces cleanly to string."""
+    data = _make_statement_data(sheet_name=123)
+
+    history = prepare_projection_history(data)
+    assert history.sheet_name == "123"
+
+
+def test_non_dict_source_locations_rejected_by_reconciliation():
+    """Non-dict source_locations is safely normalized locally and caught by reconciliation."""
+    data = _make_statement_data()
+    data["source_locations"] = ["unexpected", "list"]
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_non_dict_transaction_entry_raises_not_ready():
+    """Non-dict element inside transactions raises projection_not_ready."""
+    data = _make_statement_data(transactions=["not-a-dict"])
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+@pytest.mark.parametrize("bad_date", [None, "2026-01-15", True, 20260115])
+def test_invalid_transaction_date_type_raises_not_ready(bad_date):
+    """Non-date or boolean transaction date raises projection_not_ready."""
+    data = _make_statement_data(
+        transactions=[
+            {
+                "date": bad_date,
+                "description": "Bad date",
+                "debit": Decimal("0"),
+                "credit": Decimal("100"),
+                "balance": Decimal("10100"),
+                "source_row": 5,
+            }
+        ]
+    )
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+@pytest.mark.parametrize("missing_field", ["debit", "credit", "balance"])
+def test_none_transaction_amount_raises_not_ready(missing_field):
+    """Missing or None debit, credit, or balance in transaction raises projection_not_ready."""
+    tx = {
+        "date": date(2026, 1, 15),
+        "description": "Missing amount",
+        "debit": Decimal("0"),
+        "credit": Decimal("100"),
+        "balance": Decimal("10100"),
+        "source_row": 5,
+    }
+    tx[missing_field] = None
+    data = _make_statement_data(transactions=[tx])
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+@pytest.mark.parametrize("bad_row", [None, 0, -5, True, "5"])
+def test_invalid_transaction_source_row_raises_not_ready(bad_row):
+    """Missing, non-integer, boolean, or non-positive source_row raises projection_not_ready."""
+    data = _make_statement_data(
+        transactions=[
+            {
+                "date": date(2026, 1, 15),
+                "description": "Bad row",
+                "debit": Decimal("0"),
+                "credit": Decimal("100"),
+                "balance": Decimal("10100"),
+                "source_row": bad_row,
+            }
+        ]
+    )
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_reconciliation_unavailable_from_invalid_opening_source_location_raises_not_ready():
+    """If reused bank reconciliation returns unavailable (e.g. invalid opening source_row), raise projection_not_ready."""
+    data = _make_statement_data(
+        source_locations={
+            "opening_balance": {"source_row": -1},
+            "closing_balance": {"source_row": 8},
+        }
+    )
+
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data)
+
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_zero_closing_balance_with_positive_net_flow_has_zero_runway():
+    """Closing balance == 0 with net_flow >= 0 still reports 0.00 months runway (not not_depleting)."""
+    txs = [
+        {
+            "date": date(2026, 1, 15),
+            "description": "Recovery inflow",
+            "debit": Decimal("0"),
+            "credit": Decimal("500"),
+            "balance": Decimal("0"),
+            "source_row": 5,
+        }
+    ]
+    data = _make_statement_data(
+        opening_balance=Decimal("-500"),
+        closing_balance=Decimal("0"),
+        transactions=txs,
+    )
+
+    result = build_bank_projections(data, months=3)
+    runway = result["runway"]
+    assert runway["status"] == "available"
+    assert runway["value"] == Decimal("0.00")
+    assert runway["reason"] is None
+
+
+def test_unmapped_non_list_or_non_dict_row_raises_not_ready():
+    """Malformed unmapped structure in statement_data raises projection_not_ready."""
+    data_bad_unmapped = _make_statement_data()
+    data_bad_unmapped["unmapped"] = "not-a-list"
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data_bad_unmapped)
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+    data_bad_entry = _make_statement_data()
+    data_bad_entry["unmapped"] = ["not-a-dict"]
+    with pytest.raises(ProjectionUnavailable) as exc_info2:
+        prepare_projection_history(data_bad_entry)
+    assert exc_info2.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_unmapped_non_row_loss_reason_ignored_and_empty_amounts_precision():
+    """Benign unmapped reasons (e.g. footer_or_summary_row) do not block projections, and empty numeric precision defaults safely."""
+    from app.analysis.projections import _calculation_precision
+
+    assert (
+        _calculation_precision({"opening_balance": None, "closing_balance": None}) == 38
+    )
+
+    data = _make_statement_data()
+    data["unmapped"] = [
+        {
+            "source_row": 9,
+            "raw_label": "Total",
+            "raw_value": "13000",
+            "reason": "footer_or_summary_row",
+        }
+    ]
+    result = build_bank_projections(data, months=3)
+    assert len(result["points"]) == 3

@@ -232,3 +232,150 @@ class TestBankCSVParserResourceLimits:
             ResourceLimitError, match="maximum allowed transaction limit"
         ):
             parse_bank_statement_csv(large_csv, document_id=DOC_ID)
+
+
+class TestBankCSVParserCoverageEdgeCases:
+    """Covers boundary, malformed preamble, footer, and non-financial note paths."""
+
+    @pytest.mark.parametrize(
+        "period_line",
+        [
+            "Period: 2026-99-99 to 2026-01-31",
+            "Period: 99/99/2026 to 31/01/2026",
+            "Period: Q1 2026",
+        ],
+    )
+    def test_invalid_or_unrecognized_period_preamble_routes_to_unmapped(
+        self, period_line: str
+    ) -> None:
+        """Invalid period dates fall through cleanly and route preamble row to unmapped."""
+        csv_data = (
+            f"{period_line}\n"
+            "Date,Description,Debit,Credit,Balance\n"
+            "2026-01-01,Deposit,0,100,100\n"
+        ).encode("utf-8")
+        statement = parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+        assert statement.period_start is None
+        assert statement.period_end is None
+        assert len(statement.unmapped) == 1
+        assert statement.unmapped[0].reason == "unknown_preamble_metadata"
+
+    def test_blank_lines_and_single_col_preamble_note(self) -> None:
+        """Blank CSV lines are skipped and single-column preamble notes preserve raw value."""
+        csv_data = (
+            "Confidential Internal Export\n"
+            "\n"
+            "Date,Description,Debit,Credit,Balance\n"
+            "\n"
+            "2026-01-01,Deposit,0,100,100\n"
+        ).encode("utf-8")
+        statement = parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+        assert len(statement.transactions) == 1
+        assert len(statement.unmapped) == 1
+        assert statement.unmapped[0].raw_label == "Confidential Internal Export"
+        assert statement.unmapped[0].raw_value == "Confidential Internal Export"
+
+    @pytest.mark.parametrize(
+        "bad_opening",
+        ["Opening Balance: ", "Opening Balance: NaN", "Opening Balance: Infinity"],
+    )
+    def test_missing_or_nonfinite_opening_balance_rejected(
+        self, bad_opening: str
+    ) -> None:
+        """Blank or non-finite numeric strings raise InvalidStatementError."""
+        csv_data = (
+            f"{bad_opening}\n"
+            "Date,Description,Debit,Credit,Balance\n"
+            "2026-01-01,Deposit,0,100,100\n"
+        ).encode("utf-8")
+        with pytest.raises(InvalidStatementError):
+            parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+
+    @pytest.mark.parametrize("field", ["debit", "credit"])
+    @pytest.mark.parametrize("amount", ["-50", "-0.01"])
+    def test_negative_debit_or_credit_magnitude_rejected(
+        self, field: str, amount: str
+    ) -> None:
+        """Negative debit or credit magnitude (including fractional values in (-1, 0)) raises InvalidStatementError."""
+        row = (
+            f"2026-01-01,Test,{amount},0,100"
+            if field == "debit"
+            else f"2026-01-01,Test,0,{amount},100"
+        )
+        csv_data = f"Date,Description,Debit,Credit,Balance\n{row}\n".encode("utf-8")
+        with pytest.raises(InvalidStatementError, match="Negative amount"):
+            parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+
+    def test_exact_50_column_boundary_accepted_and_51_rejected(self) -> None:
+        """50 columns (MAX_COLUMNS) are accepted; 51 columns are rejected."""
+        row_50 = "Date,Description,Debit,Credit,Balance" + "," * 45 + "\n"
+        tx_50 = "2026-01-01,Deposit,0,100,100" + "," * 45 + "\n"
+        statement = parse_bank_statement_csv(
+            (row_50 + tx_50).encode("utf-8"), document_id=DOC_ID
+        )
+        assert len(statement.transactions) == 1
+
+        row_51 = "Date,Description,Debit,Credit,Balance" + "," * 46 + "\n"
+        with pytest.raises(ResourceLimitError, match="maximum allowed columns"):
+            parse_bank_statement_csv(row_51.encode("utf-8"), document_id=DOC_ID)
+
+    def test_footer_closing_balance_in_balance_column(self) -> None:
+        """Closing Balance footer row with amount in the Balance column extracts closing_balance."""
+        csv_data = (
+            "Date,Description,Debit,Credit,Balance\n"
+            "2026-01-01,Deposit,0,100,100\n"
+            "Closing Balance,,,,100\n"
+        ).encode("utf-8")
+        statement = parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+        assert statement.closing_balance == Decimal("100")
+        assert statement.source_locations["closing_balance"].source_row == 3
+
+    @pytest.mark.parametrize(
+        "short_row",
+        [
+            "2026-01-02,Short date row",
+            ",Short formula,=1+1",
+            ",Short numeric,100",
+        ],
+    )
+    def test_short_row_with_date_or_financial_value_rejected(
+        self, short_row: str
+    ) -> None:
+        """Short rows containing a date, formula, or numeric token reject the upload."""
+        csv_data = (
+            "Date,Description,Debit,Credit,Balance\n"
+            "2026-01-01,Valid,0,100,100\n"
+            f"{short_row}\n"
+        ).encode("utf-8")
+        with pytest.raises(InvalidStatementError, match="Missing required transaction"):
+            parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+
+    def test_nonfinancial_note_with_full_column_width_routed_to_unmapped(self) -> None:
+        """A full-width row below header with missing date and no numbers becomes unmapped."""
+        csv_data = (
+            "Date,Description,Debit,Credit,Balance\n"
+            "2026-01-01,Deposit,0,100,100\n"
+            ",End of statement note,,,\n"
+        ).encode("utf-8")
+        statement = parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+        assert len(statement.transactions) == 1
+        assert len(statement.unmapped) == 1
+        assert statement.unmapped[0].reason == "invalid_or_missing_date"
+
+    def test_invalid_date_with_financial_values_rejected_directly(self) -> None:
+        """A row with invalid date and numeric financial values raises InvalidStatementError."""
+        csv_data = (
+            "Date,Description,Debit,Credit,Balance\nnot-a-date,Deposit,0,100,100\n"
+        ).encode("utf-8")
+        with pytest.raises(InvalidStatementError, match="Invalid date format"):
+            parse_bank_statement_csv(csv_data, document_id=DOC_ID)
+
+    def test_missing_description_rejected(self) -> None:
+        """Transaction with empty description raises InvalidStatementError."""
+        csv_data = (
+            "Date,Description,Debit,Credit,Balance\n2026-01-01,,0,100,100\n"
+        ).encode("utf-8")
+        with pytest.raises(
+            InvalidStatementError, match="Missing transaction description"
+        ):
+            parse_bank_statement_csv(csv_data, document_id=DOC_ID)

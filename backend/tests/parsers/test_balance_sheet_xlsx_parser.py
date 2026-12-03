@@ -486,3 +486,147 @@ class TestBalanceSheetXLSXParityPolicies:
         # Total Liabilities is a recognized total scalar and is preserved
         assert bs.liabilities.total == Decimal("20")
         assert bs.source_locations["liabilities.total"].source_row == 7
+
+
+class TestBalanceSheetXLSXEdgeCasesCoverage:
+    """Covers remaining XLSX cell types, blank/empty sheets, preamble notes, and Layout B bounds."""
+
+    def test_text_number_empty_sheet_blank_rows_and_preamble_notes(self) -> None:
+        """Handles empty sheets, blank rows, text-formatted numbers, and standalone preamble notes."""
+        wb = openpyxl.Workbook()
+        ws_empty = wb.active
+        ws_empty.title = "BlankSheet"
+        ws = wb.create_sheet(title="BalanceSheet")
+        ws.append(["Unaudited Internal Statement"])
+        ws.append(["Note: Preliminary figures"])
+        ws.append(["Reporting Date: 2026-03-31"])
+        ws.append(["", ""])
+        ws.append(["Particulars", "Amount"])
+        ws.append(["", ""])
+        ws.append(["Current Assets", ""])
+        ws.append(["Cash", "1,234.56"])
+        ws.append(["Total Assets", "1,234.56"])
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        bs = parse_balance_sheet_xlsx(buf.getvalue(), document_id=TEST_DOC_ID)
+        assert bs.assets.current[0].value == Decimal("1234.56")
+        assert bs.assets.total == Decimal("1234.56")
+        notes = [u for u in bs.unmapped if u.reason == "unrecognized_note"]
+        assert len(notes) == 2
+
+    def test_nonfinite_float_cell_and_corrupt_workbook_load_rejected(self) -> None:
+        """Non-finite float cells, formula helper, and unreadable openpyxl archives fail cleanly."""
+        from app.parsers.balance_sheet.xlsx_parser import _xlsx_cell_to_decimal
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        c_nan = ws["A1"]
+        c_nan.value = float("nan")
+        with pytest.raises(InvalidStatementError, match="Non-finite numeric value"):
+            _xlsx_cell_to_decimal(c_nan, source_row=1, field_name="cash")
+
+        c_formula = ws["A2"]
+        c_formula.value = "=1+1"
+        with pytest.raises(InvalidStatementError, match="Formulas are not supported"):
+            _xlsx_cell_to_decimal(c_formula, source_row=2, field_name="cash")
+
+        bad_zip = io.BytesIO()
+        with zipfile.ZipFile(bad_zip, "w") as zf:
+            zf.writestr("[Content_Types].xml", b"<Types/>")
+            zf.writestr("xl/workbook.xml", b"<invalid/>")
+        with pytest.raises(
+            UnsupportedFormatError, match="Unable to read XLSX workbook"
+        ):
+            parse_balance_sheet_xlsx(bad_zip.getvalue(), document_id=TEST_DOC_ID)
+
+    def test_layout_a_and_b_missing_or_unmatched_reporting_date_rejected(self) -> None:
+        """Layout A and Layout B XLSX reject missing, unmatched, or duplicate reporting dates."""
+        # Layout A missing reporting date
+        content_a = create_test_xlsx(
+            {"Sheet1": [["Particulars", "Amount"], ["Cash", 100]]}
+        )
+        with pytest.raises(
+            InvalidStatementError, match="Missing required reporting date"
+        ):
+            parse_balance_sheet_xlsx(content_a, document_id=TEST_DOC_ID)
+
+        # Layout B missing reporting date
+        content_b_missing = create_test_xlsx(
+            {
+                "Sheet1": [
+                    ["Particulars", "Note No", "2026-03-31", "2025-03-31"],
+                    ["Cash", 1, 100, 90],
+                ]
+            }
+        )
+        with pytest.raises(
+            InvalidStatementError, match="Missing required reporting date"
+        ):
+            parse_balance_sheet_xlsx(content_b_missing, document_id=TEST_DOC_ID)
+
+        # Layout B unmatched reporting date
+        content_b_unmatched = create_test_xlsx(
+            {
+                "Sheet1": [
+                    ["Reporting Date: 2026-03-31"],
+                    ["Particulars", "Note No", "2024-03-31", "2025-03-31"],
+                    ["Cash", 1, 100, 90],
+                ]
+            }
+        )
+        with pytest.raises(InvalidStatementError, match="Declared reporting date"):
+            parse_balance_sheet_xlsx(content_b_unmatched, document_id=TEST_DOC_ID)
+
+    def test_layout_b_year_columns_and_note_only_rows(self) -> None:
+        """Layout B XLSX supports 4-digit year headers and skips rows with only Note No populated."""
+        content = create_test_xlsx(
+            {
+                "Sheet1": [
+                    ["Reporting Date: 2026-03-31"],
+                    ["Particulars", "Note No", "2026", "2025"],
+                    ["Current Assets", "", "", ""],
+                    ["Cash", 1, 100, 90],
+                    ["", 2, "", ""],
+                    ["Total Assets", "", 100, 90],
+                ]
+            }
+        )
+        bs = parse_balance_sheet_xlsx(content, document_id=TEST_DOC_ID)
+        assert bs.assets.current[0].value == Decimal("100")
+        assert bs.assets.total == Decimal("100")
+
+    def test_balance_sheet_xlsx_helper_and_row_limit_guards(self, monkeypatch) -> None:
+        """Covers defensive _xlsx_cell_to_date helper and secondary row/col guards."""
+        from app.parsers.balance_sheet.xlsx_parser import _xlsx_cell_to_date
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws["A1"] = date(2026, 3, 31)
+        ws["A2"] = datetime(2026, 3, 31, 10, 0)
+        ws["A3"] = "2026-03-31"
+        ws["A4"] = "=TODAY()"
+        ws["A5"] = None
+        assert _xlsx_cell_to_date(ws["A1"], source_row=1) == date(2026, 3, 31)
+        assert _xlsx_cell_to_date(ws["A2"], source_row=2) == date(2026, 3, 31)
+        assert _xlsx_cell_to_date(ws["A3"], source_row=3) == date(2026, 3, 31)
+        with pytest.raises(InvalidStatementError, match="Formulas are not supported"):
+            _xlsx_cell_to_date(ws["A4"], source_row=4)
+        with pytest.raises(
+            InvalidStatementError, match="Missing required reporting date"
+        ):
+            _xlsx_cell_to_date(ws["A5"], source_row=5)
+
+        monkeypatch.setattr(
+            "app.parsers.balance_sheet.xlsx_parser.validate_xlsx_container",
+            lambda _content: None,
+        )
+        wb_big = openpyxl.Workbook()
+        ws_big = wb_big.active
+        ws_big.append(["Reporting Date: 2026-03-31"])
+        ws_big.append(["Particulars", "Amount"])
+        ws_big.cell(row=20_001, column=1, value="Cash")
+        buf = io.BytesIO()
+        wb_big.save(buf)
+        with pytest.raises(ResourceLimitError, match="Worksheet coordinates exceed"):
+            parse_balance_sheet_xlsx(buf.getvalue(), document_id=TEST_DOC_ID)
