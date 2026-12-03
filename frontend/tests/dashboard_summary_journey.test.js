@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { setSupabaseClientForTesting } from "../src/services/supabase.js";
 import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -22,7 +23,6 @@ import {
   getSummaryBlockedReason,
   requestSummary,
 } from "../src/features/summary/summaryService.js";
-import { setSupabaseClientForTesting } from "../src/services/supabase.js";
 
 const fixture = (file) =>
   JSON.parse(

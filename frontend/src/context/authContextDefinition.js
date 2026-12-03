@@ -1,10 +1,2 @@
-import { createContext } from "react";
-
-export const AuthContext = createContext({
-  session: null,
-  user: null,
-  loading: true,
-  signIn: async () => {},
-  signUp: async () => {},
-  signOut: async () => {},
-});
+// Legacy imports and the feature provider must use the same identity boundary.
+export { AuthContext } from "../features/auth/context/authContextDefinition.js";

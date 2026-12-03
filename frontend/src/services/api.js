@@ -39,7 +39,9 @@ export class ApiError extends Error {
     this.attemptId = attemptId;
     this.operationId = operationId;
     this.retryAfterSeconds = retryAfterSeconds;
-    this.retryAfter = retryAfter;
+    this.retryAfter =
+      retryAfter ??
+      (Number.isFinite(retryAfterSeconds) ? String(retryAfterSeconds) : null);
   }
 }
 
@@ -102,12 +104,7 @@ export function setUnauthorizedHandler(handler) {
  * Normalizes FastAPI string, object, and array error shapes.
  * Preserves backend detail message, domain codes, attempt/operation IDs, and Retry-After.
  */
-export function normalizeError(
-  status,
-  data,
-  retryAfter = null,
-  rawRetryAfter = null,
-) {
+export function normalizeError(status, data, retryAfter = null) {
   let code = `http_${status}`;
   let message = "";
   let attemptId = null;
@@ -151,15 +148,6 @@ export function normalizeError(
     else message = "An unexpected error occurred. Please try again.";
   }
 
-  const retryAfterSeconds =
-    typeof retryAfter === "number" ? retryAfter : parseRetryAfter(retryAfter);
-  const retryAfterHeader =
-    rawRetryAfter !== null && rawRetryAfter !== undefined
-      ? rawRetryAfter
-      : retryAfter !== null && retryAfter !== undefined
-        ? String(retryAfter)
-        : null;
-
   return new ApiError(
     status,
     code,
@@ -167,8 +155,8 @@ export function normalizeError(
     data?.detail,
     attemptId,
     operationId,
-    retryAfterSeconds,
-    retryAfterHeader,
+    typeof retryAfter === "number" ? retryAfter : parseRetryAfter(retryAfter),
+    typeof retryAfter === "string" ? retryAfter : null,
   );
 }
 
@@ -179,7 +167,11 @@ export function normalizeError(
  * Attaches Authorization: Bearer token for protected requests.
  * Supports explicit auth: false for public endpoints.
  */
-export async function apiRequest(endpoint, options = {}, explicitToken = null) {
+export async function apiRequestWithResponse(
+  endpoint,
+  options = {},
+  explicitToken = null,
+) {
   // Reject external, absolute, protocol-relative, or backslash-tainted endpoints
   if (
     typeof endpoint !== "string" ||
@@ -278,15 +270,9 @@ export async function apiRequest(endpoint, options = {}, explicitToken = null) {
 
   // Handle non-2xx responses
   if (!response.ok) {
-    const rawRetryAfter = response.headers?.get("Retry-After") ?? null;
-    const retryAfter = parseRetryAfter(rawRetryAfter);
+    const retryAfter = response.headers?.get("Retry-After") ?? null;
     const errorData = await response.json().catch(() => ({}));
-    const error = normalizeError(
-      response.status,
-      errorData,
-      retryAfter,
-      rawRetryAfter,
-    );
+    const error = normalizeError(response.status, errorData, retryAfter);
 
     // Notify auth provider on 401 on protected requests (except /me to prevent loops)
     // Passes the specific token that failed so the provider only expires matching sessions
@@ -298,9 +284,18 @@ export async function apiRequest(endpoint, options = {}, explicitToken = null) {
   }
 
   // 204 No Content
-  if (response.status === 204) return null;
+  const data = response.status === 204 ? null : await response.json();
+  return { status: response.status, data };
+}
 
-  return response.json();
+/** JSON-only compatibility wrapper for existing callers. */
+export async function apiRequest(endpoint, options = {}, explicitToken = null) {
+  const response = await apiRequestWithResponse(
+    endpoint,
+    options,
+    explicitToken,
+  );
+  return response.data;
 }
 
 /**
