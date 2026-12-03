@@ -1,0 +1,33 @@
+{
+  "base_commit": "01348d72584e7aad98e7eb0913ca48ba7a193b89",
+  "worktree_dirty": true,
+  "tested_source_fingerprint": "3c549f2d5d3af45788f00671ce05f1f3f0c7abda6984b7c08aed41b552e9a42e",
+  "run_at_utc": "2026-12-03T07:13:49.094155+00:00",
+  "baseline_api_service_coverage": {
+    "covered_lines": 1102,
+    "num_statements": 1131,
+    "covered_branches": 250,
+    "num_branches": 272,
+    "statement_percent": 97.4359,
+    "branch_percent": 91.9118,
+    "combined_percent": 96.3649
+  },
+  "api_service_coverage": {
+    "covered_lines": 1131,
+    "num_statements": 1131,
+    "covered_branches": 272,
+    "num_branches": 272,
+    "statement_percent": 100.0,
+    "branch_percent": 100.0,
+    "combined_percent": 100.0
+  },
+  "all_app_coverage": {
+    "covered_lines": 6640,
+    "num_statements": 7191,
+    "covered_branches": 2462,
+    "num_branches": 2890,
+    "statement_percent": 92.3376,
+    "branch_percent": 85.1903,
+    "combined_percent": 90.2887
+  }
+}

@@ -1,0 +1,540 @@
+{
+  "info": {
+    "name": "FinGenie synthetic API setup and read workload",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "NOT EXECUTED against hosted services. Wait for the leader's approved API, exact release SHA, designated empty accounts and performance limits. Never use real financial data. Login values and tokens belong only in private local environment values. No live AI, destructive deletion or fault-injection requests are included."
+  },
+  "item": [
+    {
+      "name": "1. Private sign-in - manual, not a timed workload",
+      "item": [
+        {
+          "name": "Sign in owner A privately",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabase_public_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{supabase_url}}/auth/v1/token?grant_type=password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{owner_a_email}}\",\"password\":\"{{owner_a_password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Ordinary user access token returned\", function () { pm.expect(response.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "if (pm.response.code === 200) { pm.environment.set(\"owner_a_token\", response.access_token); pm.environment.set(\"owner_a_id\", response.user.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in owner B privately",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabase_public_key}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{supabase_url}}/auth/v1/token?grant_type=password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{owner_b_email}}\",\"password\":\"{{owner_b_password}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Ordinary user access token returned\", function () { pm.expect(response.access_token).to.be.a(\"string\").and.not.empty; });",
+                  "if (pm.response.code === 200) { pm.environment.set(\"owner_b_token\", response.access_token); pm.environment.set(\"owner_b_id\", response.user.id); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Seed designated disposable owners - manual once",
+      "item": [
+        {
+          "name": "A: three-month bank CSV (select projection-history fixture)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/upload",
+            "description": "Select backend/tests/parsers/fixtures/synthetic_bank_statement_projection_history.csv; expected forecast 6000/3000/0 and runway 3.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "user_type",
+                  "value": "personal",
+                  "type": "text"
+                },
+                {
+                  "key": "document_type",
+                  "value": "bank_statement",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Select backend/tests/parsers/fixtures/synthetic_bank_statement_projection_history.csv; expected forecast 6000/3000/0 and runway 3."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { const saved = pm.response.json(); pm.environment.set(\"workspace_a\", saved.workspace.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B: separate basic bank CSV",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_b_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/upload",
+            "description": "Select backend/tests/parsers/fixtures/synthetic_bank_statement.csv; this belongs only to owner B.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "user_type",
+                  "value": "personal",
+                  "type": "text"
+                },
+                {
+                  "key": "document_type",
+                  "value": "bank_statement",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Select backend/tests/parsers/fixtures/synthetic_bank_statement.csv; this belongs only to owner B."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { const saved = pm.response.json(); pm.environment.set(\"workspace_b\", saved.workspace.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A: optional business balance XLSX",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/upload",
+            "description": "Select submission/anshuman/fixtures/business-balance-layout-b.xlsx; USD working capital 400000000.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "user_type",
+                  "value": "business",
+                  "type": "text"
+                },
+                {
+                  "key": "document_type",
+                  "value": "balance_sheet",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "",
+                  "description": "Select submission/anshuman/fixtures/business-balance-layout-b.xlsx; USD working capital 400000000."
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { const saved = pm.response.json(); pm.environment.set(\"balance_workspace_a\", saved.workspace.id); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Read/assertion templates - translate approved subset to JMeter",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{api_base_url}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verified owner A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned library",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces/{{workspace_a}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned ledger",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces/{{workspace_a}}/transactions?limit=50&offset=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned analysis",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces/{{workspace_a}}/analysis"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces/{{workspace_a}}/dashboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned projections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces/{{workspace_a}}/projections?months=3"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owned upload attempts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_a_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/upload-attempts?limit=50&offset=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner B cannot read owner A workspace",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{owner_b_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{api_base_url}}/workspaces/{{workspace_a}}/dashboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Uniform workspace denial\", function () { pm.expect(pm.response.json().detail.code).to.equal(\"workspace_not_found\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

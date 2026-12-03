@@ -1,0 +1,162 @@
+[
+  {
+    "id": "AN-API-001",
+    "requirement": "REQ-API-01",
+    "rashi_case": "TC-BB-SYS-001",
+    "title": "Public health",
+    "input": "No credentials",
+    "steps": "GET /api/health",
+    "expected": "200 liveness; no external dependency",
+    "selectors": [
+      "tests/api/test_health.py"
+    ]
+  },
+  {
+    "id": "AN-API-002",
+    "requirement": "REQ-AUTH-01",
+    "rashi_case": "TC-BB-SYS-002",
+    "title": "Verified authentication",
+    "input": "Missing/malformed/expired synthetic bearer; upstream faults",
+    "steps": "GET /api/me using each identity condition",
+    "expected": "401 Bearer, verified UUID, or safe 503; no raw upstream details",
+    "selectors": [
+      "tests/api/test_auth.py"
+    ]
+  },
+  {
+    "id": "AN-API-003",
+    "requirement": "REQ-UPL-01",
+    "rashi_case": "TC-BB-SYS-003",
+    "title": "Upload boundaries",
+    "input": "CSV/XLSX, wrong types, oversize bodies and malformed containers",
+    "steps": "POST real multipart requests; inspect parser/write boundary",
+    "expected": "Valid saves only return 201; bad input fails before writes",
+    "selectors": [
+      "tests/api/test_upload_routes.py",
+      "tests/api/test_acceptance_error_boundaries.py::test_multipart_field_type_confusion_stops_before_parser",
+      "tests/api/test_acceptance_error_boundaries.py::test_client_disconnect_stops_upload_without_parsing_or_writes",
+      "tests/services/test_acceptance_upload_boundaries.py"
+    ]
+  },
+  {
+    "id": "AN-API-004",
+    "requirement": "REQ-ISO-01",
+    "rashi_case": "TC-BB-SYS-004",
+    "title": "Two-user isolation",
+    "input": "Owned/foreign/missing saved workspace IDs",
+    "steps": "Read derived routes as both users; compare missing/foreign failures",
+    "expected": "Foreign/missing IDs are indistinguishable and never invoke AI",
+    "selectors": [
+      "tests/api/test_workspace_projections.py::test_missing_and_foreign_workspaces_match_before_calculation",
+      "tests/integration/test_workspace_chat_integration.py::test_missing_foreign_and_outage_errors_remain_distinct",
+      "tests/integration/test_sprint3_workflows.py::test_account_deletion_revokes_all_old_views_without_touching_other_user"
+    ]
+  },
+  {
+    "id": "AN-API-005",
+    "requirement": "REQ-PROJ-01",
+    "rashi_case": "TC-BB-SYS-005",
+    "title": "Bank forecasts",
+    "input": "Complete/short history; horizon limits; real CSV/XLSX",
+    "steps": "Upload and GET owned projections for personal/business workspaces",
+    "expected": "6000/3000/0; runway 3; six-month negative -9000; safe readiness/query errors",
+    "selectors": [
+      "tests/api/test_workspace_projections.py",
+      "tests/integration/test_workspace_projections_integration.py"
+    ]
+  },
+  {
+    "id": "AN-API-006",
+    "requirement": "REQ-AI-01",
+    "rashi_case": "TC-BB-SYS-006",
+    "title": "Chat contract and shared quota",
+    "input": "Nonblank/blank/Unicode/extra-field questions; summary/chat attempts",
+    "steps": "POST explicit messages and exercise shared allowance",
+    "expected": "Strict 422, verified response/disclaimer; actual Retry-After on application 429",
+    "selectors": [
+      "tests/api/test_chat_contract.py",
+      "tests/api/test_rate_limits.py"
+    ]
+  },
+  {
+    "id": "AN-API-007",
+    "requirement": "REQ-SET-01",
+    "rashi_case": "TC-BB-SYS-007",
+    "title": "Preferences and scoped deletion",
+    "input": "Two owners, preferences, bank/balance sources, deletion keys",
+    "steps": "Patch preferences; delete/retry; query old and foreign workspace IDs",
+    "expected": "Preferences/source currency preserved; own old data revoked; other user survives",
+    "selectors": [
+      "tests/integration/test_settings.py"
+    ]
+  },
+  {
+    "id": "AN-API-008",
+    "requirement": "REQ-DASH-01",
+    "rashi_case": "TC-BB-SYS-008",
+    "title": "Integrated saved workspace views",
+    "input": "Real bank/balance uploads; missing metadata",
+    "steps": "Visit library/details/ledger/analysis/dashboard/summary/chat/projections",
+    "expected": "Consistent saved values/evidence; incomplete metadata withholds AI",
+    "selectors": [
+      "tests/integration/test_sprint3_workflows.py::test_uploaded_workspace_has_consistent_views_and_source_currency",
+      "tests/integration/test_sprint3_workflows.py::test_incomplete_metadata_keeps_the_dashboard_but_blocks_both_ai_actions",
+      "tests/api/test_acceptance_error_boundaries.py::test_dashboard_without_any_amounts_explains_unavailable_values"
+    ]
+  },
+  {
+    "id": "AN-API-009",
+    "requirement": "REQ-GUARD-01",
+    "rashi_case": "TC-BB-SYS-009",
+    "title": "Provider safety and numeric verification",
+    "input": "Mocked provider timeout/429/500/503 and invented amount",
+    "steps": "POST chat with provider faults; inspect response and deterministic reads",
+    "expected": "Safe 429/502/503 without partial text; projections remain available",
+    "selectors": [
+      "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized",
+      "tests/integration/test_workspace_chat_integration.py::test_chat_provider_failure_does_not_disable_saved_projections",
+      "tests/integration/test_workspace_chat_integration.py::test_provider_context_excludes_raw_rows_and_cannot_replace_owned_tool_data"
+    ]
+  },
+  {
+    "id": "AN-API-010",
+    "requirement": "REQ-REC-01",
+    "rashi_case": "TC-BB-SYS-011",
+    "title": "Interrupted upload and safe cleanup",
+    "input": "Lost replies, expired storage identity, cleanup/settlement failure",
+    "steps": "Find original attempt; recover repeatedly; inspect rows/source bytes",
+    "expected": "Pending remains unavailable; original IDs retained; incomplete data cleans safely",
+    "selectors": [
+      "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply",
+      "tests/integration/test_upload_attempt_routes.py::test_cleanup_pending_lost_recovery_reply_and_new_token",
+      "tests/integration/test_sprint3_workflows.py::test_pending_cleanup_cannot_be_read_as_a_completed_workspace"
+    ]
+  },
+  {
+    "id": "AN-API-011",
+    "requirement": "REQ-REC-02",
+    "rashi_case": "TC-BB-SYS-012",
+    "title": "Recovery consistency and conflict",
+    "input": "Verified terminal journals and mismatched original context",
+    "steps": "Attempt recovery with stale/foreign/conflicting context",
+    "expected": "No overwrite of verified data; conflict requires review; no leaked private context",
+    "selectors": [
+      "tests/integration/test_upload_attempt_routes.py::test_attempts_are_owner_scoped_and_recovery_rejects_context_overrides",
+      "tests/integration/test_upload_attempt_routes.py::test_conflicting_completed_attempt_requires_review_and_preserves_source",
+      "tests/services/test_acceptance_service_boundaries.py"
+    ]
+  },
+  {
+    "id": "AN-API-012",
+    "requirement": "REQ-AUTH-02",
+    "rashi_case": "TC-BB-SYS-014",
+    "title": "Dependency failure boundaries",
+    "input": "Verified caller; denied database/generation/journal requests",
+    "steps": "Return controlled upstream failures after identity verification",
+    "expected": "Safe status/code; no parser/storage writes; no raw diagnostics",
+    "selectors": [
+      "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write",
+      "tests/api/test_acceptance_error_boundaries.py::test_invalid_summary_data_returns_static_error"
+    ]
+  }
+]

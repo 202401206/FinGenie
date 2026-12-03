@@ -1,0 +1,17 @@
+{
+  "base_commit": "01348d72584e7aad98e7eb0913ca48ba7a193b89",
+  "scope": "Clean main baseline, before the new acceptance tests",
+  "tests": 2125,
+  "failures": 0,
+  "skipped": 0,
+  "api_service_coverage": {
+    "covered_lines": 1102,
+    "num_statements": 1131,
+    "covered_branches": 250,
+    "num_branches": 272,
+    "statement_percent": 97.4359,
+    "branch_percent": 91.9118,
+    "combined_percent": 96.3649
+  },
+  "command": "coverage run --branch --source=app -m pytest tests verification/test_balance_parser_persistence.py verification/test_owned_analysis_api.py"
+}

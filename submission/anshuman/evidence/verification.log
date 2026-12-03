@@ -1,0 +1,302 @@
+
+Running: Backend tests
+........................................................................ [  3%]
+........................................................................ [  6%]
+........................................................................ [  9%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 83%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+.......                                                                  [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <repo>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <repo>\test-results\backend.xml -
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.7-final-0 _______________
+
+Name                                         Stmts   Miss Branch BrPart  Cover
+------------------------------------------------------------------------------
+app\__init__.py                                  0      0      0      0   100%
+app\ai\__init__.py                               0      0      0      0   100%
+app\ai\analysis_evidence.py                    148      8     90     15    90%
+app\ai\chatbot.py                              279     68    148     28    74%
+app\ai\claim_guard.py                          132      7     66      5    94%
+app\ai\guard_retry.py                           87      4     32      4    93%
+app\ai\memory.py                                14      2      2      1    81%
+app\ai\number_guard.py                          90      2     44      2    97%
+app\ai\providers\__init__.py                    24      1      8      1    94%
+app\ai\providers\gemini_provider.py            156     24     72     17    79%
+app\ai\providers\groq_provider.py               76      8     16      2    89%
+app\ai\summary.py                               76      3     22      3    94%
+app\ai\tools.py                                470    149    212     46    65%
+app\analysis\__init__.py                         7      0      0      0   100%
+app\analysis\balance_sheet_kpis.py             177     18     74     17    85%
+app\analysis\bank_kpis.py                      541     24    254     32    93%
+app\analysis\dashboard_metrics.py              225      3     92      3    98%
+app\analysis\duplicate_detector.py             179      9     88      4    94%
+app\analysis\projections.py                    283     17    118     17    92%
+app\analysis\recurring_detector.py             264     22    142     13    91%
+app\analysis\spending_category_analyzer.py     141     15     68      7    89%
+app\analysis\unusual_detector.py               255      7    134      7    96%
+app\api\__init__.py                              0      0      0      0   100%
+app\api\rate_limits.py                          28      0      4      0   100%
+app\api\router.py                               23      0      0      0   100%
+app\api\routes\__init__.py                       0      0      0      0   100%
+app\api\routes\ai.py                            57      0     10      0   100%
+app\api\routes\auth.py                           8      0      0      0   100%
+app\api\routes\dashboard.py                     15      0      0      0   100%
+app\api\routes\health.py                         6      0      0      0   100%
+app\api\routes\projections.py                   25      0      2      0   100%
+app\api\routes\settings.py                      50      0      0      0   100%
+app\api\routes\upload.py                        54      0     14      0   100%
+app\api\routes\upload_attempts.py               65      0      4      0   100%
+app\api\routes\workspaces.py                    40      0      4      0   100%
+app\api\workspace_dependencies.py               28      0      0      0   100%
+app\core\__init__.py                             0      0      0      0   100%
+app\core\config.py                              51      0     12      0   100%
+app\core\rate_limits.py                         39      0      8      0   100%
+app\core\security.py                            35      2      8      1    93%
+app\db\__init__.py                               0      0      0      0   100%
+app\db\dependencies.py                          14      0      0      0   100%
+app\db\errors.py                                 5      0      0      0   100%
+app\db\models.py                                18      0      0      0   100%
+app\db\parsed_models.py                         38      1      6      1    95%
+app\db\parsed_read_models.py                    27      0      2      0   100%
+app\db\repositories\__init__.py                  0      0      0      0   100%
+app\db\repositories\parsed_documents.py         89      2     44      2    97%
+app\db\repositories\settings.py                117      1     34      1    99%
+app\db\repositories\source_uploads.py           51      3     20      1    94%
+app\db\repositories\upload_attempts.py         128     15     48     11    85%
+app\db\repositories\upload_recovery.py          71      1     24      1    98%
+app\db\repositories\workspaces.py              119      2     42      2    98%
+app\main.py                                     14      0      0      0   100%
+app\parsers\__init__.py                          0      0      0      0   100%
+app\parsers\balance_sheet\__init__.py           13      0      4      0   100%
+app\parsers\balance_sheet\csv_parser.py        532     45    284     31    89%
+app\parsers\balance_sheet\xlsx_parser.py       188     30    110     18    81%
+app\parsers\bank_statement\__init__.py          13      0      4      0   100%
+app\parsers\bank_statement\csv_parser.py       245     13    104     10    93%
+app\parsers\bank_statement\xlsx_limits.py       28      2     12      2    90%
+app\parsers\bank_statement\xlsx_parser.py      227     35    114     21    82%
+app\parsers\common\__init__.py                   0      0      0      0   100%
+app\parsers\errors.py                           10      0      0      0   100%
+app\schemas\__init__.py                          6      0      0      0   100%
+app\schemas\analysis_responses.py               26      0      4      0   100%
+app\schemas\balance_sheet.py                    71      0     14      0   100%
+app\schemas\bank_statement.py                   42      0      8      0   100%
+app\schemas\common.py                            9      0      0      0   100%
+app\schemas\dashboard_responses.py              49      4     12      4    87%
+app\schemas\error_responses.py                   7      0      0      0   100%
+app\schemas\projection_responses.py             49      2     14      2    94%
+app\schemas\rate_limit_responses.py              4      0      0      0   100%
+app\schemas\requests.py                         10      0      2      0   100%
+app\schemas\responses.py                        19      0      0      0   100%
+app\schemas\settings.py                         20      0      2      0   100%
+app\schemas\upload_attempt_responses.py         13      0      0      0   100%
+app\schemas\upload_responses.py                  6      0      0      0   100%
+app\schemas\workspace_responses.py              33      2      0      0    94%
+app\services\__init__.py                         0      0      0      0   100%
+app\services\recovery_models.py                 20      0      6      0   100%
+app\services\source_dependencies.py             31      0      0      0   100%
+app\services\source_errors.py                   10      0      0      0   100%
+app\services\source_models.py                   61      0     18      0   100%
+app\services\source_storage.py                  72      0     34      0   100%
+app\services\upload.py                         146      0     36      0   100%
+app\services\upload_attempt_models.py           30      0     10      0   100%
+app\services\upload_attempts.py                 45      0      6      0   100%
+app\services\upload_recovery.py                 33      0      4      0   100%
+app\services\upload_validation.py              202      0     88      0   100%
+app\services\workspace_analysis.py              34      0     20      0   100%
+app\services\workspace_dashboard.py             32      0      6      0   100%
+app\services\workspace_projections.py           16      0      6      0   100%
+------------------------------------------------------------------------------
+TOTAL                                         7191    551   2890    332    90%
+Coverage XML written to file <repo>\test-results\anshuman\final\coverage.xml
+Coverage JSON written to file <repo>\test-results\anshuman\final\coverage.json
+2167 passed, 1 warning in 68.92s (0:01:08)
+
+Running: Ruff lint
+All checks passed!
+
+Running: Ruff format
+204 files already formatted
+
+Running: Python dependencies
+No broken requirements found.
+
+Running: SQL behavioral suites
+
+> test
+> node run.mjs
+
+ownership.sql Ownership, storage policies and financial constraints passed; test rows rolled back.
+source_reservations.sql Source reservation ownership and rollback checks passed
+parsed_documents.sql Parsed document atomicity, ownership and exact money checks passed
+upload_recovery.sql Recovery, cancellation, late-write and saved-data protection checks passed
+balance_documents.sql Balance snapshot atomicity, ownership and exact values passed
+settings.sql Preferences, deletion retries, generation guards and ownership passed
+balance_recovery.sql Balance recovery preserves completed/conflicting data and safely cleans original attempts
+upload_attempts.sql Durable journal ownership, precision, evidence, revisions and deletion passed
+All migrations and eight SQL suites passed. All fixture rows rolled back.
+
+Running: SQL catalog security audit
+
+> test:security
+> node security-audit.mjs
+
+Catalog audit passed: RLS, policies, grants, invoker functions and private sources
+
+Running: Parser and owned-analysis acceptance
+......                                                                   [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <repo>\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: <repo>\test-results\sprint-2-acceptance.xml -
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.14.7-final-0 _______________
+
+Name                                         Stmts   Miss Branch BrPart  Cover
+------------------------------------------------------------------------------
+app\__init__.py                                  0      0      0      0   100%
+app\ai\__init__.py                               0      0      0      0   100%
+app\ai\analysis_evidence.py                    148      8     90     15    90%
+app\ai\chatbot.py                              279     68    148     28    74%
+app\ai\claim_guard.py                          132      7     66      5    94%
+app\ai\guard_retry.py                           87      4     32      4    93%
+app\ai\memory.py                                14      2      2      1    81%
+app\ai\number_guard.py                          90      2     44      2    97%
+app\ai\providers\__init__.py                    24      1      8      1    94%
+app\ai\providers\gemini_provider.py            156     24     72     17    79%
+app\ai\providers\groq_provider.py               76      8     16      2    89%
+app\ai\summary.py                               76      3     22      3    94%
+app\ai\tools.py                                470    149    212     46    65%
+app\analysis\__init__.py                         7      0      0      0   100%
+app\analysis\balance_sheet_kpis.py             177     18     74     17    85%
+app\analysis\bank_kpis.py                      541     24    254     32    93%
+app\analysis\dashboard_metrics.py              225      3     92      3    98%
+app\analysis\duplicate_detector.py             179      9     88      4    94%
+app\analysis\projections.py                    283     17    118     17    92%
+app\analysis\recurring_detector.py             264     22    142     13    91%
+app\analysis\spending_category_analyzer.py     141     15     68      7    89%
+app\analysis\unusual_detector.py               255      7    134      7    96%
+app\api\__init__.py                              0      0      0      0   100%
+app\api\rate_limits.py                          28      0      4      0   100%
+app\api\router.py                               23      0      0      0   100%
+app\api\routes\__init__.py                       0      0      0      0   100%
+app\api\routes\ai.py                            57      0     10      0   100%
+app\api\routes\auth.py                           8      0      0      0   100%
+app\api\routes\dashboard.py                     15      0      0      0   100%
+app\api\routes\health.py                         6      0      0      0   100%
+app\api\routes\projections.py                   25      0      2      0   100%
+app\api\routes\settings.py                      50      0      0      0   100%
+app\api\routes\upload.py                        54      0     14      0   100%
+app\api\routes\upload_attempts.py               65      0      4      0   100%
+app\api\routes\workspaces.py                    40      0      4      0   100%
+app\api\workspace_dependencies.py               28      0      0      0   100%
+app\core\__init__.py                             0      0      0      0   100%
+app\core\config.py                              51      0     12      0   100%
+app\core\rate_limits.py                         39      0      8      0   100%
+app\core\security.py                            35      2      8      1    93%
+app\db\__init__.py                               0      0      0      0   100%
+app\db\dependencies.py                          14      0      0      0   100%
+app\db\errors.py                                 5      0      0      0   100%
+app\db\models.py                                18      0      0      0   100%
+app\db\parsed_models.py                         38      1      6      1    95%
+app\db\parsed_read_models.py                    27      0      2      0   100%
+app\db\repositories\__init__.py                  0      0      0      0   100%
+app\db\repositories\parsed_documents.py         89      2     44      2    97%
+app\db\repositories\settings.py                117      1     34      1    99%
+app\db\repositories\source_uploads.py           51      3     20      1    94%
+app\db\repositories\upload_attempts.py         128     15     48     11    85%
+app\db\repositories\upload_recovery.py          71      1     24      1    98%
+app\db\repositories\workspaces.py              119      2     42      2    98%
+app\main.py                                     14      0      0      0   100%
+app\parsers\__init__.py                          0      0      0      0   100%
+app\parsers\balance_sheet\__init__.py           13      0      4      0   100%
+app\parsers\balance_sheet\csv_parser.py        532     45    284     31    89%
+app\parsers\balance_sheet\xlsx_parser.py       188     30    110     18    81%
+app\parsers\bank_statement\__init__.py          13      0      4      0   100%
+app\parsers\bank_statement\csv_parser.py       245     13    104     10    93%
+app\parsers\bank_statement\xlsx_limits.py       28      2     12      2    90%
+app\parsers\bank_statement\xlsx_parser.py      227     35    114     21    82%
+app\parsers\common\__init__.py                   0      0      0      0   100%
+app\parsers\errors.py                           10      0      0      0   100%
+app\schemas\__init__.py                          6      0      0      0   100%
+app\schemas\analysis_responses.py               26      0      4      0   100%
+app\schemas\balance_sheet.py                    71      0     14      0   100%
+app\schemas\bank_statement.py                   42      0      8      0   100%
+app\schemas\common.py                            9      0      0      0   100%
+app\schemas\dashboard_responses.py              49      4     12      4    87%
+app\schemas\error_responses.py                   7      0      0      0   100%
+app\schemas\projection_responses.py             49      2     14      2    94%
+app\schemas\rate_limit_responses.py              4      0      0      0   100%
+app\schemas\requests.py                         10      0      2      0   100%
+app\schemas\responses.py                        19      0      0      0   100%
+app\schemas\settings.py                         20      0      2      0   100%
+app\schemas\upload_attempt_responses.py         13      0      0      0   100%
+app\schemas\upload_responses.py                  6      0      0      0   100%
+app\schemas\workspace_responses.py              33      2      0      0    94%
+app\services\__init__.py                         0      0      0      0   100%
+app\services\recovery_models.py                 20      0      6      0   100%
+app\services\source_dependencies.py             31      0      0      0   100%
+app\services\source_errors.py                   10      0      0      0   100%
+app\services\source_models.py                   61      0     18      0   100%
+app\services\source_storage.py                  72      0     34      0   100%
+app\services\upload.py                         146      0     36      0   100%
+app\services\upload_attempt_models.py           30      0     10      0   100%
+app\services\upload_attempts.py                 45      0      6      0   100%
+app\services\upload_recovery.py                 33      0      4      0   100%
+app\services\upload_validation.py              202      0     88      0   100%
+app\services\workspace_analysis.py              34      0     20      0   100%
+app\services\workspace_dashboard.py             32      0      6      0   100%
+app\services\workspace_projections.py           16      0      6      0   100%
+------------------------------------------------------------------------------
+TOTAL                                         7191    551   2890    332    90%
+Coverage XML written to file <repo>\test-results\anshuman\final\coverage.xml
+Coverage JSON written to file <repo>\test-results\anshuman\final\coverage.json
+6 passed, 1 warning in 10.64s
+
+Running: Complete test reports without skips
+PASS: backend.xml: 2167 tests, none skipped.
+PASS: sprint-2-acceptance.xml: 6 tests, none skipped.
+PRESENT: Owned analysis route
+PRESENT: Owned summary route
+PRESENT: Owned attempt listing
+PRESENT: Owned attempt detail
+PRESENT: Owned manual recovery
+PRESENT: Balance parser entry point installed
+PRESENT: Balance upload advertised
+PRESENT: Owned dashboard route
+PRESENT: Owned chat route
+PRESENT: Owned projections route
+Hosted services, deployment, live AI and team signoff require separate evidence.
