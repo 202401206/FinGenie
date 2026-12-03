@@ -1,0 +1,182 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+  <hashTree>
+    <TestPlan guiclass="TestPlanGui" testclass="TestPlan" testname="FinGenie approved hosted reads" enabled="true" />
+    <hashTree>
+      <ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" testname="Paced disposable clients" enabled="true">
+        <stringProp name="ThreadGroup.num_threads">${__P(users,1)}</stringProp>
+        <stringProp name="ThreadGroup.ramp_time">0</stringProp>
+        <stringProp name="ThreadGroup.on_sample_error">stoptestnow</stringProp>
+        <boolProp name="ThreadGroup.scheduler">true</boolProp>
+        <stringProp name="ThreadGroup.duration">60</stringProp>
+        <elementProp name="ThreadGroup.main_controller" elementType="LoopController" guiclass="LoopControlPanel" testclass="LoopController" enabled="true">
+          <intProp name="LoopController.loops">-1</intProp>
+        </elementProp>
+      </ThreadGroup>
+      <hashTree>
+        <HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" testname="GET ${route}" enabled="true">
+          <stringProp name="HTTPSampler.domain">fingenie-api.onrender.com</stringProp>
+          <stringProp name="HTTPSampler.protocol">https</stringProp>
+          <stringProp name="HTTPSampler.method">GET</stringProp>
+          <stringProp name="HTTPSampler.path">/api/workspaces/${ws}/${route}${query}</stringProp>
+          <stringProp name="HTTPSampler.connect_timeout">3000</stringProp>
+          <stringProp name="HTTPSampler.response_timeout">5000</stringProp>
+          <boolProp name="HTTPSampler.follow_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.auto_redirects">false</boolProp>
+          <boolProp name="HTTPSampler.use_keepalive">true</boolProp>
+          <boolProp name="HTTPSampler.postBodyRaw">false</boolProp>
+        </HTTPSamplerProxy>
+        <hashTree>
+          <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="Disposable Authorization" enabled="true">
+            <collectionProp name="HeaderManager.headers">
+              <elementProp name="" elementType="Header">
+                <stringProp name="Header.name">Authorization</stringProp>
+                <stringProp name="Header.value">Bearer ${token}</stringProp>
+              </elementProp>
+            </collectionProp>
+          </HeaderManager>
+          <hashTree />
+          <JSR223PreProcessor guiclass="JSR223PreProcessorGui" testclass="JSR223PreProcessor" testname="Assign owned workspace and pace dispatch" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script">
+import groovy.json.JsonSlurper
+if (vars.getObject('seed') == null) {
+    def data = new JsonSlurper().parse(new File(props.get('privateDir'), 'sessions.json'))
+    int n = ctx.getThreadNum()
+    // Alternating identities gives five clients per account in the 10-client phase.
+    vars.putObject('seed', data[n % 2])
+    vars.putObject('routeIndex', 0)
+    vars.putObject('last', System.nanoTime() - 2_000_000_000L + n * 215_000_000L)
+    String label = data[n % 2].label.toString()
+    vars.putObject('expected', new JsonSlurper().parse(new File(props.get('privateDir'), label + '-expected.json')))
+}
+def seed = vars.getObject('seed')
+def routes = ['dashboard', 'analysis', 'transactions']
+int index = vars.getObject('routeIndex')
+String route = routes[(index + ctx.getThreadNum()) % 3]
+vars.putObject('routeIndex', index + 1)
+vars.put('route', route)
+vars.put('query', route == 'transactions' ? '?limit=50&amp;offset=0' : '')
+vars.put('ws', seed.workspace.toString())
+vars.put('token', seed.token.toString())
+vars.put('fixtureLabel', seed.label.toString())
+long clientDue = (vars.getObject('last') as long) + 2_000_000_000L
+long clientWait = clientDue - System.nanoTime()
+while (clientWait &gt; 0L) {
+    java.util.concurrent.TimeUnit.NANOSECONDS.sleep(clientWait)
+    clientWait = clientDue - System.nanoTime()
+}
+synchronized (props) {
+    long lastGlobal = (props.get('finLastDispatch') ?: '0') as long
+    long due = lastGlobal + 215_000_000L
+    long remain = due - System.nanoTime()
+    while (remain &gt; 0L) {
+        java.util.concurrent.TimeUnit.NANOSECONDS.sleep(remain)
+        remain = due - System.nanoTime()
+    }
+    long now = System.nanoTime()
+    vars.putObject('last', now)
+    props.put('finLastDispatch', now.toString())
+}
+</stringProp>
+          </JSR223PreProcessor>
+          <hashTree />
+          <JSR223Assertion guiclass="JSR223AssertionGui" testclass="JSR223Assertion" testname="Verify response matches owned synthetic fixture" enabled="true">
+            <stringProp name="scriptLanguage">groovy</stringProp>
+            <stringProp name="script">
+import groovy.json.JsonSlurper
+if (prev.getResponseCode() != '200') {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('Unexpected HTTP status')
+    return
+}
+if (prev.getTime() &gt; 5000) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage('Sample exceeded the five-second safety threshold')
+    return
+}
+try {
+    def actual = new JsonSlurper().parseText(prev.getResponseDataAsString())
+    def expected = vars.getObject('expected')
+    String route = vars.get('route')
+    def fail = { String field, Object wanted, Object got -&gt;
+        AssertionResult.setFailure(true)
+        AssertionResult.setFailureMessage(route + '.' + field + ': expected ' + wanted + '; actual ' + got)
+    }
+    def equalNumber = { a, b -&gt;
+        (a == null || b == null) ? a == b :
+            (a.toString().isNumber() &amp;&amp; b.toString().isNumber() &amp;&amp;
+             new BigDecimal(a.toString()).compareTo(new BigDecimal(b.toString())) == 0)
+    }
+    if (route == 'transactions') {
+        for (String key : ['limit', 'offset', 'total']) {
+            if (!equalNumber(actual[key], expected.transactions[key])) {
+                fail(key, expected.transactions[key], actual[key])
+                return
+            }
+        }
+        def have = actual.items
+        def want = expected.transactions.items
+        if (!(have instanceof List) || have.size() != want.size()) {
+            fail('items.length', want.size(), have instanceof List ? have.size() : '&lt;missing list&gt;')
+            return
+        }
+        for (int i = 0; i &lt; want.size(); i++) {
+            if (have[i].document_id?.toString() != want[i].document_id?.toString()) {
+                fail('items[' + i + '].document_id', 'owned document', 'different or missing document')
+                return
+            }
+            for (String key : ['source_row', 'credit', 'debit', 'balance']) {
+                if (!equalNumber(have[i][key], want[i][key])) {
+                    fail('items[' + i + '].' + key, want[i][key], have[i][key])
+                    return
+                }
+            }
+            if (have[i].date?.toString() != want[i].date?.toString()) {
+                fail('items[' + i + '].date', want[i].date, have[i].date)
+                return
+            }
+        }
+    } else {
+        if (actual.workspace_id?.toString() != vars.get('ws')) {
+            fail('workspace_id', 'assigned workspace', 'different or missing workspace')
+            return
+        }
+        if (route == 'dashboard' &amp;&amp; actual.document_id?.toString() != expected.document_id?.toString()) {
+            fail('document_id', 'assigned document', 'different or missing document')
+            return
+        }
+        if (actual.document_type?.toString() != 'bank_statement') {
+            fail('document_type', 'bank_statement', actual.document_type)
+            return
+        }
+        def analysis = route == 'dashboard' ? actual.analysis : actual
+        if (analysis?.currency?.toString() != expected.currency?.toString()) {
+            fail('analysis.currency', expected.currency, analysis?.currency)
+            return
+        }
+        for (String key : ['total_credit', 'total_debit', 'net_cash_flow']) {
+            def matches = analysis?.metrics?.findAll { it.key?.toString() == key }
+            if (matches?.size() != 1) {
+                fail('metrics.' + key + '.count', 1, matches?.size())
+                return
+            }
+            def metric = matches[0]
+            if (!equalNumber(metric.value, expected.metrics[key])) {
+                fail('metrics.' + key + '.value', expected.metrics[key], metric.value)
+                return
+            }
+        }
+    }
+} catch (Exception ignored) {
+    AssertionResult.setFailure(true)
+    AssertionResult.setFailureMessage(vars.get('route') + ': expected API response schema; actual unreadable or unsupported JSON (' + ignored.getClass().getSimpleName() + ')')
+}
+</stringProp>
+          </JSR223Assertion>
+          <hashTree />
+        </hashTree>
+      </hashTree>
+    </hashTree>
+  </hashTree>
+</jmeterTestPlan>

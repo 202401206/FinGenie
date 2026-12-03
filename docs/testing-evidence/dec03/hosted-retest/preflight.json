@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "accounts": [
+    {
+      "account": "A",
+      "currency": "INR",
+      "metrics_recomputed_from_transactions": {
+        "total_credit": "5000",
+        "total_debit": "2500",
+        "net_cash_flow": "2500"
+      },
+      "rows": 3,
+      "workspace_and_document_checks": "passed"
+    },
+    {
+      "account": "B",
+      "currency": "INR",
+      "metrics_recomputed_from_transactions": {
+        "total_credit": "5000",
+        "total_debit": "2500",
+        "net_cash_flow": "2500"
+      },
+      "rows": 3,
+      "workspace_and_document_checks": "passed"
+    }
+  ]
+}

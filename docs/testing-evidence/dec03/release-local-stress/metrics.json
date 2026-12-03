@@ -1,0 +1,77 @@
+{
+  "revision": "2f529fefd9001fb7dbc5fdd1a52b1e529c800849",
+  "environment": "isolated loopback fixture on local host, synthetic Auth and Storage and disposable SQL",
+  "limits": {
+    "users": 20,
+    "seconds": 300,
+    "stop_on_any_failed_sample": true
+  },
+  "phases": [
+    {
+      "phase": "stress",
+      "users": 15,
+      "passed": true,
+      "requests": 360,
+      "peak_active_users": 15,
+      "median_ms": 30.5,
+      "p95_ms": 110,
+      "max_ms": 395,
+      "requests_per_second": 97.69,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 360
+      }
+    },
+    {
+      "phase": "stress",
+      "users": 20,
+      "passed": true,
+      "requests": 480,
+      "peak_active_users": 20,
+      "median_ms": 47.0,
+      "p95_ms": 139,
+      "max_ms": 287,
+      "requests_per_second": 122.2,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 480
+      }
+    },
+    {
+      "phase": "recovery",
+      "users": 5,
+      "passed": true,
+      "requests": 120,
+      "peak_active_users": 5,
+      "median_ms": 10.0,
+      "p95_ms": 41,
+      "max_ms": 200,
+      "requests_per_second": 38.99,
+      "unexpected_errors": 0,
+      "rate_limited": 0,
+      "status_codes": {
+        "200": 120
+      }
+    }
+  ],
+  "errors": [],
+  "before_stress_health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "service": "fingenie-api"
+    }
+  },
+  "stress_limit": "Local cap reached without triggering stop condition",
+  "after_recovery_health": {
+    "status": 200,
+    "body": {
+      "status": "ok",
+      "service": "fingenie-api"
+    }
+  },
+  "elapsed_seconds": 21.06,
+  "status": "passed"
+}
