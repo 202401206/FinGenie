@@ -217,7 +217,7 @@ select {
   margin-bottom: 20px;
 }
 
-.fg-file-input {
+.fg-hidden-file-input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -227,7 +227,7 @@ select {
   clip-path: inset(50%);
 }
 
-.fg-file-input:focus-visible + .fg-dropzone {
+.drop-zone:focus-within {
   outline: 3px solid #a9d4b7;
   outline-offset: 3px;
 }
@@ -860,4 +860,83 @@ select {
   .fg-import-actions {
     grid-template-columns: 1fr;
   }
+}
+
+/* Milestone 3 document controls share the existing FinGenie palette. */
+.upload-document-form {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.upload-submit-button {
+  width: 100%;
+  min-height: 46px;
+}
+.upload-recent-documents {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+.upload-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.upload-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #c7d9ca;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #2e6a47;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.upload-refresh-button:hover:not(:disabled) {
+  border-color: #8db59b;
+  background: #edf6ee;
+}
+.upload-refresh-button:focus-visible {
+  outline: 3px solid #a9d4b7;
+  outline-offset: 2px;
+}
+.upload-refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+@media (max-width: 420px) {
+  .upload-section-heading {
+    align-items: flex-start;
+  }
+}
+.upload-document-form fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.upload-document-form label {
+  display: grid;
+  gap: 0.5rem;
+}
+.upload-document-form select,
+.upload-document-form input {
+  max-width: 100%;
+  padding: 0.6rem;
+}
+.upload-document-form .drop-zone {
+  border-style: dashed;
+}
+.upload-document-form button[type="submit"] {
+  background: var(--accent);
+  color: var(--surface);
 }

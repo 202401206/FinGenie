@@ -1,15 +1,195 @@
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: Inter, system-ui, sans-serif;
   color: #17332d;
   background: #f5f8f7;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  --surface: #fff;
+  --ink: #17332d;
+  --muted: #4e655d;
+  --border: #c5d6cd;
+  --accent: #176344;
+  --background: #f5f8f7;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #172e27;
+  --ink: #ecf5ef;
+  --muted: #bad0c4;
+  --border: #496559;
+  --accent: #8ce0b7;
+  --background: #0e201a;
+  color: var(--ink);
+  background: var(--background);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--background);
+  color: var(--ink);
 }
 
 h1 {
   font-size: 2.5rem;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 1rem;
+  padding: 0.6rem;
+  background: var(--surface);
+  color: var(--accent);
+  z-index: 100;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.8rem;
+  padding: 1.5rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.panel a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.panel button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.65rem 1rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.panel button:disabled,
+.actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+
+.actions button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.actions a {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.workspace-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Saved account theme also applies to the existing application shell. */
+:root[data-theme="dark"] .fg-app-layout {
+  background: var(--background);
+  color: var(--ink);
+}
+:root[data-theme="dark"] :is(.fg-sidebar, .fg-topbar) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+:root[data-theme="dark"] :is(.fg-sidebar-brand, .fg-sidebar-footer) {
+  border-color: var(--border);
+}
+:root[data-theme="dark"]
+  :is(.fg-sidebar-brand, .fg-topbar-page-info h1, .fg-account-details strong) {
+  color: var(--ink);
+}
+:root[data-theme="dark"]
+  :is(
+    .fg-nav-item,
+    .fg-workspace-selector,
+    .fg-account-label,
+    .fg-topbar-page-info p,
+    .fg-account-details span
+  ) {
+  color: var(--muted);
+}
+:root[data-theme="dark"] :is(.fg-nav-item:hover, .fg-nav-item.active) {
+  background: var(--background);
+  color: var(--accent);
+}
+:root[data-theme="dark"]
+  :is(
+    .fg-workspace-selector select,
+    .fg-menu-toggle,
+    .panel input,
+    .panel select
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border);
+}
+.settings-card form {
+  display: grid;
+  gap: 0.75rem;
+  margin-block: 1.25rem;
+}
+.settings-card form button {
+  justify-self: start;
+}
+
+:root {
+  --fg-pure-white: var(--surface);
+  --fg-warm-white: var(--background);
+  --fg-charcoal: var(--ink);
+  --fg-muted-grey: var(--muted);
+  --fg-light-grey-green: var(--border);
+  --fg-emerald-green: var(--accent);
+  --fg-forest-green: var(--ink);
 }

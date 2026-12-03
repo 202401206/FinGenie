@@ -20,6 +20,7 @@
   font-size: 20px;
   font-weight: 750;
   letter-spacing: -0.6px;
+  text-decoration: none;
 }
 
 .fg-sidebar-logo {
@@ -56,6 +57,7 @@
   font-size: 13px;
   font-weight: 500;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition:
     color 150ms ease,
@@ -127,6 +129,11 @@
     min-width: 72px;
   }
 
+  .fg-sidebar.open {
+    width: 220px;
+    min-width: 220px;
+  }
+
   .fg-sidebar-brand {
     justify-content: center;
     padding: 0;
@@ -134,6 +141,15 @@
 
   .fg-sidebar-brand > span {
     display: none;
+  }
+
+  .fg-sidebar.open .fg-sidebar-brand {
+    justify-content: flex-start;
+    padding: 0 22px;
+  }
+
+  .fg-sidebar.open .fg-sidebar-brand > span {
+    display: inline;
   }
 
   .fg-sidebar-nav {
@@ -149,6 +165,15 @@
     display: none;
   }
 
+  .fg-sidebar.open .fg-nav-item {
+    justify-content: flex-start;
+    padding: 10px 13px;
+  }
+
+  .fg-sidebar.open .fg-nav-item span {
+    display: inline;
+  }
+
   .fg-sidebar-footer {
     justify-content: center;
     padding: 12px 5px;
@@ -156,5 +181,14 @@
 
   .fg-account-details {
     display: none;
+  }
+
+  .fg-sidebar.open .fg-sidebar-footer {
+    justify-content: flex-start;
+    padding: 13px 17px;
+  }
+
+  .fg-sidebar.open .fg-account-details {
+    display: flex;
   }
 }
