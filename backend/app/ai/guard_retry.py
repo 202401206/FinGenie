@@ -147,6 +147,8 @@ async def verify_and_retry_text(
         retry_response = await llm.generate(
             messages=retry_messages, temperature=0.1, timeout=60.0
         )
+        last_finish_reason = getattr(retry_response, "finish_reason", "stop") or "stop"
+        has_tool_calls = bool(getattr(retry_response, "tool_calls", None))
         if retry_response.content and retry_response.content.strip():
             current_text = retry_response.content
         conversation.append({"role": "assistant", "content": current_text})

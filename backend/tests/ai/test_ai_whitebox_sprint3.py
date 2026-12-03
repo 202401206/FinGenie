@@ -15,11 +15,15 @@ from app.ai.chatbot import (
     _generate_safe_commentary,
     chat_with_workspace,
 )
-from app.ai.guard_retry import _normalize_llm_formatting, verify_and_retry_text
+from app.ai.guard_retry import (
+    AIValidationError,
+    _normalize_llm_formatting,
+    verify_and_retry_text,
+)
 from app.ai.memory import AgentSession
 from app.ai.number_guard import verify_tool_results_text
 from app.ai.providers import GeminiAPIError, GeminiProvider
-from app.ai.providers.groq_provider import GroqResponse, ToolCall
+from app.ai.providers.groq_provider import GroqProvider, GroqResponse, ToolCall
 from app.ai.summary import generate_summary
 from app.ai.tools import ToolExecutionError, ToolResult, execute_tool
 from app.core.config import Settings
@@ -484,3 +488,225 @@ def test_data_flow_immutability_and_def_use() -> None:
     assert caller_history == history_snapshot
     assert resp.calculation_ids == ["bank.net_cash_flow.v1"]
     assert resp.source_refs and resp.source_refs[0].source_rows == [2, 3, 4]
+
+
+def test_provider_factory_summary_strict_and_number_guard_edge_branches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Close remaining branches in providers/__init__.py, summary.py, and number_guard.py."""
+    from app.ai import number_guard, summary
+    from app.ai.analysis_evidence import AnalysisEvidence
+    from app.ai.providers import get_llm_provider
+    from app.ai.providers.gemini_provider import GeminiProvider
+    from app.core.config import Settings
+
+    # providers/__init__.py: explicit "groq", "gemini", and "auto" branches
+    assert isinstance(get_llm_provider(Settings(llm_provider="groq")), GroqProvider)
+    assert isinstance(get_llm_provider(Settings(llm_provider="gemini")), GeminiProvider)
+    assert isinstance(
+        get_llm_provider(
+            Settings(llm_provider="auto", groq_api_key="g", gemini_api_key=None)
+        ),
+        GroqProvider,
+    )
+
+    # summary.py _default_provider() branches
+    monkeypatch.setattr(
+        summary,
+        "get_settings",
+        lambda: Settings(llm_provider="gemini", groq_api_key=None, gemini_api_key="k"),
+    )
+    assert isinstance(summary._default_provider(), GeminiProvider)
+
+    monkeypatch.setattr(
+        summary,
+        "get_settings",
+        lambda: Settings(llm_provider="auto", groq_api_key=None, gemini_api_key="k"),
+    )
+    monkeypatch.setattr(GroqProvider, "is_configured", property(lambda self: False))
+    assert isinstance(summary._default_provider(), GeminiProvider)
+    monkeypatch.undo()
+
+    # summary.py strict mode unreconciled balance sheet refusal (line 150)
+    monkeypatch.setattr(
+        summary,
+        "get_settings",
+        lambda: Settings(
+            number_guard_strict=True, groq_api_key=None, gemini_api_key=None
+        ),
+    )
+    unbalanced = {
+        "currency": "INR",
+        "reporting_date": "2026-03-31",
+        "assets": {"total_assets": 1000},
+        "liabilities": {"total_liabilities": 400},
+        "equity": {"total_equity": 100},
+        "source_metadata": {"document_id": "doc-bs-1"},
+    }
+    bs_resp = asyncio.run(summary._generate_balance_sheet_summary(unbalanced, None))
+    assert "could not be verified by reconciliation" in bs_resp.text
+    assert bs_resp.calculation_ids == []
+
+    # number_guard.py lines 73 & 77 (mixed formats / invalid analysis text)
+    ev = AnalysisEvidence(
+        calculation_id="bank.net_cash_flow.v1",
+        document_id="doc-1",
+        period_start="2026-01-01",
+        period_end="2026-03-31",
+        facts=(),
+    )
+    mixed = number_guard.verify_tool_results_text(
+        "ok",
+        [ToolResult(name="t", calculation_id="c", value=1, unit="INR")],
+        analysis_evidence=ev,
+    )
+    assert not mixed.valid
+    invalid_type = number_guard.verify_tool_results_text(
+        123,
+        [],
+        analysis_evidence=ev,  # type: ignore[arg-type]
+    )
+    assert not invalid_type.valid
+
+
+def test_truncated_retry_unsupported_question_and_scoped_guard_branches() -> None:
+    """Test truncated/unfinished reply retries, unsupported question refusal, and scoped guards."""
+    from app.ai.chatbot import _render_scoped_analysis_response
+    from app.ai.guard_retry import generate_verified_claims
+
+    tool_res = [
+        ToolResult(
+            name="bank_net_cash_flow",
+            calculation_id="bank.net_cash_flow.v1",
+            value=59000,
+            unit="INR",
+        )
+    ]
+
+    # Truncated finish_reason='length' exhausting retries
+    len_provider = _StubProvider(
+        [
+            GroqResponse(
+                content="Partial 59000", tool_calls=[], finish_reason="length"
+            ),
+            GroqResponse(
+                content="Still partial 59000", tool_calls=[], finish_reason="length"
+            ),
+        ]
+    )
+    with pytest.raises(
+        AIValidationError, match="truncated with finish_reason='length'"
+    ):
+        asyncio.run(
+            verify_and_retry_text(
+                initial_text="Unverified 99999",
+                tool_results=tool_res,
+                messages=[{"role": "user", "content": "Net cash flow?"}],
+                llm=len_provider,
+                max_retries=2,
+            )
+        )
+
+    # Pending tool calls exhausting retries
+    tc_provider = _StubProvider(
+        [
+            GroqResponse(
+                content="Calling tool",
+                tool_calls=[ToolCall(id="t1", name="bank_net_cash_flow", arguments={})],
+                finish_reason="tool_calls",
+            ),
+            GroqResponse(
+                content="Calling tool again",
+                tool_calls=[ToolCall(id="t2", name="bank_net_cash_flow", arguments={})],
+                finish_reason="tool_calls",
+            ),
+        ]
+    )
+    with pytest.raises(AIValidationError, match="pending tool calls"):
+        asyncio.run(
+            verify_and_retry_text(
+                initial_text="Unverified 99999",
+                tool_results=tool_res,
+                messages=[{"role": "user", "content": "Net cash flow?"}],
+                llm=tc_provider,
+                max_retries=2,
+            )
+        )
+
+    # Unexpected finish_reason != 'stop' and empty retry content branch
+    other_provider = _StubProvider(
+        [
+            GroqResponse(content="   ", tool_calls=[], finish_reason="content_filter"),
+            GroqResponse(content="   ", tool_calls=[], finish_reason="content_filter"),
+        ]
+    )
+    with pytest.raises(AIValidationError, match="finish_reason='content_filter'"):
+        asyncio.run(
+            verify_and_retry_text(
+                initial_text="Unverified 99999",
+                tool_results=tool_res,
+                messages=[{"role": "user", "content": "Net cash flow?"}],
+                llm=other_provider,
+                max_retries=2,
+            )
+        )
+
+    # generate_verified_claims missing document_id -> safe refusal
+    msg, shown = asyncio.run(
+        generate_verified_claims(
+            tool_res, {"transactions": [], "currency": "INR"}, None
+        )
+    )
+    assert "verified source document" in msg and shown == []
+
+    # Unsupported question refusal (empty calculation_ids & source_refs)
+    unsupported_provider = _StubProvider(
+        [
+            GroqResponse(
+                content="I cannot predict future stock prices or access external market data.",
+                tool_calls=[],
+                finish_reason="stop",
+            )
+        ]
+    )
+    refusal = asyncio.run(
+        chat_with_workspace(
+            "What will Apple stock price be next year?",
+            _bank_data(),
+            provider=unsupported_provider,
+        )
+    )
+    assert refusal.calculation_ids == []
+    assert refusal.source_refs == []
+
+    # _render_scoped_analysis_response missing doc_id, missing dates, and no available tools
+    no_doc = asyncio.run(
+        _render_scoped_analysis_response(tool_res, {"transactions": []}, strict=True)
+    )
+    assert "verified source document" in no_doc.text
+
+    no_dates = asyncio.run(
+        _render_scoped_analysis_response(
+            tool_res,
+            {"transactions": [], "source_metadata": {"document_id": "doc-1"}},
+            strict=True,
+        )
+    )
+    assert "reporting dates" in no_dates.text
+
+    no_tools = asyncio.run(
+        _render_scoped_analysis_response(
+            [
+                ToolResult(
+                    name="x",
+                    calculation_id="c",
+                    value=None,
+                    unit="",
+                    status="unavailable",
+                )
+            ],
+            _bank_data(),
+            strict=False,
+        )
+    )
+    assert "unavailable" in no_tools.text
