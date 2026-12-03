@@ -381,3 +381,51 @@ it("shares confirmed preferences across consumers and financial-state resets", a
     apiRequest.mock.calls.filter(([path]) => path === "/me/preferences"),
   ).toHaveLength(1);
 });
+
+it("previews an explicit theme immediately and restores system appearance after a failed save", async () => {
+  let rejectSave;
+  apiRequest
+    .mockReset()
+    .mockResolvedValue({ theme: "light", default_currency: "INR" });
+  apiRequestWithResponse.mockReset().mockImplementation(
+    () =>
+      new Promise((_, reject) => {
+        rejectSave = reject;
+      }),
+  );
+  function Appearance() {
+    const prefs = usePreferences();
+    return (
+      <>
+        <button onClick={() => prefs.setAppearance("system")}>System</button>
+        <button
+          disabled={prefs.status !== "ready"}
+          onClick={() => prefs.setAppearance("dark")}
+        >
+          Dark preview
+        </button>
+        <p>
+          {prefs.interface.followSystem
+            ? "Following system"
+            : "Explicit appearance"}
+        </p>
+        <span>{prefs.preferences?.theme}</span>
+      </>
+    );
+  }
+  render(
+    <Harness>
+      <Appearance />
+    </Harness>,
+  );
+  await screen.findByText("light");
+  const user = userEvent.setup();
+  await user.click(screen.getByText("System"));
+  expect(apiRequestWithResponse).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Dark preview"));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(screen.getByText("light")).toBeInTheDocument();
+  await act(async () => rejectSave(new Error("Temporary outage")));
+  expect(screen.getByText("Following system")).toBeInTheDocument();
+  expect(document.documentElement.dataset.theme).toBe("light");
+});

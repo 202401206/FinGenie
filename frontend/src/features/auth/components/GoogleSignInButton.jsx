@@ -45,7 +45,7 @@ export function GoogleSignInButton({
   return (
     <button
       type="button"
-      className="fg-auth-google-btn"
+      className="fg-button fg-auth-wide fg-auth-google-btn"
       onClick={handleClick}
       disabled={disabled || pending}
       aria-busy={pending}
@@ -74,7 +74,7 @@ export function GoogleSignInButton({
           d="M24 12.12c3 0 5.68 1.03 7.8 3.06l5.85-5.85C34.12 6.04 29.51 4 24 4A20 20 0 0 0 5.74 15.24l6.82 5.3C14.17 15.71 18.68 12.12 24 12.12Z"
         />
       </svg>
-      {pending ? "Connecting to Google..." : "Continue with Google"}
+      {pending ? "Connecting to Google…" : "Continue with Google"}
     </button>
   );
 }

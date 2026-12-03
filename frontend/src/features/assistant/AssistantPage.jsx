@@ -1,3 +1,4 @@
+import { usePreferences } from "../../hooks/usePreferences.js";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -16,6 +17,7 @@ import {
   suggestedFollowUps,
 } from "./catalog.js";
 import {
+  CHAT_DISCLAIMER,
   describeChatError,
   isValidQuestion,
   MESSAGE_LIMIT,
@@ -23,7 +25,31 @@ import {
   requestAssistantReply,
 } from "./chatService.js";
 import { DEMO_ERRORS, requestDemoReply } from "./demoChat.js";
+import { requestChatV2 } from "../ai-v2/api.js";
+import {
+  demoChatPrompts,
+  demoStreamOutcomes,
+  requestDemoChatV2,
+} from "../demo/demoChatV2.js";
+import { demoPrompts } from "../demo/demoConversation.js";
+import { CapabilityExplorer } from "./CapabilityExplorer.jsx";
+import { capabilities, capabilityHelpQuery } from "./capabilities.js";
+import "../ai-v2/financial.css";
 import "./AssistantPage.css";
+
+const starterTools = {
+  bank_statement: [
+    ["bank_monthly_cash_flow", "flow"],
+    ["bank_spending_categories", "outflow"],
+    ["bank_recurring_transactions", "retry"],
+    ["bank_simulate_scenario", "wallet"],
+  ],
+  balance_sheet: [
+    ["balance_sheet_verify_reconciliation", "check"],
+    ["balance_sheet_working_capital", "wallet"],
+    ["balance_sheet_current_ratio", "flow"],
+  ],
+};
 
 function documentStatus({
   blocked,
@@ -129,18 +155,47 @@ function AssistantEmptyState({
   onSuggestion,
   onChooseDocument,
   onRetryDocument,
+  v2,
+  demoSample,
+  demo,
 }) {
+  let suggestions = [];
+  if (!status) {
+    if (demo) {
+      suggestions = demoPrompts(documentType)
+        .filter(
+          ([title]) => demoSample !== "unreconciled" || title !== "Liquidity",
+        )
+        .map(([title, question], index) => ({
+          title,
+          question,
+          icon: starterTools[documentType][index]?.[1] ?? "flow",
+        }));
+    } else if (v2) {
+      suggestions = starterTools[documentType].map(([id, icon]) => {
+        const { title, prompt } = capabilities.find((tool) => tool.id === id);
+        return { title, question: prompt, icon };
+      });
+    } else {
+      suggestions = SUGGESTIONS[documentType].map((id) => CALCULATIONS[id]);
+    }
+  }
   return (
     <div className="fg-chat-empty">
       <div className="fg-chat-hero-icon">
         <AssistantIcon name={status ? "document" : "sparkle"} size={31} />
       </div>
-      <h2>{status?.title ?? "What would you like to know?"}</h2>
+      <h2>
+        {status?.title ??
+          (documentType === "balance_sheet"
+            ? "Explore the balance sheet"
+            : "Explore your statement")}
+      </h2>
       <p>
         {status?.message ??
           (documentType === "balance_sheet"
-            ? "Explore liquidity and check whether your balance sheet reconciles."
-            : "Explore money in, money out, and what’s left in your statement.")}
+            ? "Check how it balances or ask how well current assets cover short-term obligations."
+            : "Trace cash flow, investigate spending, or try a what-if question.")}
       </p>
       {status ? (
         <div className="fg-chat-empty-actions">
@@ -159,19 +214,18 @@ function AssistantEmptyState({
               type="button"
               onClick={onChooseDocument}
             >
-              Upload / Recent Documents
+              Open Documents
               <AssistantIcon name="diagonal" size={16} />
             </button>
           )}
         </div>
       ) : (
         <div className="fg-chat-suggestions" aria-label="Suggested questions">
-          {SUGGESTIONS[documentType].map((id) => {
-            const item = CALCULATIONS[id];
+          {suggestions.map((item) => {
             return (
               <button
                 className="fg-chat-suggestion"
-                key={id}
+                key={item.question}
                 type="button"
                 disabled={disabled}
                 onClick={(event) =>
@@ -199,6 +253,7 @@ function AssistantEmptyState({
 
 export function AssistantPage({
   conversation,
+  version = "1.0",
   workspaceId,
   document,
   documentType,
@@ -206,10 +261,16 @@ export function AssistantPage({
   documentError,
   token,
   demo,
-  onDemoDocumentChange,
+  demoSample,
+  canInspectSource,
+  onInspectSource,
   onChooseDocument,
   onRetryDocument,
+  summaryQuestion,
+  onSummaryQuestionUsed,
 }) {
+  const v2 = version === "2.0";
+  const privacy = Boolean(usePreferences()?.interface?.privacy);
   const snapshot = useSyncExternalStore(
     conversation.subscribe,
     conversation.getSnapshot,
@@ -221,9 +282,11 @@ export function AssistantPage({
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [tools, setTools] = useState(null);
   const [scenario, setScenario] = useState("");
   const [atLatest, setAtLatest] = useState(true);
   const viewportRef = useRef(null);
+  const transcriptRef = useRef(null);
   const composerRef = useRef(null);
   const historyToggleRef = useRef(null);
   const historyCloseRef = useRef(null);
@@ -239,13 +302,50 @@ export function AssistantPage({
   });
   const activeDocument = blocked ? null : document;
   const available = !status && (demo || Boolean(token));
-  const historyOpen = available && showHistory;
-  const canAsk = available && pendingChatId === null && seconds === 0;
+  const historyOpen = available && showHistory && !privacy;
+  const canAsk =
+    !privacy && available && pendingChatId === null && seconds === 0;
   const latestAnswer = turns.findLast((turn) => turn.response);
-  const followUps = suggestedFollowUps(documentType, turns);
+  const showDisclaimer =
+    v2 &&
+    !privacy &&
+    turns.some(({ response }) => response?.disclaimer === CHAT_DISCLAIMER);
+  const followUps = v2
+    ? [
+        ...new Map(
+          (turns.at(-1)?.status === "answered"
+            ? turns.at(-1).response.suggestions
+            : []
+          )
+            .filter(({ prompt }) => isValidQuestion(prompt))
+            .map(({ label, prompt }) => [
+              prompt,
+              { title: label, question: prompt },
+            ]),
+        ).values(),
+      ].slice(0, 3)
+    : suggestedFollowUps(documentType, turns);
+  const context = {
+    workspaceId,
+    documentId: activeDocument?.id,
+    canInspectSource,
+    onInspectSource,
+    bank: documentType === "bank_statement",
+    demo,
+  };
   const validDraft =
     isValidQuestion(draft) && (!editing || draft !== editing.message);
   const length = messageLength(draft);
+  const helpQuery = !editing && validDraft ? capabilityHelpQuery(draft) : null;
+
+  useLayoutEffect(() => {
+    if (!v2) return;
+    return () => conversation.stop();
+  }, [conversation, v2]);
+
+  useLayoutEffect(() => {
+    if (v2 && privacy) conversation.stop();
+  }, [conversation, privacy, v2]);
 
   useEffect(() => {
     if (available) return;
@@ -255,6 +355,14 @@ export function AssistantPage({
     setScenario("");
   }, [available]);
 
+  useEffect(() => {
+    if (!summaryQuestion || !available || privacy) return;
+    setDraft(summaryQuestion);
+    setEditing(null);
+    composerRef.current?.focus({ preventScroll: true });
+    onSummaryQuestionUsed?.();
+  }, [summaryQuestion, available, privacy, onSummaryQuestionUsed]);
+
   useLayoutEffect(() => {
     if (historyOpen) historyCloseRef.current?.focus();
   }, [historyOpen]);
@@ -263,7 +371,7 @@ export function AssistantPage({
     const composer = composerRef.current;
     composer.style.height = "0px";
     composer.style.height = `${Math.min(composer.scrollHeight, 144)}px`;
-  }, [draft]);
+  }, [draft, privacy]);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -278,7 +386,13 @@ export function AssistantPage({
     if (typeof ResizeObserver !== "function") return;
     const observer = new ResizeObserver(follow);
     observer.observe(viewport);
+    if (transcriptRef.current) observer.observe(transcriptRef.current);
     return () => observer.disconnect();
+  }, [activeId, turns.length, privacy]);
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (followLatest.current) viewport.scrollTop = viewport.scrollHeight;
   }, [turns]);
 
   function handleScroll() {
@@ -298,7 +412,25 @@ export function AssistantPage({
     setAtLatest(true);
   }
 
-  function ask(message, signal) {
+  function ask(message, signal, processing) {
+    if (v2) {
+      return demo
+        ? requestDemoChatV2({
+            sample: demoSample,
+            message,
+            signal,
+            scenario,
+            ...processing,
+          })
+        : requestChatV2({
+            workspaceId,
+            documentId: activeDocument?.id,
+            token,
+            message,
+            signal,
+            ...processing,
+          });
+    }
     return demo
       ? requestDemoReply({ type: documentType, message, signal, scenario })
       : requestAssistantReply({ workspaceId, token, message, signal });
@@ -311,11 +443,18 @@ export function AssistantPage({
   }
 
   function sendDraft() {
+    if (!privacy && available && helpQuery !== null) {
+      setTools({ query: helpQuery, returnToComposer: true });
+      setDraft("");
+      return;
+    }
     if (!canAsk || !validDraft) return;
     const accepted = editing
       ? conversation.edit(editing.id, draft, ask)
       : conversation.send(draft, ask);
     if (!accepted) return;
+    followLatest.current = true;
+    setAtLatest(true);
     setDraft(editing?.previousDraft ?? "");
     setEditing(null);
     completeAction(true, true);
@@ -323,6 +462,11 @@ export function AssistantPage({
 
   function sendSuggestion(message, focusComposer) {
     if (!canAsk || editing) return;
+    if (v2) {
+      setDraft(message);
+      composerRef.current.focus({ preventScroll: true });
+      return;
+    }
     completeAction(conversation.send(message, ask), focusComposer);
   }
 
@@ -381,19 +525,24 @@ export function AssistantPage({
   }
 
   return (
-    <section className="fg-chat" aria-labelledby="fg-chat-title">
-      <ConversationHistory
-        open={historyOpen}
-        closeRef={historyCloseRef}
-        chats={chats}
-        activeId={activeId}
-        pendingChatId={pendingChatId}
-        onClose={closeHistory}
-        onNew={newChat}
-        onSelect={selectChat}
-        onRename={conversation.renameChat}
-        onDelete={deleteChat}
-      />
+    <section
+      className={v2 ? "fg-chat fg-chat--v2" : "fg-chat"}
+      aria-labelledby="fg-chat-title"
+    >
+      {!privacy && (
+        <ConversationHistory
+          open={historyOpen}
+          closeRef={historyCloseRef}
+          chats={chats}
+          activeId={activeId}
+          pendingChatId={pendingChatId}
+          onClose={closeHistory}
+          onNew={newChat}
+          onSelect={selectChat}
+          onRename={conversation.renameChat}
+          onDelete={deleteChat}
+        />
+      )}
       <div className="fg-chat-main">
         <header className="fg-chat-header">
           <div className="fg-chat-header-inner">
@@ -403,63 +552,75 @@ export function AssistantPage({
               </span>
               <div className="fg-chat-heading">
                 <h1 id="fg-chat-title">AI Financial Assistant</h1>
-                {currentChat && (
+                {currentChat && !privacy && (
                   <p title={chatTitle(currentChat)}>{chatTitle(currentChat)}</p>
                 )}
               </div>
-              {available && (
-                <div className="fg-chat-header-actions">
-                  <button
-                    ref={historyToggleRef}
-                    className="fg-chat-quiet fg-chat-icon-button"
-                    type="button"
-                    onClick={
-                      historyOpen ? closeHistory : () => setShowHistory(true)
-                    }
-                    aria-expanded={historyOpen}
-                    aria-controls="fg-chat-history"
-                    aria-label={
-                      historyOpen
-                        ? "Collapse chat history"
-                        : "Open chat history"
-                    }
-                    title="Chat history"
-                  >
-                    <AssistantIcon name="history" size={19} />
-                  </button>
-                  {!historyOpen && (
+              <div className="fg-chat-header-actions">
+                {available && !privacy && (
+                  <>
                     <button
-                      className="fg-chat-quiet fg-chat-start"
+                      ref={historyToggleRef}
+                      className="fg-chat-quiet fg-chat-icon-button"
                       type="button"
-                      onClick={newChat}
-                      aria-label="New chat"
-                      title="New chat"
+                      onClick={
+                        historyOpen ? closeHistory : () => setShowHistory(true)
+                      }
+                      aria-expanded={historyOpen}
+                      aria-controls="fg-chat-history"
+                      aria-label={
+                        historyOpen
+                          ? "Collapse chat history"
+                          : "Open chat history"
+                      }
+                      title="Chat history"
                     >
-                      <AssistantIcon name="plus" size={19} />
-                      <span>New chat</span>
+                      <AssistantIcon name="history" size={19} />
                     </button>
-                  )}
-                </div>
-              )}
+                    {!historyOpen && (
+                      <button
+                        className="fg-chat-quiet fg-chat-start"
+                        type="button"
+                        onClick={newChat}
+                        aria-label="New chat"
+                        title="New chat"
+                      >
+                        <AssistantIcon name="plus" size={19} />
+                        <span>New chat</span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
             <div className="fg-chat-context">
               <div className="fg-chat-context-file">
                 <AssistantIcon name="document" size={19} />
                 <div className="fg-chat-context-name">
-                  <strong title={activeDocument?.original_filename}>
-                    {activeDocument?.original_filename ??
-                      (loading ? "Loading document…" : "No active document")}
+                  <strong
+                    title={
+                      privacy ? undefined : activeDocument?.original_filename
+                    }
+                  >
+                    {privacy
+                      ? "Document hidden"
+                      : (activeDocument?.original_filename ??
+                        (loading ? "Loading document…" : "No active document"))}
                   </strong>
                   {activeDocument && (
                     <span>
-                      {[DOCUMENT_LABELS[documentType], activeDocument.currency]
+                      {[
+                        "Active document",
+                        DOCUMENT_LABELS[documentType],
+                        activeDocument.currency,
+                      ]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   )}
                 </div>
               </div>
-              {!demo && activeDocument && (
+              {activeDocument && onChooseDocument && (
                 <button
                   type="button"
                   className="fg-chat-quiet fg-chat-change"
@@ -468,31 +629,38 @@ export function AssistantPage({
                   Change<span className="fg-chat-change-long"> document</span>
                 </button>
               )}
-              {demo && (
-                <span className="fg-chat-sample">Demo · Sample data</span>
-              )}
             </div>
-            {demo && (
+            {demo && !privacy && (
               <details className="fg-chat-demo-settings">
                 <summary>
-                  Demo settings <AssistantIcon name="chevron" size={14} />
+                  Demo developer controls{" "}
+                  <AssistantIcon name="chevron" size={14} />
                 </summary>
                 <div className="fg-chat-demo-controls">
-                  <label>
-                    Sample document
-                    <select
-                      value={documentType}
-                      onChange={(event) =>
-                        onDemoDocumentChange(event.target.value)
-                      }
-                    >
-                      {Object.entries(DOCUMENT_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {v2 &&
+                    (scenario === "replay" || scenario === "slow") &&
+                    demoSample !== "partial" &&
+                    documentType === "bank_statement" && (
+                      <label>
+                        Sample question
+                        <select
+                          value=""
+                          disabled={!canAsk || Boolean(editing)}
+                          onChange={(event) =>
+                            sendSuggestion(event.target.value, true)
+                          }
+                        >
+                          <option value="" disabled>
+                            Choose a recorded question
+                          </option>
+                          {demoChatPrompts.map(([label, prompt]) => (
+                            <option key={prompt} value={prompt}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                   <label>
                     Next demo response
                     <select
@@ -500,11 +668,13 @@ export function AssistantPage({
                       onChange={(event) => setScenario(event.target.value)}
                     >
                       <option value="">Normal answer</option>
-                      {DEMO_ERRORS.map(({ code, label }) => (
-                        <option key={code} value={code}>
-                          {label}
-                        </option>
-                      ))}
+                      {(v2 ? demoStreamOutcomes : DEMO_ERRORS).map(
+                        ({ code, label }) => (
+                          <option key={code} value={code}>
+                            {label}
+                          </option>
+                        ),
+                      )}
                     </select>
                   </label>
                 </div>
@@ -520,9 +690,20 @@ export function AssistantPage({
           tabIndex={0}
           aria-label="Conversation"
         >
-          {turns.length === 0 || !available ? (
+          {privacy ? (
+            <div className="fg-chat-empty">
+              <h2>Conversation hidden</h2>
+              <p>
+                Turn off Privacy mode to read messages and continue the
+                conversation.
+              </p>
+            </div>
+          ) : turns.length === 0 || !available ? (
             <AssistantEmptyState
               status={status}
+              v2={v2}
+              demo={demo && v2}
+              demoSample={demoSample}
               documentType={documentType}
               disabled={!canAsk}
               onSuggestion={sendSuggestion}
@@ -532,6 +713,7 @@ export function AssistantPage({
           ) : (
             <div
               className="fg-chat-transcript"
+              ref={transcriptRef}
               role="log"
               aria-label={
                 currentChat
@@ -545,8 +727,9 @@ export function AssistantPage({
                   key={turn.id}
                   turn={turn}
                   document={activeDocument}
+                  context={context}
                   editing={editing?.id === turn.id}
-                  editDisabled={!available || pendingChatId !== null}
+                  editDisabled={!canAsk}
                   onEdit={() => editQuestion(turn)}
                   retryDisabled={!canAsk}
                   onRetry={(event) => {
@@ -601,7 +784,7 @@ export function AssistantPage({
 
         <footer className="fg-chat-footer">
           <div className="fg-chat-footer-inner">
-            {!atLatest && turns.length > 0 && (
+            {!privacy && !atLatest && turns.length > 0 && (
               <button
                 type="button"
                 className="fg-chat-jump"
@@ -634,10 +817,13 @@ export function AssistantPage({
                 sendDraft();
               }}
             >
-              {editing && (
+              {editing && !privacy && (
                 <div className="fg-chat-editing">
                   <span>
-                    <AssistantIcon name="edit" size={14} /> Editing a question
+                    <AssistantIcon name="edit" size={14} />{" "}
+                    {v2 && editing.id !== turns.at(-1)?.id
+                      ? "Editing starts a revised chat"
+                      : "Editing a question"}
                   </span>
                   <button
                     type="button"
@@ -657,50 +843,127 @@ export function AssistantPage({
                   ref={composerRef}
                   rows={1}
                   placeholder={
-                    available
-                      ? "Ask about your document…"
-                      : "An active, processed document is required"
+                    privacy
+                      ? "Privacy mode is on"
+                      : available
+                        ? "Ask about this document…"
+                        : "An active, processed document is required"
                   }
                   aria-describedby="fg-chat-context-note fg-chat-length"
-                  aria-invalid={length > MESSAGE_LIMIT || undefined}
+                  aria-invalid={
+                    (!privacy && length > MESSAGE_LIMIT) || undefined
+                  }
                   enterKeyHint="send"
-                  value={available ? draft : ""}
-                  disabled={!available}
+                  value={available && !privacy ? draft : ""}
+                  disabled={!available || privacy}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleComposerKey}
                 />
-                <button
-                  className="fg-chat-send"
-                  type="submit"
-                  disabled={!canAsk || !validDraft}
-                  aria-label={
-                    editing ? "Resend edited question" : "Send question"
-                  }
-                  title={editing ? "Resend edited question" : "Send question"}
-                >
-                  <AssistantIcon name="send" size={21} />
-                </button>
+                <div className="fg-chat-compose-actions">
+                  <button
+                    type="button"
+                    className="fg-chat-quiet fg-chat-tools"
+                    aria-haspopup="dialog"
+                    aria-expanded={tools !== null}
+                    aria-controls={
+                      tools !== null ? "fg-assistant-tools" : undefined
+                    }
+                    onClick={() =>
+                      setTools({ query: "", returnToComposer: false })
+                    }
+                  >
+                    <AssistantIcon name="sources" size={16} /> Tools
+                  </button>
+                  {v2 && pendingChatId !== null && !privacy ? (
+                    <button
+                      type="button"
+                      className="fg-chat-send fg-chat-stop"
+                      aria-label="Stop generation"
+                      title="Stop generation"
+                      onClick={() => {
+                        conversation.stop();
+                        composerRef.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <span className="fg-chat-stop-icon" aria-hidden="true" />{" "}
+                      Stop
+                    </button>
+                  ) : (
+                    <button
+                      className="fg-chat-send"
+                      type="submit"
+                      disabled={
+                        (!canAsk || !validDraft) &&
+                        (helpQuery === null || privacy || !available)
+                      }
+                      aria-label={
+                        editing ? "Resend edited question" : "Send question"
+                      }
+                      title={
+                        editing ? "Resend edited question" : "Send question"
+                      }
+                    >
+                      <AssistantIcon name="send" size={21} />
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="fg-chat-compose-meta">
-                <span>Enter to send · Shift+Enter for a new line</span>
+                <span>
+                  Enter to send · Shift+Enter for a new line · /tools to browse
+                </span>
                 <span
                   id="fg-chat-length"
                   className={
                     length > MESSAGE_LIMIT ? "fg-chat-over-limit" : undefined
                   }
                 >
-                  {length.toLocaleString("en-IN")} / 2,000
+                  {(privacy ? 0 : length).toLocaleString("en-IN")} / 2,000
                 </span>
               </div>
             </form>
-            <p id="fg-chat-context-note" className="fg-chat-note">
+            {showDisclaimer && (
+              <p className="fg-chat-disclaimer fg-chat-shared-disclaimer">
+                {CHAT_DISCLAIMER}
+              </p>
+            )}
+            <p
+              id="fg-chat-context-note"
+              className={v2 ? "fg-chat-sr-only" : "fg-chat-note"}
+            >
               <AssistantIcon name="info" size={14} />
-              Questions are processed independently. Include the full context in
-              each question.
+              {v2
+                ? "FinGenie uses recent completed exchanges from this chat."
+                : "Questions are processed independently. Include the full context in each question."}
             </p>
           </div>
         </footer>
       </div>
+      {tools !== null && (
+        <CapabilityExplorer
+          query={tools.query}
+          documentType={documentType}
+          version={version}
+          demo={demo}
+          demoSample={demoSample}
+          canPrefill={available && !privacy}
+          onClose={() => {
+            setTools(null);
+            if (tools.returnToComposer)
+              requestAnimationFrame(() =>
+                composerRef.current?.focus({ preventScroll: true }),
+              );
+          }}
+          onPrompt={(question) => {
+            setDraft(question);
+            setEditing(null);
+            setTools(null);
+            requestAnimationFrame(() =>
+              composerRef.current?.focus({ preventScroll: true }),
+            );
+          }}
+        />
+      )}
     </section>
   );
 }

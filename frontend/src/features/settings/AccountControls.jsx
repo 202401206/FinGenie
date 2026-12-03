@@ -1,9 +1,11 @@
+import { useToast } from "../../hooks/useToast.js";
 import { useEffect, useRef, useState } from "react";
 import { useAppAuth } from "../../app/authAdapter.js";
 import { Notice } from "../../components/ui/Notice.jsx";
 /** Account operations belong to Shlok Patel. This component owns form markup only. */
 function AccountControlsForm() {
   const auth = useAppAuth();
+  const notify = useToast();
   const [name, setName] = useState(auth.user?.user_metadata?.full_name ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -49,8 +51,17 @@ function AccountControlsForm() {
         setPassword("");
         setMessage("Password updated.");
       } else if (method !== "signOut") setMessage("Name saved.");
+      if (method !== "signOut")
+        notify(
+          method === "updateEmail"
+            ? "Email request processed."
+            : "Account updated.",
+        );
     } catch (problem) {
-      if (current.current === id) setError(problem);
+      if (current.current === id) {
+        setError(problem);
+        notify("Account change failed.", "error");
+      }
     } finally {
       lock.current = false;
       if (current.current === id) setBusy(false);

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth.js";
+import { AuthShell, PasswordField } from "../AuthShell.jsx";
 import { GoogleSignInButton } from "../components/GoogleSignInButton.jsx";
-import "./Auth.css";
 
-export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
+export function SignupPage({ onSignUpSuccess, onNavigateLogin, returnTo }) {
   const {
     signUp,
     resendConfirmationEmail,
@@ -126,264 +126,119 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
   // Screen shown when user was created but needs to confirm email before signing in
   if (isConfirmationNotice) {
     return (
-      <div
-        className="fg-auth-page"
-        style={{ alignItems: "center", justifyContent: "center" }}
-      >
-        <div
-          className="fg-auth-card"
-          style={{ textAlign: "center", margin: "auto" }}
+      <AuthShell title="Check your inbox">
+        <p className="fg-auth-confirmed" role="status">
+          We sent a confirmation link to <strong>{email}</strong>. Open that
+          link to verify your email and activate your account.
+        </p>
+        {resendNotice && <p role="status">{resendNotice}</p>}
+        {error && <p role="alert">{error}</p>}
+        <button
+          className="fg-button"
+          disabled={resending || resendCooldown > 0}
+          onClick={handleResendConfirmation}
         >
-          <div style={{ fontSize: "44px", marginBottom: "14px" }}>✉️</div>
-          <h2 className="fg-auth-title" style={{ fontSize: "20px" }}>
-            Check your inbox
-          </h2>
-          <p className="fg-auth-subtitle" style={{ lineHeight: 1.6 }}>
-            We sent a verification link to <strong>{email}</strong>.<br />
-            Click the link in your email to activate your account and start
-            using FinGenie.
-          </p>
-
-          {resendNotice && (
-            <div
-              className="fg-auth-alert fg-auth-alert-success"
-              role="status"
-              style={{ textAlign: "left", marginBottom: "16px" }}
-            >
-              <span aria-hidden="true">✓</span>
-              <span>{resendNotice}</span>
-            </div>
-          )}
-
-          {error && (
-            <div
-              className="fg-auth-alert fg-auth-alert-error"
-              role="alert"
-              style={{ textAlign: "left", marginBottom: "16px" }}
-            >
-              <span aria-hidden="true">⚠️</span>
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
-          >
-            <button
-              type="button"
-              onClick={handleResendConfirmation}
-              disabled={resending || resendCooldown > 0}
-              style={{
-                background: "transparent",
-                border: "1.5px solid #18352F",
-                color: "#18352F",
-                padding: "10px 16px",
-                borderRadius: "8px",
-                fontWeight: 600,
-                fontSize: "14px",
-                cursor:
-                  resending || resendCooldown > 0 ? "not-allowed" : "pointer",
-              }}
-            >
-              {resending
-                ? "Resending email..."
-                : resendCooldown > 0
-                  ? `Resend available in ${resendCooldown}s`
-                  : "Resend confirmation email"}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNavigateSignIn}
-              className="fg-auth-submit-btn"
-              style={{ width: "100%" }}
-            >
-              Back to Sign In
-            </button>
-          </div>
-        </div>
-      </div>
+          {resendCooldown
+            ? `Resend available in ${resendCooldown}s`
+            : "Resend confirmation email"}
+        </button>
+        <button
+          type="button"
+          className="fg-button fg-button--primary"
+          onClick={handleNavigateSignIn}
+        >
+          Back to sign in
+        </button>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="fg-auth-page">
-      {/* Brand Hero */}
-      <div className="fg-auth-hero">
-        <div className="fg-auth-brand">
-          <div className="fg-auth-brand-icon" aria-hidden="true">
-            💰
-          </div>
-          <span className="fg-auth-brand-name">FinGenie</span>
-        </div>
-
-        <div className="fg-auth-hero-content">
-          <h2>
-            Start for free.
-            <br />
-            <span className="fg-auth-hero-accent">See every rupee.</span>
-          </h2>
-          <p>
-            Create your account and upload your first bank statement or balance
-            sheet in under a minute.
-          </p>
-
-          <div className="fg-auth-feature-list">
-            <div className="fg-auth-feature-item">
-              <span aria-hidden="true">⚡</span>
-              <span>Instant statement parsing & provenance</span>
-            </div>
-            <div className="fg-auth-feature-item">
-              <span aria-hidden="true">🔐</span>
-              <span>Your financial data stays private & isolated</span>
-            </div>
-            <div className="fg-auth-feature-item">
-              <span aria-hidden="true">📂</span>
-              <span>Supports CSV and XLSX formats</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="fg-auth-hero-footer">
-          © 2026 FinGenie · Secure registration
-        </div>
+    <AuthShell
+      title="Create your account"
+      description="Set up your financial workspace."
+    >
+      {error && (
+        <p className="fg-auth-error" role="alert">
+          {error}
+        </p>
+      )}
+      <GoogleSignInButton
+        returnTo={returnTo}
+        disabled={loading || status === "initializing"}
+        onBusyChange={setGoogleLoading}
+        onError={setError}
+      />
+      <div className="fg-auth-divider">
+        <span>or use your email</span>
       </div>
-
-      {/* Main Signup Form */}
-      <div className="fg-auth-main">
-        <div className="fg-auth-card">
-          <h2 className="fg-auth-title">Create your account</h2>
-          <p className="fg-auth-subtitle">
-            Get started with your personal or business workspace
-          </p>
-
-          <GoogleSignInButton
-            disabled={loading || status === "initializing"}
-            onBusyChange={setGoogleLoading}
-            onError={setError}
+      <form className="fg-auth-fields" onSubmit={handleSubmit}>
+        <div className="fg-auth-field">
+          <label htmlFor="signup-name">Full name</label>
+          <input
+            id="signup-name"
+            name="name"
+            autoComplete="name"
+            disabled={busy}
+            required
+            value={fullName}
+            onChange={(event) => setFullName(event.target.value)}
+            placeholder="Enter your full name"
           />
-          <div className="fg-auth-divider">
-            <span>or use your email</span>
-          </div>
-
-          {error && (
-            <div className="fg-auth-alert fg-auth-alert-error" role="alert">
-              <span aria-hidden="true">⚠️</span>
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="fg-auth-form" noValidate>
-            <div className="fg-auth-field">
-              <label htmlFor="signup-name" className="fg-auth-label">
-                Full name
-              </label>
-              <input
-                id="signup-name"
-                type="text"
-                required
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Aditya Sharma"
-                className="fg-auth-input"
-                disabled={busy}
-              />
-            </div>
-
-            <div className="fg-auth-field">
-              <label htmlFor="signup-email" className="fg-auth-label">
-                Email address
-              </label>
-              <input
-                id="signup-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="aditya@example.com"
-                className="fg-auth-input"
-                disabled={busy}
-              />
-            </div>
-
-            <div className="fg-auth-field">
-              <label htmlFor="signup-password" className="fg-auth-label">
-                Password
-              </label>
-              <div className="fg-auth-input-wrapper">
-                <input
-                  id="signup-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 8 characters"
-                  className="fg-auth-input"
-                  style={{ paddingRight: "44px" }}
-                  disabled={busy}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="fg-auth-toggle-pwd"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  tabIndex={0}
-                >
-                  {showPassword ? "🙈" : "👁"}
-                </button>
-              </div>
-              {password.length > 0 && (
-                <span
-                  className="fg-auth-help-text"
-                  style={{
-                    color: password.length >= 8 ? "#1D8A60" : "#B91C1C",
-                  }}
-                >
-                  {password.length >= 8
-                    ? "✓ Good length"
-                    : `${8 - password.length} more character${8 - password.length !== 1 ? "s" : ""} needed`}
-                </span>
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={busy || !fullName || !email || password.length < 8}
-              className="fg-auth-submit-btn"
-            >
-              {loading ? "Creating account..." : "Create Account"}
-            </button>
-
-            <p
-              style={{
-                fontSize: "11px",
-                color: "#8FA297",
-                textAlign: "center",
-                margin: "4px 0 0 0",
-                lineHeight: 1.4,
-              }}
-            >
-              By creating an account, you agree to our Terms of Service and
-              Privacy Policy.
-            </p>
-          </form>
-
-          <div className="fg-auth-links">
-            Already have an account?{" "}
-            <a
-              href="/login"
-              onClick={handleNavigateSignIn}
-              className="fg-auth-link"
-            >
-              Sign in
-            </a>
-          </div>
         </div>
-      </div>
-    </div>
+        <div className="fg-auth-field">
+          <label htmlFor="signup-email">Email address</label>
+          <input
+            id="signup-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            disabled={busy}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@example.com"
+          />
+        </div>
+        <div>
+          <PasswordField
+            id="signup-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            autoComplete="new-password"
+            disabled={busy}
+            placeholder="Create a password"
+            visible={showPassword}
+            onToggle={() => setShowPassword((visible) => !visible)}
+            describedBy="signup-password-hint"
+          />
+          <p className="fg-auth-hint" id="signup-password-hint">
+            Use at least 8 characters.
+          </p>
+        </div>
+        <button
+          type="submit"
+          className="fg-button fg-button--primary"
+          disabled={busy}
+        >
+          {loading ? "Creating account…" : "Create account"}
+        </button>
+        <p className="fg-auth-hint">
+          By creating an account you agree to our Terms of Service and Privacy
+          Policy.
+        </p>
+      </form>
+      <p className="fg-auth-switch">
+        Already have an account?{" "}
+        <button
+          type="button"
+          className="fg-auth-link"
+          onClick={handleNavigateSignIn}
+        >
+          Sign in
+        </button>
+      </p>
+    </AuthShell>
   );
 }
 

@@ -9,6 +9,8 @@ import {
   cleanup,
 } from "@testing-library/react";
 import { createClient } from "@supabase/supabase-js";
+import { MemoryRouter } from "react-router-dom";
+import { App } from "../src/App.jsx";
 import { setSupabaseClientForTesting } from "../src/services/supabase.js";
 import { signInWithGoogle } from "../src/services/auth.js";
 import { AuthProvider } from "../src/features/auth/context/AuthContext.jsx";
@@ -196,6 +198,9 @@ for (const Page of [LoginPage, SignupPage]) {
       assert.equal(attempts, 1);
       assert.ok(button.disabled);
       assert.ok(view.getByLabelText("Email address").disabled);
+      assert.ok(
+        view.getByLabelText("Password", { selector: "input" }).disabled,
+      );
       await act(async () =>
         pending.resolve({ data: { url: authorizationUrl }, error: null }),
       );
@@ -207,6 +212,30 @@ for (const Page of [LoginPage, SignupPage]) {
     },
   );
 }
+
+test("Google signup preserves the protected workspace return path through the real Login and Signup routes", async () => {
+  const destination = "/workspaces/owned/chat?tab=previous";
+  setSupabaseClientForTesting(makeClient());
+  const view = render(
+    <MemoryRouter initialEntries={[destination]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>,
+  );
+
+  const login = await view.findByRole("heading", { name: "Welcome back" });
+  assert.ok(login.closest(".fg-auth"));
+  fireEvent.click(view.getByRole("button", { name: "Create an account" }));
+  const signup = await view.findByRole("heading", {
+    name: "Create your account",
+  });
+  assert.ok(signup.closest(".fg-auth"));
+  fireEvent.click(view.getByRole("button", { name: "Continue with Google" }));
+
+  await waitFor(() => assert.deepEqual(navigations, [authorizationUrl]));
+  assert.equal(consumeOAuthReturnTo(), destination);
+});
 
 test("Google provider errors are visible and allow retry", async () => {
   let attempts = 0;

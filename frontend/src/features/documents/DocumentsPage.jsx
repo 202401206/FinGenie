@@ -1,8 +1,10 @@
+import { usePreferences } from "../../hooks/usePreferences.js";
 import { Link } from "react-router-dom";
 import { useWorkspace, useFinancialData } from "../../state/index.js";
 import { Notice } from "../../components/ui/Notice.jsx";
 
 export default function DocumentsPage() {
+  const privacy = usePreferences()?.interface?.privacy;
   const state = useWorkspace();
   const { deletionPending } = useFinancialData();
 
@@ -14,11 +16,13 @@ export default function DocumentsPage() {
     );
 
   return (
-    <>
-      <h1>Documents</h1>
-      <p>
-        One document per workspace. Select a workspace to view its document.
-      </p>
+    <section className="fg-page">
+      <header className="fg-upload-heading">
+        <h1>Documents</h1>
+        <p>
+          One document per workspace. Select a workspace to view its document.
+        </p>
+      </header>
       <div className="actions">
         <Link to="/upload">Upload new</Link>
         <button type="button" onClick={state.refreshWorkspaces}>
@@ -49,7 +53,7 @@ export default function DocumentsPage() {
               <li className="panel" key={workspace.id}>
                 <h2>
                   <Link to={`/documents/${encodeURIComponent(workspace.id)}`}>
-                    {workspace.name}
+                    {privacy ? "Workspace hidden" : workspace.name}
                   </Link>
                 </h2>
                 <p>
@@ -93,6 +97,6 @@ export default function DocumentsPage() {
           Next page
         </button>
       </div>
-    </>
+    </section>
   );
 }

@@ -1,9 +1,10 @@
 import { StrictMode } from "react";
 import { it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, screen, waitFor, act, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { App } from "../App.jsx";
+import { AuthContext } from "../context/AuthContext.jsx";
 import { apiRequest, apiRequestWithResponse } from "../services/api.js";
 const auth = vi.hoisted(() => ({
   user: { id: "a", email: "synthetic@example.test" },
@@ -59,7 +60,9 @@ function mount(route = "/documents", strict = false) {
   const content = (
     <MemoryRouter initialEntries={[route]}>
       <NavigationProbe />
-      <App />
+      <AuthContext.Provider value={auth}>
+        <App />
+      </AuthContext.Provider>
     </MemoryRouter>
   );
   return render(strict ? <StrictMode>{content}</StrictMode> : content);
@@ -87,6 +90,9 @@ beforeEach(() => {
             },
     ),
   );
+  auth.signOut
+    .mockReset()
+    .mockResolvedValue({ remoteRevoked: true, localCleared: true });
   apiRequestWithResponse.mockReset();
 });
 it("runs the Shlok Thakkar upload/library/direct-dashboard path using the real providers", async () => {
@@ -100,9 +106,9 @@ it("runs the Shlok Thakkar upload/library/direct-dashboard path using the real p
   mount();
   const user = userEvent.setup();
   await screen.findByRole("link", { name: "Synthetic workspace" });
-  await user.click(screen.getByRole("link", { name: "Home" }));
+  await user.click(screen.getByRole("link", { name: "Upload" }));
   await user.upload(
-    screen.getByLabelText("Choose file"),
+    await screen.findByLabelText("Choose file"),
     new File(["date,amount\n2026-01-01,0"], "synthetic.csv"),
   );
   await user.click(screen.getByRole("button", { name: "Upload document" }));
@@ -312,4 +318,110 @@ it("preserves a direct-link workspace when navigating through legacy sidebar lin
   expect(
     screen.getByText("transactions /workspaces/w/transactions"),
   ).toBeInTheDocument();
+});
+
+it("retains the verified active workspace in the picker across library pages and a refused selection", async () => {
+  const other = {
+    id: "denied",
+    name: "Other library workspace",
+    document_type: "bank_statement",
+  };
+  apiRequest.mockImplementation(async (url) => {
+    if (url === "/me/preferences")
+      return { default_currency: "INR", theme: "dark" };
+    if (url.includes("?")) return { ...page([other]), total: 60 };
+    if (url.endsWith("/denied"))
+      throw Object.assign(new Error("Not found"), { status: 404 });
+    return { workspace, documents: [{ id: "d", status: "parsed" }] };
+  });
+  const user = userEvent.setup();
+  mount("/documents/w");
+  await screen.findByRole("heading", { name: "Synthetic workspace" });
+  await user.click(screen.getByRole("button", { name: /Switch workspace/ }));
+  expect(
+    screen.getByRole("option", {
+      name: /Synthetic workspace.*Current workspace/i,
+    }),
+  ).toBeInTheDocument();
+  await user.click(
+    screen.getByRole("option", { name: /Other library workspace/i }),
+  );
+  await screen.findByText("Workspace unavailable");
+  await user.click(screen.getByRole("link", { name: "Documents" }));
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+    "href",
+    "/workspaces/w/dashboard",
+  );
+});
+
+it("keeps Sign out available when collapsed and from the mobile drawer, using secure logout once", async () => {
+  const user = userEvent.setup();
+  mount();
+  await screen.findByRole("link", { name: "Synthetic workspace" });
+  const action = screen.getByRole("button", { name: "Sign out" });
+  expect(action).toHaveTextContent("Sign out");
+  await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+  act(() => action.focus());
+  expect(action).toHaveFocus();
+  expect(document.body.querySelector(".fg-sidebar-tooltip")).toHaveTextContent(
+    "Sign out",
+  );
+  auth.signOut.mockImplementation(async () => {
+    auth.user = null;
+    auth.session = null;
+    auth.status = "unauthenticated";
+    return {
+      remoteRevoked: false,
+      localCleared: true,
+      error: "Revocation could not be confirmed.",
+    };
+  });
+  await user.click(screen.getByRole("button", { name: "Open navigation" }));
+  const drawer = screen.getByRole("dialog", { name: "FinGenie navigation" });
+  await user.click(within(drawer).getByRole("button", { name: "Sign out" }));
+  expect(
+    await screen.findByText("Revocation could not be confirmed."),
+  ).toBeInTheDocument();
+  expect(auth.signOut).toHaveBeenCalledOnce();
+});
+
+it("exits the demo directly to sign-in without ending an existing authenticated session", async () => {
+  const user = userEvent.setup();
+  mount("/demo");
+  expect(
+    await screen.findByText("Demo mode", { exact: true }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: "Sign out" }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Exit demo" }),
+  ).toHaveAccessibleName("Exit demo");
+  await user.click(screen.getByRole("button", { name: "Open navigation" }));
+  await user.click(
+    within(
+      screen.getByRole("dialog", { name: "FinGenie navigation" }),
+    ).getByRole("button", { name: "Exit demo" }),
+  );
+  expect(
+    await screen.findByRole("button", { name: /sign in/i }),
+  ).toBeInTheDocument();
+  expect(auth.signOut).not.toHaveBeenCalled();
+});
+
+it("requires authentication before the demo upload link can open the real upload form", async () => {
+  auth.user = null;
+  auth.session = null;
+  auth.status = "unauthenticated";
+  const user = userEvent.setup();
+  mount("/demo");
+  await user.click(
+    await screen.findByRole("link", { name: "sign in to upload a file" }),
+  );
+  expect(
+    await screen.findByRole("button", { name: /sign in/i }),
+  ).toBeInTheDocument();
+  expect(screen.queryByLabelText("Choose file")).not.toBeInTheDocument();
+  expect(apiRequestWithResponse).not.toHaveBeenCalled();
 });

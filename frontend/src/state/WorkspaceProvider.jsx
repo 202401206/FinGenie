@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { useAppAuth } from "../app/authAdapter.js";
 import { WorkspaceContext, useFinancialData } from "./contexts.js";
@@ -45,9 +45,20 @@ export function WorkspaceProvider({ children }) {
     allowed && Boolean(workspaceId),
   );
 
-  const selectWorkspace = (id) => {
-    setSelected(id);
-    const view = route?.params.view === "chat" ? "chat" : "dashboard";
+  useEffect(() => {
+    if (detail.data?.workspace?.id) setSelected(detail.data.workspace.id);
+  }, [detail.data]);
+  const selectWorkspace = (id, item) => {
+    if (id === workspaceId && route?.params.view) return;
+    const currentView = route?.params.view;
+    const view =
+      ["chat", "summary", "transactions"].includes(currentView) &&
+      !(
+        currentView === "transactions" &&
+        item?.document_type === "balance_sheet"
+      )
+        ? currentView
+        : "dashboard";
     navigate(`/workspaces/${encodeURIComponent(id)}/${view}`);
   };
 

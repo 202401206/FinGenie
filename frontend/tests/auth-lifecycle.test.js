@@ -1685,26 +1685,31 @@ test("Regression 5: mounted App integrates login returnTo -> real DashboardPage 
         }),
       };
     }
-    if (u.includes("/workspaces/ws-real-42/analysis")) {
+    if (u.includes("/workspaces/ws-real-42/dashboard")) {
       return {
         ok: true,
         status: 200,
         headers: new Headers(),
         json: async () => ({
           workspace_id: "ws-real-42",
+          document_id: "doc-42",
           document_type: "bank_statement",
-          currency: "INR",
-          reliability: "valid",
-          warnings: [],
-          metrics: [
-            {
-              key: "total_credit",
-              label: "Total Inflows",
-              value: 50000,
-              unit: "INR",
-              status: "available",
-            },
-          ],
+          analysis: {
+            workspace_id: "ws-real-42",
+            document_type: "bank_statement",
+            currency: "INR",
+            reliability: "valid",
+            warnings: [],
+            metrics: [
+              {
+                key: "total_credit",
+                label: "Total Inflows",
+                value: 50000,
+                unit: "INR",
+                status: "available",
+              },
+            ],
+          },
         }),
       };
     }
@@ -1714,7 +1719,11 @@ test("Regression 5: mounted App integrates login returnTo -> real DashboardPage 
         status: 200,
         headers: new Headers(),
         json: async () => ({
-          workspace: { id: "ws-real-42", name: "Primary Bank" },
+          workspace: {
+            id: "ws-real-42",
+            name: "Primary Bank",
+            document_type: "bank_statement",
+          },
           documents: [
             {
               id: "doc-42",

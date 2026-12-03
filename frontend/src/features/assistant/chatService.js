@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from "../../services/api.js";
 
 export const MESSAGE_LIMIT = 2000;
+export const CHAT_DISCLAIMER = "This is not financial advice.";
 
 export function messageLength(message) {
   // Match Python's Unicode code-point count, including for emoji.
@@ -75,7 +76,10 @@ export function describeChatError(error, now = Date.now()) {
   const status = error?.status;
   const code = error?.code;
   const retryAt =
-    retryDeadline(error?.retryAfter, now) ?? (status === 429 ? now + 10000 : 0);
+    status === 429 || code === "rate_limit_unavailable"
+      ? (retryDeadline(error?.retryAfter, now) ??
+        (status === 429 ? now + 10_000 : 0))
+      : 0;
 
   if (status === 401 || status === 403) {
     return {
@@ -115,6 +119,8 @@ export function describeChatError(error, now = Date.now()) {
       "The assistant cannot check its request limit right now. Try again shortly.",
     chat_unavailable:
       "The assistant could not finish the answer. Try again in a moment.",
+    interrupted_chat_stream:
+      "The connection closed before a verified answer arrived. Retry when you’re ready.",
     invalid_chat_response:
       "The assistant returned an unreadable response. Try again.",
   };

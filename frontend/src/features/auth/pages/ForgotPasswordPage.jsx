@@ -59,7 +59,13 @@ export function ForgotPasswordPage() {
           >
             🔑
           </div>
-          <span style={{ fontWeight: 700, fontSize: "16px", color: "#18352F" }}>
+          <span
+            style={{
+              fontWeight: 700,
+              fontSize: "16px",
+              color: "var(--fg-text)",
+            }}
+          >
             FinGenie Security
           </span>
         </div>
@@ -82,7 +88,11 @@ export function ForgotPasswordPage() {
               </span>
             </div>
             <p
-              style={{ fontSize: "13px", color: "#66776D", marginTop: "16px" }}
+              style={{
+                fontSize: "13px",
+                color: "var(--fg-muted)",
+                marginTop: "16px",
+              }}
             >
               Didn&apos;t receive an email? Check your spam folder or try again
               in a few minutes.

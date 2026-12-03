@@ -10,7 +10,13 @@ import { adaptTransactionList } from "../utils/transactionAdapter.js";
 import { useFinancialSummary } from "../features/summary/useFinancialSummary.js";
 import { useAssistantConversation } from "../features/assistant/useAssistantConversation.js";
 
-function Experience({ children }) {
+import { assistantVersion } from "../features/ai-v2/config.js";
+import { createAiCooldown } from "../features/ai-v2/cooldown.js";
+
+const summaryVersion =
+  import.meta.env?.VITE_AI_SUMMARY_VERSION === "1.0" ? "1.0" : "2.0";
+
+function Experience({ children, seen, cooldown }) {
   const auth = useAppAuth();
   const owned = useWorkspace();
   const financial = useFinancialData();
@@ -52,16 +58,24 @@ function Experience({ children }) {
     workspaceId,
     documentId: document?.id,
     ready,
-    visible: /\/(dashboard|summary)$/.test(location.pathname),
+    token: auth.session?.access_token,
+    documentType: metadata?.document_type,
+    version: summaryVersion,
+    cooldown,
+    visible: (summaryVersion === "1.0"
+      ? /\/(dashboard|summary)\/?$/
+      : /\/dashboard\/?$/
+    ).test(location.pathname),
   });
   const conversation = useAssistantConversation(
     auth.user?.id,
     workspaceId,
     ready ? document.id : null,
+    { version: assistantVersion, cooldown },
   );
   function onNavigate(view) {
     const publicPages = {
-      home: "/upload",
+      home: "/documents",
       upload: "/upload",
       documents: "/documents",
       settings: "/settings",
@@ -80,6 +94,13 @@ function Experience({ children }) {
           : "/documents"),
     );
   }
+  function askAssistant(question) {
+    if (!ready) return;
+    navigate(`/workspaces/${encodeURIComponent(workspaceId)}/chat`, {
+      state: { summaryQuestion: { documentId: document.id, question } },
+    });
+  }
+
   const summaryProps = {
     workspaceId,
     documentMetadata: metadata,
@@ -88,15 +109,18 @@ function Experience({ children }) {
     deletionPending: financial.deletionPending,
     onNavigate,
     onRetryWorkspace: owned.refreshWorkspace,
+    onAskAssistant: askAssistant,
     summary,
   };
   const value = {
+    chartMotion: { seen, key: workspaceId },
     auth,
     owned,
     financial,
     metadata,
     ready,
     conversation,
+    assistantVersion,
     summaryProps,
     transactions:
       bank && page.data ? adaptTransactionList(page.data.items, metadata) : [],
@@ -129,10 +153,20 @@ function Experience({ children }) {
 /** Keep answers across route changes, but never across an owner, workspace or financial reset. */
 export function WorkspaceExperienceProvider({ children }) {
   const auth = useAppAuth();
+  return <AccountExperience key={auth.user?.id}>{children}</AccountExperience>;
+}
+
+function AccountExperience({ children }) {
+  const [seen] = useState(() => new Set());
+  const [cooldown] = useState(createAiCooldown);
   const { workspaceId } = useWorkspace();
   const { financialEpoch } = useFinancialData();
   return (
-    <Experience key={`${auth.user?.id}:${workspaceId}:${financialEpoch}`}>
+    <Experience
+      seen={seen}
+      cooldown={cooldown}
+      key={`${workspaceId}:${financialEpoch}`}
+    >
       {children}
     </Experience>
   );

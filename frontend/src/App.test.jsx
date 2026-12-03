@@ -96,9 +96,9 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
     renderWithAuth("/upload");
 
     expect(
-      screen.getByRole("heading", { name: "Upload document" }),
+      await screen.findByRole("heading", { name: "Upload document" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Upload" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -124,15 +124,17 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
 
     const { container } = renderWithAuth("/upload");
 
-    const menuButton = screen.getByRole("button", { name: "Menu" });
-    const sidebar = container.querySelector(".fg-sidebar");
+    const menuButton = await screen.findByRole("button", {
+      name: "Open navigation",
+    });
+    const drawer = container.querySelector("#fg-mobile-navigation");
 
     expect(menuButton).toHaveAttribute("aria-expanded", "false");
-    expect(sidebar).not.toHaveClass("open");
+    expect(drawer.open).toBe(false);
 
     await user.click(menuButton);
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
-    expect(sidebar).toHaveClass("open");
+    expect(drawer.open).toBe(true);
   });
 
   it("validates unsupported files and displays recent workspaces on UploadPage", async () => {
@@ -176,7 +178,9 @@ describe("FinGenie frontend (Upload, Settings, Navigation)", () => {
 
     renderWithAuth("/settings");
 
-    expect(screen.getByLabelText("Full name")).toHaveValue("Shlok Thakkar");
+    expect(await screen.findByLabelText("Full name")).toHaveValue(
+      "Shlok Thakkar",
+    );
     const emailInput = screen.getByLabelText("Email address");
     expect(emailInput).toHaveValue("shlok@example.test");
     expect(emailInput).toHaveAttribute("readonly");

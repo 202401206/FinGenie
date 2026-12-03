@@ -2,7 +2,8 @@ import { createContext, useContext } from "react";
 
 export const FinancialContext = createContext(null);
 export const WorkspaceContext = createContext(null);
-export const PreferencesContext = createContext(null);
+import { PreferencesContext } from "../hooks/usePreferences.js";
+export { PreferencesContext };
 
 function useRequired(context, name) {
   const value = useContext(context);

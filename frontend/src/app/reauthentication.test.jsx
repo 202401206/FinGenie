@@ -44,10 +44,10 @@ it.each(["/settings", "/upload", "/workspaces/w/dashboard?documentId=d"])(
   async (returnTo) => {
     mount(returnTo);
     expect(
-      screen.getByRole("button", { name: "Complete synthetic sign-in" }),
+      await screen.findByRole("button", { name: "Complete synthetic sign-in" }),
     ).toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete synthetic sign-in" }),
+      await screen.findByRole("button", { name: "Complete synthetic sign-in" }),
     );
     expect(
       await screen.findByText(`Returned to ${returnTo}`),

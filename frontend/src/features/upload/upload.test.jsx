@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { AuthContext } from "../../context/authContextDefinition.js";
 import { FinancialContext, WorkspaceContext } from "../../state/contexts.js";
 import { apiRequestWithResponse } from "../../services/api.js";
@@ -149,6 +149,15 @@ it("requires both returned IDs and parsed status after a confirmed upload", asyn
     code: "unconfirmed_response",
   });
 });
+function ReturnedDashboard() {
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <h1>Returned workspace dashboard</h1>
+      <p>{pathname + search}</p>
+    </>
+  );
+}
 function mount({ strict = false, epoch = 0 } = {}) {
   const content = (
     <MemoryRouter initialEntries={["/upload"]}>
@@ -163,7 +172,7 @@ function mount({ strict = false, epoch = 0 } = {}) {
               <Route path="/upload" element={<UploadPage />} />
               <Route
                 path="/workspaces/:id/dashboard"
-                element={<h1>Returned workspace dashboard</h1>}
+                element={<ReturnedDashboard />}
               />
             </Routes>
           </WorkspaceContext.Provider>
@@ -197,9 +206,19 @@ it("prevents duplicate submissions and navigates only on confirmed original IDs"
   );
   mount();
   const user = userEvent.setup();
-  await user.upload(screen.getByLabelText("Choose file"), values().file);
+  const selected = new File(
+    ["date,amount\n2026-01-01,0"],
+    "picked-statement.csv",
+  );
+  await user.upload(screen.getByLabelText("Choose file"), selected);
   await user.dblClick(screen.getByRole("button", { name: "Upload document" }));
   expect(apiRequestWithResponse).toHaveBeenCalledTimes(1);
+  const [path, request] = apiRequestWithResponse.mock.calls[0];
+  expect(path).toBe("/upload");
+  expect(request.method).toBe("POST");
+  expect(request.body.get("user_type")).toBe("personal");
+  expect(request.body.get("document_type")).toBe("bank_statement");
+  expect(request.body.get("file")).toBe(selected);
   expect(screen.getByRole("status")).toHaveTextContent(
     "Uploading and processing",
   );
@@ -212,6 +231,9 @@ it("prevents duplicate submissions and navigates only on confirmed original IDs"
   });
   expect(
     await screen.findByText("Returned workspace dashboard"),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("/workspaces/original-w/dashboard?documentId=original-d"),
   ).toBeInTheDocument();
 });
 it("holds an uncertain upload without automatic replay", async () => {
@@ -289,6 +311,8 @@ it("preserves attempt IDs and locks submissions during a rate-limit cooldown", a
   await user.click(screen.getByRole("button", { name: "Upload document" }));
   expect(await screen.findByText("Attempt ID: attempt-1")).toBeInTheDocument();
   expect(screen.getByText(/Wait 30 seconds/)).toBeInTheDocument();
+  await user.upload(screen.getByLabelText("Replace file"), values().file);
+  expect(screen.getByText(/Wait \d+ seconds/)).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Upload document" }),
   ).toBeDisabled();
@@ -315,3 +339,81 @@ it("accepts business balance sheets and resets personal selection to bank statem
   );
   expect(apiRequestWithResponse).not.toHaveBeenCalled();
 });
+
+it("gives immediate feedback for a chosen, replaced or reselected file and blocks an invalid replacement", async () => {
+  apiRequestWithResponse.mockReset();
+  const user = userEvent.setup({ applyAccept: false });
+  mount();
+  const file = values().file;
+  await user.upload(screen.getByLabelText("Choose file"), file);
+  expect(screen.getByText("synthetic.csv")).toBeInTheDocument();
+  expect(screen.getByText(`${file.size} bytes`)).toBeInTheDocument();
+  expect(screen.getByText("Ready to upload.")).toBeInTheDocument();
+  const replacement = screen.getByLabelText("Replace file");
+  await user.upload(replacement, file);
+  expect(screen.getByText("Ready to upload.")).toBeInTheDocument();
+  await user.upload(replacement, new File([], "empty.xlsx"));
+  expect(screen.getByText("empty.xlsx")).toBeInTheDocument();
+  expect(screen.getByText("0 bytes")).toBeInTheDocument();
+  expect(screen.getByRole("alert")).toHaveTextContent(
+    "The selected file is empty.",
+  );
+  expect(
+    screen.getByRole("button", { name: "Upload document" }),
+  ).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Remove file" }));
+  expect(screen.queryByText(/empty.xlsx/)).not.toBeInTheDocument();
+  expect(screen.getByLabelText("Choose file")).toBeInTheDocument();
+  expect(apiRequestWithResponse).not.toHaveBeenCalled();
+});
+
+it("shows when a dragged file is accepted and keeps the actual file when changing document type", async () => {
+  apiRequestWithResponse.mockReset().mockRejectedValue(
+    Object.assign(new Error("Required worksheet is missing."), {
+      status: 422,
+    }),
+  );
+  const user = userEvent.setup();
+  mount();
+  const file = new File(["fixture input"], "company.xlsx");
+  const zone = screen.getByText("Or drop one file here.").parentElement;
+  const dataTransfer = { types: ["Files"], files: [file] };
+  fireEvent.dragEnter(zone, { dataTransfer });
+  expect(zone).toHaveAttribute("data-dragging", "true");
+  fireEvent.drop(zone, { dataTransfer });
+  expect(zone).not.toHaveAttribute("data-dragging");
+  expect(screen.getByText(/company.xlsx/)).toBeInTheDocument();
+  await user.selectOptions(screen.getByLabelText("Workspace type"), "business");
+  await user.selectOptions(
+    screen.getByLabelText("Document type"),
+    "balance_sheet",
+  );
+  expect(screen.getByText("Ready to upload.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Upload document" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Required worksheet is missing.",
+  );
+  const [, request] = apiRequestWithResponse.mock.calls[0];
+  expect(request.body.get("document_type")).toBe("balance_sheet");
+  expect(request.body.get("file")).toBe(file);
+  expect(screen.getByRole("button", { name: "Upload document" })).toBeEnabled();
+  expect(
+    screen.queryByText("Returned workspace dashboard"),
+  ).not.toBeInTheDocument();
+});
+
+it.each([17, "../other", "   "])(
+  "rejects unsafe confirmation IDs (%s)",
+  async (id) => {
+    apiRequestWithResponse.mockReset().mockResolvedValue({
+      status: 201,
+      data: {
+        workspace: { id },
+        document: { id: "document", status: "parsed" },
+      },
+    });
+    await expect(uploadDocument(values())).rejects.toMatchObject({
+      code: "unconfirmed_response",
+    });
+  },
+);

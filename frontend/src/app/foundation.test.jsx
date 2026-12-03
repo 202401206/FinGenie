@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthContext } from "../context/authContextDefinition.js";
 import { Protected } from "./AuthBoundary.jsx";
-import AppLayout from "../components/layout/AppLayout.jsx";
+import AppLayout from "../components/layout/RoutedLayout.jsx";
 import { FinancialContext, WorkspaceContext } from "../state/contexts.js";
 import { Dialog } from "../components/ui/Dialog.jsx";
 describe("foundation", () => {
@@ -45,12 +45,13 @@ describe("foundation", () => {
         </AuthContext.Provider>
       </MemoryRouter>,
     );
-    await user.click(screen.getByRole("button", { name: "Menu" }));
-    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
+    await user.click(screen.getByRole("button", { name: "Open navigation" }));
+    expect(
+      screen.getByRole("button", { name: "Open navigation" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("link", { name: "Upload" }),
     );
-    await user.click(screen.getByRole("link", { name: "Home" }));
     expect(screen.getByRole("heading", { name: "Import" })).toBeInTheDocument();
   });
   it("opens a native labelled modal", () => {

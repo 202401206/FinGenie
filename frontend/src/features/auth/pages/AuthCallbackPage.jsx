@@ -126,8 +126,8 @@ export function AuthCallbackPage() {
                 margin: "24px auto",
                 width: "36px",
                 height: "36px",
-                border: "3px solid #E5EBE7",
-                borderTopColor: "#18352F",
+                border: "3px solid var(--fg-border)",
+                borderTopColor: "var(--fg-text)",
                 borderRadius: "50%",
                 animation: "fg-spin 1s linear infinite",
               }}
@@ -150,7 +150,9 @@ export function AuthCallbackPage() {
         ) : error ? (
           <div>
             <div className="fg-auth-header">
-              <h2 style={{ color: "#B91C1C" }}>Authentication Failed</h2>
+              <h2 style={{ color: "var(--fg-negative-ink)" }}>
+                Authentication Failed
+              </h2>
               <p>{error}</p>
             </div>
             <div style={{ marginTop: "20px" }}>

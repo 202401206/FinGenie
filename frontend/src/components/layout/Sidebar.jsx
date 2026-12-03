@@ -1,40 +1,53 @@
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import "./Sidebar.css";
 
-const NAV_ITEMS = [
-  { id: "home", to: "/upload", label: "Home", icon: "home" },
-  { id: "documents", to: "/documents", label: "Documents", icon: "documents" },
+const NAV_GROUPS = [
   {
-    id: "dashboard",
-    to: "/dashboard",
-    label: "Financial Dashboard",
-    icon: "dashboard",
+    label: "Workspace",
+    items: [
+      {
+        id: "upload",
+        label: "Upload",
+        icon: "documents",
+      },
+      {
+        id: "home",
+        label: "Documents",
+        icon: "documents",
+      },
+      {
+        id: "dashboard",
+        label: "Dashboard",
+        icon: "dashboard",
+      },
+      {
+        id: "transactions",
+        label: "Transactions",
+        icon: "transactions",
+      },
+    ],
   },
   {
-    id: "transactions",
-    to: "/transactions",
-    label: "Transactions",
-    icon: "transactions",
+    label: "Intelligence",
+    items: [
+      {
+        id: "summary",
+        label: "AI Summary",
+        name: "AI Summary",
+        icon: "summary",
+      },
+      {
+        id: "assistant",
+        label: "AI Assistant",
+        icon: "assistant",
+      },
+    ],
   },
   {
-    id: "assistant",
-    to: "/assistant",
-    label: "AI Assistant",
-    icon: "assistant",
+    items: [{ id: "settings", label: "Settings", icon: "settings" }],
   },
-  {
-    id: "summary",
-    to: "/summary",
-    label: "Financial Summary",
-    icon: "documents",
-  },
-  {
-    id: "chat-history",
-    to: "/chat-history",
-    label: "Session Chats",
-    icon: "history",
-  },
-  { id: "settings", to: "/settings", label: "Settings", icon: "settings" },
 ];
 
 function NavIcon({ name }) {
@@ -51,21 +64,17 @@ function NavIcon({ name }) {
   };
 
   switch (name) {
-    case "home":
-      return (
-        <svg {...common}>
-          <path d="m3 10 9-7 9 7" />
-          <path d="M5 9v11h14V9" />
-          <path d="M9 20v-7h6v7" />
-        </svg>
-      );
     case "documents":
       return (
         <svg {...common}>
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-          <path d="M14 2v6h6" />
-          <path d="M8 13h8" />
-          <path d="M8 17h6" />
+          <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+          <path d="M7 12h10" />
+        </svg>
+      );
+    case "logout":
+      return (
+        <svg {...common}>
+          <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m5-12 5 5-5 5m-6-5h11" />
         </svg>
       );
     case "transactions":
@@ -86,20 +95,19 @@ function NavIcon({ name }) {
           <rect x="14" y="14" width="7" height="7" rx="1.5" />
         </svg>
       );
+    case "summary":
+      return (
+        <svg {...common}>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+          <path d="M14 2v6h6M8 13h8M8 17h5" />
+        </svg>
+      );
     case "assistant":
       return (
         <svg {...common}>
           <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
           <path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />
           <path d="m5 16 .7 1.3L7 18l-1.3.7L5 20l-.7-1.3L3 18l1.3-.7L5 16Z" />
-        </svg>
-      );
-    case "history":
-      return (
-        <svg {...common}>
-          <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
-          <path d="M3 3v5h5" />
-          <path d="M12 7v5l3 2" />
         </svg>
       );
     case "settings":
@@ -114,87 +122,175 @@ function NavIcon({ name }) {
   }
 }
 
-export default function Sidebar({
-  id = "main-navigation",
-  open = false,
+export function Sidebar({
+  demo = false,
+  pathFor,
+  activePage,
+  activeTab,
   onNavigate,
   user,
   onLogout,
-  workspaceId,
+  onExitDemo,
+  onDismiss,
+  onToggle,
+  collapsed,
 }) {
-  const routeFor = (item) => {
-    if (workspaceId && item.id === "dashboard")
-      return `/workspaces/${encodeURIComponent(workspaceId)}/dashboard`;
-    if (workspaceId && item.id === "assistant")
-      return `/workspaces/${encodeURIComponent(workspaceId)}/chat`;
-    if (workspaceId && ["summary", "transactions"].includes(item.id))
-      return `/workspaces/${encodeURIComponent(workspaceId)}/${item.id}`;
-    return item.to;
-  };
-  const accountName =
-    user?.user_metadata?.full_name || user?.email || "FinGenie Account";
-  const accountInitial = accountName.charAt(0).toUpperCase() || "F";
+  const [tooltip, setTooltip] = useState(null);
+  function showTooltip(event, label) {
+    if (!collapsed) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 14,
+    });
+  }
+
+  const page = activePage || activeTab || "home";
+  const currentTab = page;
+  const action = demo ? onExitDemo : onLogout;
+  const actionLabel = demo ? "Exit demo" : "Sign out";
+  const identity = demo
+    ? "Synthetic workspace"
+    : user?.email || "FinGenie account";
 
   return (
-    <aside className={`fg-sidebar ${open ? "open" : ""}`}>
-      <NavLink
-        to="/upload"
-        className="fg-sidebar-brand"
-        onClick={() => onNavigate?.()}
-      >
-        <div className="fg-sidebar-logo">F</div>
-        <span>FinGenie</span>
-      </NavLink>
+    <aside className="fg-sidebar" onScroll={() => setTooltip(null)}>
+      <div className="fg-sidebar-brand">
+        <span className="fg-sidebar-logo" aria-hidden="true">
+          F
+        </span>
+        <span className="fg-sidebar-wordmark">FinGenie</span>
+        {onToggle && (
+          <button
+            type="button"
+            className="fg-sidebar-toggle"
+            onClick={onToggle}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={
+              collapsed
+                ? "Expand sidebar (Alt+Shift+B)"
+                : "Collapse sidebar (Alt+Shift+B)"
+            }
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <rect x="3.5" y="5" width="17" height="14" rx="2" />
+              <path d="M9 5v14" />
+            </svg>
+          </button>
+        )}
+        {onDismiss && (
+          <button
+            type="button"
+            autoFocus
+            className="fg-sidebar-close"
+            aria-label="Close navigation"
+            onClick={onDismiss}
+          >
+            ×
+          </button>
+        )}
+      </div>
 
       <nav
-        id={id}
-        className={`fg-sidebar-nav ${open ? "open" : ""}`}
+        className="fg-sidebar-nav"
         aria-label="Main navigation"
+        onScroll={() => setTooltip(null)}
       >
-        {NAV_ITEMS.map((item) => (
-          <NavLink
-            key={item.id}
-            to={routeFor(item)}
-            state={workspaceId ? { workspaceId } : undefined}
-            className={({ isActive }) =>
-              `fg-nav-item ${isActive ? "active" : ""}`
-            }
-            onClick={() => onNavigate?.(item.id)}
+        {NAV_GROUPS.map(({ label, items }) => (
+          <div
+            key={label ?? items[0].id}
+            className="fg-nav-group"
+            role={label ? "group" : undefined}
+            aria-label={label}
           >
-            <NavIcon name={item.icon} />
-            <span>{item.label}</span>
-          </NavLink>
+            {label && (
+              <span className="fg-nav-heading" aria-hidden="true">
+                {label}
+              </span>
+            )}
+            {items.map((item) => {
+              const isActive = currentTab === item.id;
+              const Item = pathFor ? Link : "button";
+              return (
+                <Item
+                  key={item.id}
+                  {...(pathFor ? { to: pathFor(item.id) } : { type: "button" })}
+                  className="fg-nav-item"
+                  onClick={pathFor ? onDismiss : () => onNavigate(item.id)}
+                  aria-label={item.label}
+                  title={collapsed ? undefined : item.label}
+                  onFocus={(event) => showTooltip(event, item.label)}
+                  onBlur={() => setTooltip(null)}
+                  onMouseEnter={(event) => showTooltip(event, item.label)}
+                  onMouseLeave={() => setTooltip(null)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setTooltip(null);
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  <NavIcon name={item.icon} />
+                  <span className="fg-nav-label">{item.label}</span>
+                </Item>
+              );
+            })}
+          </div>
         ))}
       </nav>
 
       <div className="fg-sidebar-footer">
-        <div className="fg-account-avatar">{accountInitial}</div>
-
-        <div className="fg-account-details">
-          <strong>{accountName}</strong>
-          <span>Financial workspace</span>
+        <div className="fg-sidebar-identity">
+          <span className="fg-account-avatar" aria-hidden="true">
+            {demo ? "D" : user?.email?.charAt(0).toUpperCase() || "F"}
+          </span>
+          <div className="fg-account-details">
+            <span>{demo ? "Demo mode" : "Signed in"}</span>
+            <strong title={identity}>{identity}</strong>
+          </div>
         </div>
-
-        {onLogout && (
+        {action && (
           <button
             type="button"
-            onClick={onLogout}
-            title="Sign out of FinGenie"
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--fg-soft-red, #dc2626)",
-              cursor: "pointer",
-              fontSize: "12px",
-              fontWeight: 600,
-              padding: "6px 8px",
-              borderRadius: "6px",
+            onClick={action}
+            aria-label={actionLabel}
+            title={collapsed ? undefined : actionLabel}
+            className="fg-sidebar-logout"
+            onFocus={(event) => showTooltip(event, actionLabel)}
+            onBlur={() => setTooltip(null)}
+            onMouseEnter={(event) => showTooltip(event, actionLabel)}
+            onMouseLeave={() => setTooltip(null)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setTooltip(null);
             }}
           >
-            Logout
+            <NavIcon name="logout" />
+            <span>{actionLabel}</span>
           </button>
         )}
       </div>
+      {collapsed &&
+        tooltip &&
+        createPortal(
+          <span
+            className="fg-sidebar-tooltip"
+            aria-hidden="true"
+            style={{ top: tooltip.top, left: tooltip.left }}
+          >
+            {tooltip.label}
+          </span>,
+          document.body,
+        )}
     </aside>
   );
 }
+
+export default Sidebar;

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import { usePreferences } from "../../hooks/usePreferences.js";
+import React from "react";
 import ReliabilityBanner from "./components/ReliabilityBanner.jsx";
 import EvidenceFocusBanner from "./components/EvidenceFocusBanner.jsx";
 import FinancialSummaryMount from "./components/FinancialSummaryMount.jsx";
@@ -23,6 +24,8 @@ export function DashboardPage({
   isDemoMode = false,
   workspaceId = null,
   analysis = null,
+  analysisRequest = null,
+  chartMotion,
   documentMetadata = null,
   transactions = [],
   total = 0,
@@ -30,6 +33,7 @@ export function DashboardPage({
   limit = 50,
   highlightSourceRow = null,
   highlightDocumentId = null,
+  onClearEvidence,
   deletionPending = false,
   userId = null,
   financialEpoch = 0,
@@ -45,100 +49,79 @@ export function DashboardPage({
   onInspectEvidence = null,
   children = null,
 }) {
+  const privacy = Boolean(usePreferences()?.interface?.privacy);
   // Use custom hook if analysis is not explicitly injected as a prop
   const hookResult = useDashboardAnalysis(workspaceId, {
     userId,
     financialEpoch,
-    skip: isDemoMode || Boolean(analysis) || !workspaceId || deletionPending,
+    skip:
+      isDemoMode ||
+      Boolean(analysis || analysisRequest) ||
+      !workspaceId ||
+      deletionPending,
   });
 
-  // Evidence query handling: read ?documentId=...&sourceRow=...
-  const [activeSourceRow, setActiveSourceRow] = useState(null);
-  const [activeDocId, setActiveDocId] = useState(highlightDocumentId);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.location?.search) {
-      const params = new URLSearchParams(window.location.search);
-      const rowParam = params.get("sourceRow");
-      const docParam = params.get("documentId");
-      if (rowParam) {
-        const parsed = Number(rowParam);
-        if (Number.isSafeInteger(parsed) && parsed > 0) {
-          setActiveSourceRow(parsed);
-        } else {
-          setActiveSourceRow(null);
-        }
-      } else if (highlightSourceRow !== null) {
-        const parsed = Number(highlightSourceRow);
-        if (Number.isSafeInteger(parsed) && parsed > 0) {
-          setActiveSourceRow(parsed);
-        } else {
-          setActiveSourceRow(null);
-        }
-      } else {
-        setActiveSourceRow(null);
-      }
-      setActiveDocId(docParam || highlightDocumentId || null);
-    } else if (highlightSourceRow !== null) {
-      const parsed = Number(highlightSourceRow);
-      if (Number.isSafeInteger(parsed) && parsed > 0) {
-        setActiveSourceRow(parsed);
-      } else {
-        setActiveSourceRow(null);
-      }
-      setActiveDocId(highlightDocumentId || null);
-    } else {
-      setActiveSourceRow(null);
-      setActiveDocId(highlightDocumentId || null);
-    }
-  }, [highlightSourceRow, highlightDocumentId, workspaceId]);
+  const row = Number(highlightSourceRow);
+  const activeSourceRow = Number.isSafeInteger(row) && row > 0 ? row : null;
+  const activeDocId = highlightDocumentId;
 
   const activeLoading =
-    loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
-  const activeError = error || (!analysis && hookResult.error);
-  const handleRetryAction = error && onRetry ? onRetry : hookResult.reload;
+    loading ||
+    (Boolean(workspaceId) &&
+      !analysis &&
+      (analysisRequest?.loading ?? hookResult.loading));
+  const activeError =
+    error ||
+    (!analysis && (analysisRequest?.error?.message ?? hookResult.error));
+  const handleRetryAction =
+    error && onRetry ? onRetry : (analysisRequest?.retry ?? hookResult.reload);
 
   if (deletionPending) {
     return (
-      <main className="fg-dashboard-page">
+      <div className="fg-dashboard-page">
         <DashboardDeletionPendingState />
-      </main>
+      </div>
     );
   }
 
   // 1. Loading State
   if (activeLoading) {
     return (
-      <main className="fg-dashboard-page" aria-busy="true">
+      <div className="fg-dashboard-page" aria-busy="true">
         <DashboardLoadingState />
-      </main>
+      </div>
     );
   }
 
   // 2. Error State
   if (activeError) {
     return (
-      <main className="fg-dashboard-page">
+      <div className="fg-dashboard-page">
         <DashboardErrorState
-          error={activeError}
+          error={
+            privacy
+              ? "Could not load the selected financial analysis."
+              : activeError
+          }
           onRetry={handleRetryAction}
           onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
-      </main>
+      </div>
     );
   }
 
   // Determine active analysis: injected analysis or fetched analysis (NO automatic fixture fallback)
-  const activeAnalysis = analysis || hookResult.analysis;
+  const activeAnalysis =
+    analysis || analysisRequest?.data?.analysis || hookResult.analysis;
 
   // 4. Empty State: No workspace selected, or no analysis and no document metadata
   if ((!isDemoMode && !workspaceId) || (!activeAnalysis && !documentMetadata)) {
     return (
-      <main className="fg-dashboard-page">
+      <div className="fg-dashboard-page">
         <DashboardEmptyState
           onNavigateUpload={onNavigate ? () => onNavigate("upload") : null}
         />
-      </main>
+      </div>
     );
   }
 
@@ -154,7 +137,7 @@ export function DashboardPage({
   const reliability =
     activeAnalysis?.reliability ||
     (activeAnalysis ? "unreliable" : "insufficient_data");
-  const warnings = activeAnalysis?.warnings || [];
+  const warnings = privacy ? [] : activeAnalysis?.warnings || [];
   const metrics = activeAnalysis?.metrics || [];
 
   const isBalanceSheet = docType === "balance_sheet";
@@ -170,7 +153,7 @@ export function DashboardPage({
     });
 
   return (
-    <main className="fg-dashboard-page">
+    <div className="fg-dashboard-page">
       {/* Workspace / Document Header */}
       <header className="fg-dashboard-page-header">
         <div>
@@ -181,23 +164,16 @@ export function DashboardPage({
           </h1>
           <div className="fg-dashboard-page-meta">
             {isDemoMode && (
-              <>
-                <strong>Demo · Sample data</strong>
-                <span>•</span>
-              </>
+              <span className="fg-dashboard-demo">Demo · Sample data</span>
             )}
             {filename && (
-              <>
-                <span>
-                  Source: <strong>{filename}</strong>
-                </span>
-                <span>•</span>
-              </>
+              <span>
+                Source: <strong>{privacy ? "Hidden" : filename}</strong>
+              </span>
             )}
             <span>
               Currency: <strong>{formatCurrencyLabel(currency)}</strong>
             </span>
-            <span>•</span>
             <span
               className={`fg-doc-type-badge ${isBalanceSheet ? "balance" : ""}`}
             >
@@ -227,10 +203,7 @@ export function DashboardPage({
           limit={limit}
           total={total}
           isBalanceSheet={isBalanceSheet}
-          onClearFocus={() => {
-            setActiveSourceRow(null);
-            setActiveDocId(null);
-          }}
+          onClearFocus={onClearEvidence}
         />
       )}
 
@@ -243,6 +216,7 @@ export function DashboardPage({
       {isBalanceSheet ? (
         <BalanceSheetDashboardView
           metrics={metrics}
+          chartMotion={chartMotion}
           currency={currency}
           onInspectEvidence={onInspectEvidence}
         >
@@ -251,6 +225,7 @@ export function DashboardPage({
       ) : (
         <BankDashboardView
           metrics={metrics}
+          chartMotion={chartMotion}
           transactions={transactions}
           total={total}
           offset={offset}
@@ -273,9 +248,11 @@ export function DashboardPage({
         workspaceId={workspaceId}
         SummaryComponent={SummaryComponent}
         summaryProps={summaryProps}
-        onNavigateChat={!summaryProps && onNavigate ? () => onNavigate("chat") : null}
+        onNavigateChat={
+          !summaryProps && onNavigate ? () => onNavigate("assistant") : null
+        }
       />
-    </main>
+    </div>
   );
 }
 

@@ -71,7 +71,7 @@ export function ResetPasswordPage() {
           className="fg-auth-card"
           style={{ textAlign: "center", margin: "auto" }}
         >
-          <p style={{ color: "#66776D", fontSize: "15px" }}>
+          <p style={{ color: "var(--fg-muted)", fontSize: "15px" }}>
             Verifying reset authorization...
           </p>
         </div>
@@ -92,7 +92,7 @@ export function ResetPasswordPage() {
           <div style={{ fontSize: "40px", marginBottom: "12px" }}>⚠️</div>
           <h2
             className="fg-auth-title"
-            style={{ fontSize: "20px", color: "#B91C1C" }}
+            style={{ fontSize: "20px", color: "var(--fg-negative-ink)" }}
           >
             Invalid or Expired Link
           </h2>
@@ -138,7 +138,13 @@ export function ResetPasswordPage() {
           >
             🔐
           </div>
-          <span style={{ fontWeight: 700, fontSize: "16px", color: "#18352F" }}>
+          <span
+            style={{
+              fontWeight: 700,
+              fontSize: "16px",
+              color: "var(--fg-text)",
+            }}
+          >
             FinGenie Security
           </span>
         </div>

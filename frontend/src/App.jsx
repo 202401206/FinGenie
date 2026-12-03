@@ -1,9 +1,7 @@
+import { lazy } from "react";
 import { WorkspaceFeature } from "./app/WorkspaceFeature.jsx";
-import SettingsPage from "./features/settings/SettingsPage.jsx";
-import UploadPage from "./features/upload/UploadPage.jsx";
-import DocumentsPage from "./features/documents/DocumentsPage.jsx";
-import DocumentDetail from "./features/documents/DocumentDetail.jsx";
 import {
+  Outlet,
   BrowserRouter,
   Link,
   Navigate,
@@ -17,9 +15,26 @@ import { useAppAuth } from "./app/authAdapter.js";
 import { OwnerPage } from "./app/routeRegistry.jsx";
 import { useWorkspace } from "./state/index.js";
 import { AppProviders } from "./state/AppProviders.jsx";
-import AppLayout from "./components/layout/AppLayout.jsx";
+import { ToastProvider } from "./components/layout/ToastProvider.jsx";
+import {
+  DemoPreferences,
+  AuthPagePreferences,
+} from "./state/PreferencesProvider.jsx";
+import { usePreferences } from "./hooks/usePreferences.js";
+import { landingPage, workspacePath } from "./context/interfacePreferences.js";
 import { Notice } from "./components/ui/Notice.jsx";
-import DemoPage from "./features/demo/DemoPage.jsx";
+import { RouteContent } from "./app/RouteContent.jsx";
+
+const RoutedLayout = lazy(() => import("./components/layout/RoutedLayout.jsx"));
+const DemoPage = lazy(() => import("./features/demo/DemoPage.jsx"));
+const DocumentsPage = lazy(
+  () => import("./features/documents/DocumentsPage.jsx"),
+);
+const DocumentDetail = lazy(
+  () => import("./features/documents/DocumentDetail.jsx"),
+);
+const UploadPage = lazy(() => import("./features/upload/UploadPage.jsx"));
+const SettingsPage = lazy(() => import("./features/settings/SettingsPage.jsx"));
 function SelectedWorkspace({ view }) {
   const workspace = useWorkspace();
   const location = useLocation();
@@ -33,46 +48,82 @@ function SelectedWorkspace({ view }) {
       to={`/workspaces/${encodeURIComponent(workspaceId)}/${view}`}
       replace
     />
+  ) : view === "chat" ? (
+    <OwnerPage feature="assistant" name="ChatPage" />
   ) : (
     <Notice title="Choose a workspace">
       <Link to="/documents">Open documents to select a workspace</Link>
     </Notice>
   );
 }
+function Landing() {
+  const owned = useWorkspace();
+  const page = landingPage(
+    usePreferences()?.interface?.landingPage,
+    Boolean(owned.workspace),
+    owned.workspace?.document_type,
+  );
+  return <Navigate replace to={workspacePath(page, owned.workspaceId)} />;
+}
 function PrivateApp() {
   const { user } = useAppAuth();
   return (
     <Protected>
-      <AppProviders key={user?.id ?? "signed-out"}>
-        <AppLayout />
-      </AppProviders>
+      <ToastProvider scope={user?.id}>
+        <AppProviders key={user?.id ?? "signed-out"}>
+          <RouteContent>
+            <RoutedLayout />
+          </RouteContent>
+        </AppProviders>
+      </ToastProvider>
     </Protected>
   );
 }
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/login" element={<AuthEntry />} />
-      <Route path="/signup" element={<AuthEntry signup />} />
       <Route
-        path="/forgot-password"
-        element={<OwnerPage feature="auth" name="ForgotPasswordPage" />}
-      />
+        element={
+          <AuthPagePreferences>
+            <RouteContent>
+              <Outlet />
+            </RouteContent>
+          </AuthPagePreferences>
+        }
+      >
+        <Route path="/login" element={<AuthEntry />} />
+        <Route path="/signup" element={<AuthEntry signup />} />
+        <Route
+          path="/forgot-password"
+          element={<OwnerPage feature="auth" name="ForgotPasswordPage" />}
+        />
+        <Route
+          path="/reset-password"
+          element={<OwnerPage feature="auth" name="ResetPasswordPage" />}
+        />
+        <Route
+          path="/auth/callback"
+          element={<OwnerPage feature="auth" name="AuthCallbackPage" />}
+        />
+      </Route>
       <Route
-        path="/reset-password"
-        element={<OwnerPage feature="auth" name="ResetPasswordPage" />}
+        path="/demo"
+        element={
+          <ToastProvider scope="demo">
+            <DemoPreferences>
+              <RouteContent>
+                <DemoPage />
+              </RouteContent>
+            </DemoPreferences>
+          </ToastProvider>
+        }
       />
-      <Route
-        path="/auth/callback"
-        element={<OwnerPage feature="auth" name="AuthCallbackPage" />}
-      />
-      <Route path="/demo" element={<DemoPage />} />
       <Route
         path="/demo-unavailable"
         element={<Navigate to="/demo" replace />}
       />
       <Route element={<PrivateApp />}>
-        <Route index element={<Navigate to="/documents" replace />} />
+        <Route index element={<Landing />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/upload" element={<UploadPage />} />
         <Route path="/settings" element={<SettingsPage />} />

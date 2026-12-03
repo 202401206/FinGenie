@@ -1,3 +1,4 @@
+import { isAbortError } from "../../services/api.js";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   getWorkspaceAnalysis,
@@ -68,7 +69,7 @@ export function useDashboardAnalysis(workspaceId, options = {}) {
       if (requestGenRef.current !== gen) return;
 
       // Ignore client-side aborts
-      if (err.name === "AbortError") return;
+      if (isAbortError(err)) return;
 
       let errorMsg;
       if (err.status === 404) {

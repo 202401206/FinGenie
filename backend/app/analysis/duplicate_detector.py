@@ -22,6 +22,7 @@ from __future__ import annotations
 import difflib
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -100,6 +101,7 @@ def detect_duplicate_transactions(
     statement_data: dict[str, Any],
     *,
     similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
+    checkpoint: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Detect duplicate transaction candidates in a bank statement.
 
@@ -311,11 +313,15 @@ def detect_duplicate_transactions(
         assigned_indices: set[int] = set()
 
         for i, anchor in enumerate(bucket_txs):
+            if checkpoint is not None:
+                checkpoint()
             if anchor.index in assigned_indices:
                 continue
 
             candidate_group = [anchor]
             for candidate in bucket_txs[i + 1 :]:
+                if checkpoint is not None:
+                    checkpoint()
                 if candidate.index in assigned_indices:
                     continue
 
@@ -346,6 +352,8 @@ def detect_duplicate_transactions(
         # Compute pairwise similarities for all distinct pairs in group
         pairwise_similarities: list[float] = []
         for a_idx in range(len(group_members)):
+            if checkpoint is not None:
+                checkpoint()
             for b_idx in range(a_idx + 1, len(group_members)):
                 sim = _calculate_similarity(
                     group_members[a_idx].norm_description,
