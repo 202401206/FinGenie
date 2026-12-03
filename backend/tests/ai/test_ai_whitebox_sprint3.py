@@ -604,9 +604,7 @@ def test_truncated_retry_unsupported_question_and_scoped_guard_branches() -> Non
             ),
         ]
     )
-    with pytest.raises(
-        AIValidationError, match="Response was incomplete"
-    ):
+    with pytest.raises(AIValidationError, match="Response was incomplete"):
         asyncio.run(
             verify_and_retry_text(
                 initial_text="Unverified 99999",
