@@ -2,7 +2,7 @@
 
 **Module Owner / Tester:** Dhaval Popat  
 **Target Modules:** `backend/app/parsers/**`, `backend/app/schemas/bank_statement.py`, `backend/app/schemas/balance_sheet.py`, and `backend/app/analysis/projections.py`  
-**Branch / Base Revision:** `feature/backend-sprint-3-projections` (`c4bf630e65bfe2b58b351d3cdfaa1b95bfd596f9` + added regression tests)  
+**Branch / Base Revision:** `feature/backend-sprint-3-projections` (rebased onto `6631c1eceb28ea331ce6d32cde411a1f0737d028`)  
 **Environment:** Windows 11, Python 3.14.5 (`backend/.venv`), pytest 8.4.2, Ruff 0.17.4  
 **Compiled For:** Prince Patel (Consolidated Unit/White-Box & Coverage Report)
 
@@ -20,8 +20,8 @@
 ## 2. Per-File Actual Statement Coverage Matrix
 
 **Test suite executed under trace:**
-`tests/parsers`, `tests/analysis/test_projections.py`, `tests/integration/test_bank_projection_pipeline.py`, `tests/integration/test_sample_fixtures_verification.py`, `tests/api/test_real_parser_upload.py`  
-**Result:** `423 passed, 2 skipped` (the 2 skipped cases are pglite SQL/RLS integration tests; parser & projection unit tests had `0` skips).
+`tests/parsers`, `tests/analysis/test_projections.py`, `tests/analysis/test_projection_regressions.py`, `tests/integration/test_bank_projection_pipeline.py`, `tests/integration/test_sample_fixtures_verification.py`, `tests/api/test_real_parser_upload.py`  
+**Result:** `438 passed, 14 skipped` (the 14 skipped cases are `pglite` SQL/RLS integration tests in `test_bank_projection_pipeline.py`; parser & projection unit tests had `0` skips).
 
 | File Path | Baseline Hit / Exec | Baseline % | Final Hit / Exec | Final % | Missed | Missing Line Numbers & Honest Explanation |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -35,10 +35,10 @@
 | `backend/app/parsers/balance_sheet/__init__.py` | 14 / 14 | 100.0% | 14 / 14 | **100.0%** | 0 | CSV/XLSX/invalid dispatch |
 | `backend/app/parsers/balance_sheet/csv_parser.py` | 712 / 789 | 90.2% | 779 / 789 | **98.73%** | 10 | Lines 307-308 (`int()` ValueError after `re.fullmatch(r"\d{4}")`); line 325 (`_try_parse_header_date` fallback after exhausted kind); lines 1038-1039 (post-`csv.reader` cell length check shadowed by Python `csv` default 131,072-char field limit caught at lines 1249-1252); lines 1116-1117 (Layout B `len(matches) > 1` shadowed by header overlap check at lines 469-485); line 1207 (`particulars_col_idx >= len(row)` on non-empty row); lines 1220-1221 (prior-col formula check shadowed by row-level `=` check at line 1041) |
 | `backend/app/parsers/balance_sheet/xlsx_parser.py` | 225 / 269 | 83.6% | 262 / 269 | **97.40%** | 7 | Line 163 (`max_row == 0` empty sheet); lines 211, 213-214 (secondary `MAX_ROWS`/`MAX_COLUMNS` shadowed by `validate_xlsx_container`); lines 326-327 (Layout B `len(matches) > 1` shadowed by `_match_layout_b_header`); line 364 (`particulars_col_idx >= len(str_cells)` unreachable as openpyxl pads rows to `max_column`) |
-| `backend/app/analysis/projections.py` | 323 / 342 | 94.4% | 342 / 342 | **100.0%** | 0 | Closed all 19 missing lines (int amounts, empty-tx balance mismatch, non-dict input, invalid UUID, non-str sheet_name, malformed transactions/dates/rows, reconciliation failure, zero-balance runway) |
+| `backend/app/analysis/projections.py` | 323 / 342 | 94.4% | 400 / 400 | **100.0%** | 0 | Closed all missing lines including `6631c1e` precision/incomplete-history checks (int amounts, empty-tx balance mismatch, non-dict input, invalid UUID, non-str sheet_name, malformed transactions/dates/rows, reconciliation failure, zero-balance runway, unmapped guards) |
 | `backend/app/schemas/bank_statement.py` | 46 / 46 | 100.0% | 46 / 46 | **100.0%** | 0 | Sprint 1 bank statement Pydantic schema & validators (`test_bank_statement_models.py`) |
 | `backend/app/schemas/balance_sheet.py` | 76 / 76 | 100.0% | 76 / 76 | **100.0%** | 0 | Sprint 2 balance sheet Pydantic schema & validators (`test_balance_sheet_models.py`) |
-| **TOTAL (Dhaval's 13 files)** | **2028 / 2267** | **89.46%** | **2225 / 2267** | **98.15%** | **42** | **100% of reachable statements covered; all 42 missed lines are unreachable/shadowed defensive guards** |
+| **TOTAL (Dhaval's 13 files)** | **2028 / 2267** | **89.46%** | **2283 / 2325** | **98.19%** | **42** | **100% of reachable statements covered; all 42 missed lines are unreachable/shadowed defensive guards** |
 
 ---
 

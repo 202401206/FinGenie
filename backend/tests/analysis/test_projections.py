@@ -1201,3 +1201,39 @@ def test_zero_closing_balance_with_positive_net_flow_has_zero_runway():
     assert runway["status"] == "available"
     assert runway["value"] == Decimal("0.00")
     assert runway["reason"] is None
+
+
+def test_unmapped_non_list_or_non_dict_row_raises_not_ready():
+    """Malformed unmapped structure in statement_data raises projection_not_ready."""
+    data_bad_unmapped = _make_statement_data()
+    data_bad_unmapped["unmapped"] = "not-a-list"
+    with pytest.raises(ProjectionUnavailable) as exc_info:
+        prepare_projection_history(data_bad_unmapped)
+    assert exc_info.value.code == CODE_PROJECTION_NOT_READY
+
+    data_bad_entry = _make_statement_data()
+    data_bad_entry["unmapped"] = ["not-a-dict"]
+    with pytest.raises(ProjectionUnavailable) as exc_info2:
+        prepare_projection_history(data_bad_entry)
+    assert exc_info2.value.code == CODE_PROJECTION_NOT_READY
+
+
+def test_unmapped_non_row_loss_reason_ignored_and_empty_amounts_precision():
+    """Benign unmapped reasons (e.g. footer_or_summary_row) do not block projections, and empty numeric precision defaults safely."""
+    from app.analysis.projections import _calculation_precision
+
+    assert (
+        _calculation_precision({"opening_balance": None, "closing_balance": None}) == 38
+    )
+
+    data = _make_statement_data()
+    data["unmapped"] = [
+        {
+            "source_row": 9,
+            "raw_label": "Total",
+            "raw_value": "13000",
+            "reason": "footer_or_summary_row",
+        }
+    ]
+    result = build_bank_projections(data, months=3)
+    assert len(result["points"]) == 3

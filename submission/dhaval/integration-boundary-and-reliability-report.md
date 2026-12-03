@@ -12,7 +12,7 @@
 | Command Executed | Outcome | Scope / Notes |
 | :--- | :--- | :--- |
 | `.\.venv\Scripts\python.exe -m pytest tests/integration/test_bank_projection_pipeline.py tests/integration/test_sample_fixtures_verification.py tests/api/test_real_parser_upload.py tests/api/test_upload_routes.py tests/services/ -q` | **244 passed, 2 skipped** | Real CSV/XLSX parsers -> DB Pydantic boundary -> analysis/projections & FastAPI `/api/upload` + recovery/storage services via `MockTransport`. The 2 skipped cases require Node/pglite. |
-| `.\.venv\Scripts\python.exe -m pytest -q --tb=short` (full `backend/tests/`) | **1431 passed, 168 skipped** | All 168 skips are pglite SQL/RLS tests (`tests/db/` and `tests/integration/`) requiring Node + `supabase/tests/node_modules/@electric-sql/pglite`. |
+| `.\.venv\Scripts\python.exe -m pytest -q --strict-markers --tb=short` (full `backend/tests/`) | **1446 passed, 180 skipped** | All 180 skips are pglite SQL/RLS tests (`tests/db/` and `tests/integration/`) requiring Node + `supabase/tests/node_modules/@electric-sql/pglite`. |
 | `.\.venv\Scripts\python.exe -m pytest verification/test_balance_parser_persistence.py verification/test_owned_analysis_api.py -q` | **0 passed, 6 skipped** | Blocked locally by missing Node.js / `@electric-sql/pglite`. |
 | `npm test --prefix supabase/tests` & `npm run test:security --prefix supabase/tests` | **FAILED / BLOCKED** | `npm` / Node.js is not installed in this local Windows environment. |
 | `.\.venv\Scripts\python.exe scripts/verify_sprint2.py --readiness-only` | **Exit 0 (7/7 PRESENT)** | Verified routes/dependencies for owned analysis, summary, upload-attempts, manual recovery, balance parser, and balance upload OpenAPI enum. |

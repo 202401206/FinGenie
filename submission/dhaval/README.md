@@ -1,6 +1,6 @@
 # FinGenie — Dhaval's Verification, Coverage, Integration, and Fixture Submission
 
-**Tester / Owner:** Dhaval Popat (`feature/backend-sprint-3-projections`, base commit `c4bf630e65bfe2b58b351d3cdfaa1b95bfd596f9` + local test/fixture/submission additions)  
+**Tester / Owner:** Dhaval Popat (`feature/backend-sprint-3-projections`, rebased onto `6631c1eceb28ea331ce6d32cde411a1f0737d028`)  
 **Date:** 3 December 2026  
 **Scope:** Bank statement & balance sheet parsers (`backend/app/parsers/`), bank balance projections & cash runway (`backend/app/analysis/projections.py`), parser -> persistence -> analysis/projection integration, reliability/recovery verification, and synthetic test/demo fixtures (`samples/`).
 
@@ -10,7 +10,7 @@
 
 | Artifact | Purpose | Recipient(s) |
 | :--- | :--- | :--- |
-| [unit-whitebox-and-coverage-report.md](unit-whitebox-and-coverage-report.md) | Unit/white-box test log & per-file actual coverage for Dhaval's 13 source files across Sprints 1-3 (89.46% -> 98.15% executable statements) | **Prince Patel** (consolidated backend/frontend unit/white-box & coverage report) |
+| [unit-whitebox-and-coverage-report.md](unit-whitebox-and-coverage-report.md) | Unit/white-box test log & per-file actual coverage for Dhaval's 13 source files across Sprints 1-3 (89.46% -> 98.19% executable statements) | **Prince Patel** (consolidated backend/frontend unit/white-box & coverage report) |
 | [integration-boundary-and-reliability-report.md](integration-boundary-and-reliability-report.md) | Parser -> saved data -> API/analysis/projection integration, boundary tests, reliability/recovery results, and blocked DB/SQL checks | **Anshuman**, **Rashi**, **S Srujan** (NFR reliability), **Team Leader** |
 | [fixture-inventory-and-expected-outputs.md](fixture-inventory-and-expected-outputs.md) & `samples/` (`expected_outputs.json`) | 16 sanitized CSV & real XLSX synthetic files + 14 parser fixtures with independently calculated expected answers | **Frontend Team** (Shloks, Parth, Prithviraj), **S Srujan** (JMeter load/stress), **Anshuman**, **Rashi**, **Team Leader** (Demo video) |
 | [mutation-results.md](mutation-results.md) | Selected 16-mutant campaign on `projections.py`, `bank_statement/csv_parser.py`, `balance_sheet/csv_parser.py` (12/16 -> 16/16 killed = 100.0%) | **S Srujan** (consolidated mutation report) |
@@ -20,8 +20,8 @@
 
 ## 2. Executive Verification Summary
 
-- **Full Backend Pytest (`backend/`):** `1431 passed, 168 skipped` (`python -m pytest -q --tb=short`)
-- **Targeted Parser/Projection/Sample Coverage Run:** `423 passed, 2 skipped` (`2225 / 2267` executable statements hit = **98.15%** across all 13 Sprint 1-3 files, up from `2028 / 2267` = **89.46%** baseline; `projections.py`, `bank_statement.py`, `balance_sheet.py`, `xlsx_limits.py`, `errors.py`, and `__init__.py` modules at **100.0%**)
+- **Full Backend Pytest (`backend/`):** `1446 passed, 180 skipped` (`python -m pytest -q --strict-markers --tb=short` with CI env vars)
+- **Targeted Parser/Projection/Sample Coverage Run:** `438 passed, 14 skipped` (`2283 / 2325` executable statements hit = **98.19%** across all 13 Sprint 1-3 files; `projections.py` (`400/400`), `bank_statement.py` (`46/46`), `balance_sheet.py` (`76/76`), `xlsx_limits.py` (`28/28`), `errors.py` (`10/10`), and `__init__.py` modules at **100.0%**)
 - **Integration / Service / Upload-Recovery Subset:** `244 passed, 2 skipped` (`tests/services/`, `tests/api/test_upload_routes.py`, `tests/api/test_real_parser_upload.py`, `tests/integration/test_bank_projection_pipeline.py`, `tests/integration/test_sample_fixtures_verification.py`)
 - **Sample Fixtures Verification (`samples/`):** `17 passed` (`tests/integration/test_sample_fixtures_verification.py`) verifying all 16 CSV/XLSX sample files and `/api/upload` routing against `samples/expected_outputs.json`
 - **API Readiness (`scripts/verify_sprint2.py --readiness-only`):** 7/7 local API prerequisites `PRESENT`
