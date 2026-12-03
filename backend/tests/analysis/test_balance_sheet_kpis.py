@@ -232,6 +232,12 @@ def test_helper_decimal_metadata_and_extraction_guards() -> None:
     assert _to_decimal(False) is None
     assert _to_decimal(" , , ") is None
     assert _to_decimal("not-a-number") is None
+    assert _to_decimal("NaN") is None
+    assert _to_decimal("Infinity") is None
+    assert _to_decimal("-Infinity") is None
+    assert _to_decimal(float("nan")) is None
+    assert _to_decimal(float("inf")) is None
+    assert _to_decimal(Decimal("NaN")) is None
     assert _to_decimal([1, 2]) is None
 
     assert _get_document_metadata("not-a-dict") == ("", None)

@@ -37,10 +37,14 @@ def _to_decimal(val: Any) -> Decimal | None:
             cleaned = val.replace(",", "").strip()
             if cleaned == "":
                 return None
-            return Decimal(cleaned)
-        return Decimal(str(val))
+            parsed = Decimal(cleaned)
+        else:
+            parsed = Decimal(str(val))
     except (InvalidOperation, TypeError, ValueError):
         return None
+    if not parsed.is_finite():
+        return None
+    return parsed
 
 
 def _is_valid_source_row(val: Any) -> bool:
