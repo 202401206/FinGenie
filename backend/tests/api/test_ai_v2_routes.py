@@ -391,6 +391,54 @@ def test_invalid_or_missing_scenario_targets_are_unavailable(auth_client, messag
     assert blocks[1]["topic"] == "bank_simulate_scenario"
 
 
+@pytest.mark.parametrize(
+    "message,percent,reduction",
+    [
+        ("Reduce spending by 5 percent", "5", "125"),
+        ("Reduce spending by 12.5 per cent", "12.5", "312.5"),
+        ("Reduce spending by .5%", "0.5", "12.5"),
+    ],
+)
+def test_offline_scenario_uses_the_explicit_percentage(
+    auth_client, message, percent, reduction
+):
+    response = auth_client.post(
+        f"/api/workspaces/{BANK_WS}/chat/v2", json={"message": message}
+    )
+    assert response.status_code == 200
+    blocks = response.json()["blocks"]
+    scenario = next(block for block in blocks if block["type"] == "scenario")
+    assert scenario["parameters"][0]["current_value"] == Decimal(percent)
+    assert next(
+        result["value"]
+        for result in scenario["results"]
+        if result["key"] == "estimated_savings"
+    ) == Decimal(reduction)
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Reduce spending",
+        "Reduce spending by five percent",
+        "Reduce spending by 5% or 10%",
+        "Reduce spending by 1,000%",
+        "Reduce spending by −5%",
+        "Reduce spending by minus 5 percent",
+        "Reduce spending by negative 5 percent",
+    ],
+)
+def test_offline_scenario_never_invents_or_changes_a_percentage(auth_client, message):
+    response = auth_client.post(
+        f"/api/workspaces/{BANK_WS}/chat/v2", json={"message": message}
+    )
+    assert response.status_code == 200
+    assert [block["type"] for block in response.json()["blocks"]] == [
+        "text",
+        "unavailable",
+    ]
+
+
 def test_unreconciled_balance_diagnostic_masks_liquidity_ratios(
     auth_client, ai_v2_contexts
 ):

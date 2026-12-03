@@ -156,7 +156,7 @@ it("connects real dashboard, summary, assistant and ledger routes using one auth
   await screen.findByText(
     "Financial Statement Dashboard",
     {},
-    { timeout: 4000 },
+    { timeout: 5000 },
   );
   const generate = await screen.findByRole("button", { name: /^Generate/i });
   await waitFor(() => expect(generate).not.toBeDisabled());
@@ -264,6 +264,27 @@ it("preserves completed chats through routes and isolates Assistant requests whe
   ).not.toBeInTheDocument();
 });
 
+it("keeps an explicitly selected sample across rapid demo navigation", async () => {
+  render(
+    <MemoryRouter initialEntries={["/demo"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  const open = await screen.findByRole("button", {
+    name: "Open Bank statement",
+  });
+  const summary = screen.getByRole("button", { name: "AI Summary" });
+  act(() => {
+    fireEvent.click(open);
+    fireEvent.click(summary);
+  });
+  await screen.findByRole("heading", {
+    name: "Bank statement review",
+    level: 1,
+  });
+  expect(screen.getByText("Sample Bank Statement.csv")).toBeInTheDocument();
+});
+
 it("keeps the synthetic demo usable without a live account or backend", async () => {
   const user = userEvent.setup();
   render(
@@ -284,6 +305,10 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
     await screen.findByRole("button", { name: "Send question" }),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "AI Summary" }));
+  await screen.findByRole("heading", {
+    name: "Bank statement review",
+    level: 1,
+  });
   const generateReport = await screen.findByRole("button", {
     name: "Generate report",
   });

@@ -827,6 +827,27 @@ def _resolve_history_topic(history: list[dict[str, str]] | None) -> str:
     return " ".join(str(t.get("content") or "") for t in history[-4:]).casefold()
 
 
+def _scenario_percentage(question: str) -> str | None:
+    """Read one explicit percentage without inventing a rate or dropping its sign."""
+    matches = list(
+        re.finditer(
+            r"(?<![\w.,])(?:(minus|negative)\s+)?"
+            r"([+\-\u2212]?(?:\d+(?:\.\d+)?|\.\d+))"
+            r"\s*(?:%|percent\b|per\s+cent\b)",
+            question,
+        )
+    )
+    if len(matches) != 1:
+        return None
+    match = matches[0]
+    value = match[2].replace("\u2212", "-")
+    if match[1]:
+        if value.startswith(("+", "-")):
+            return None
+        value = "-" + value
+    return value
+
+
 async def _offline_chat_v2(
     message: str,
     data: dict[str, Any],
@@ -916,7 +937,7 @@ async def _offline_chat_v2(
             )
             narrative_parts.append(_scenario_text(sim))
         elif re.search(r"\b(reduce|cut)\b", q):
-            pct_match = re.search(r"(-?\d+(?:\.\d+)?)\s*%", q)
+            percentage = _scenario_percentage(q)
             target = _category(q, history)
             if (
                 sum(
@@ -961,7 +982,7 @@ async def _offline_chat_v2(
                     "all debits",
                 }:
                     target = asked[1]
-            args = {"reduce_percent": pct_match[1] if pct_match else "20"}
+            args = {"reduce_percent": percentage} if percentage is not None else {}
             if target:
                 args["reduce_category"] = target
             narrative_parts.append(

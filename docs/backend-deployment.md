@@ -9,17 +9,17 @@ also works on another Python host that supplies the same environment variables.
 The repository-root `render.yaml` declares the following configuration. Commands
 run relative to `backend/`, following Render's [monorepo rules](https://render.com/docs/monorepo-support).
 
-| Setting | Value |
-| --- | --- |
-| Runtime | Python; `backend/.python-version` selects the 3.11 patch series |
-| Branch | `main`, after the reviewed deployment files and completed dependencies reach it |
-| Root directory | `backend` |
-| Build | `python -m pip install -r requirements-production.txt` |
-| Start | `python scripts/start_server.py` |
-| Health path | `/api/health` |
-| Instances / workers | One instance and one Uvicorn worker |
-| Automatic deploys | Off; deploy a reviewed commit deliberately |
-| Plan / region | Free course-demo instance / Singapore |
+| Setting             | Value                                                                           |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Runtime             | Python; `backend/.python-version` selects the 3.11 patch series                 |
+| Branch              | `main`, after the reviewed deployment files and completed dependencies reach it |
+| Root directory      | `backend`                                                                       |
+| Build               | `python -m pip install -r requirements-production.txt`                          |
+| Start               | `python scripts/start_server.py`                                                |
+| Health path         | `/api/health`                                                                   |
+| Instances / workers | One instance and one Uvicorn worker                                             |
+| Automatic deploys   | Off; deploy a reviewed commit deliberately                                      |
+| Plan / region       | Free course-demo instance / Singapore                                           |
 
 The free plan is for a demo, not an availability guarantee. It can sleep after
 inactivity and loses local files on restart. All durable financial data already
@@ -39,17 +39,20 @@ hash-verified supply-chain audit. Render's Linux build still needs verification.
 Set these in the host's environment settings, not in committed files or a copied
 developer `.env`. Values shown below are examples, not real credentials.
 
-| Variable | Required value |
-| --- | --- |
-| `FINGENIE_SUPABASE_URL` | Existing project's HTTPS origin, such as `https://PROJECT_REF.supabase.co` |
-| `FINGENIE_SUPABASE_PUBLISHABLE_KEY` | That same project's `sb_publishable_...` key; never a secret/service-role key |
-| `FINGENIE_CORS_ORIGINS` | JSON array of exact deployed frontend origins, e.g. `["https://fingenie.example"]` |
-| `WEB_CONCURRENCY` | `1` |
-| `PORT` | Supplied by the host; launcher defaults to `10000` if absent |
-| `PYTHONUNBUFFERED` | `1`, already in the Blueprint |
-| `FINGENIE_GROQ_API_KEY` | Optional, server-only; add manually for an authorized live-provider test |
-| `FINGENIE_GROQ_MODEL` | Optional reviewed model override; otherwise the existing app default applies |
-| `FINGENIE_GROQ_BASE_URL` | Normally leave the existing HTTPS Groq default |
+| Variable                            | Required value                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------- |
+| `FINGENIE_SUPABASE_URL`             | Existing project's HTTPS origin, such as `https://PROJECT_REF.supabase.co`         |
+| `FINGENIE_SUPABASE_PUBLISHABLE_KEY` | That same project's `sb_publishable_...` key; never a secret/service-role key      |
+| `FINGENIE_CORS_ORIGINS`             | JSON array of exact deployed frontend origins, e.g. `["https://fingenie.example"]` |
+| `WEB_CONCURRENCY`                   | `1`                                                                                |
+| `PORT`                              | Supplied by the host; launcher defaults to `10000` if absent                       |
+| `PYTHONUNBUFFERED`                  | `1`, already in the Blueprint                                                      |
+| `FINGENIE_GROQ_API_KEY`             | Optional, server-only; add manually for an authorized live-provider test           |
+| `FINGENIE_GROQ_MODEL`               | Optional reviewed model override; otherwise the existing app default applies       |
+| `FINGENIE_GROQ_BASE_URL`            | Normally leave the existing HTTPS Groq default                                     |
+| `FINGENIE_LLM_PROVIDER`             | `auto`, `groq` or `gemini`; `auto` prefers configured Groq, then Gemini              |
+| `FINGENIE_GEMINI_API_KEY`           | Optional, server-only Gemini credential                                            |
+| `FINGENIE_GEMINI_MODEL`             | Optional Gemini model override; otherwise the existing app default applies          |
 
 The three project/CORS values use `sync: false` in the Blueprint. Render prompts
 for them when creating the Blueprint; later changes must be entered in the
@@ -69,10 +72,37 @@ query, fragment or explicit default `:443` in a CORS origin. For example,
 `https://fingenie.example` is an origin; `https://fingenie.example/app` is not.
 Separate preview origins need explicit review and listing, not a wildcard.
 
-With no Groq key, existing deterministic offline summary/chat remains available.
+With neither provider key in `auto` mode, deterministic offline summary/chat remains available.
 That is an offline mode, not evidence that a live model is working. An invalid
 configured provider must report its normal sanitized error, not be presented
 as a successful live response.
+
+### Gemini rejects the host location
+
+If the backend log reports `Gemini API error (400): User location is not supported
+for the API use.`, Google is rejecting the hosted request. Uploading the file again
+does not change this provider restriction. Check Google's
+[available regions](https://ai.google.dev/gemini-api/docs/available-regions).
+
+To use the existing Groq integration, open **Render > fingenie-api > Environment**
+and set these backend variables:
+
+```text
+FINGENIE_LLM_PROVIDER=groq
+FINGENIE_GROQ_MODEL=openai/gpt-oss-120b
+FINGENIE_GROQ_BASE_URL=https://api.groq.com/openai/v1
+```
+
+Add `FINGENIE_GROQ_API_KEY` privately using a valid key from the
+[Groq console](https://console.groq.com/keys). Do not paste it into source files,
+chat or a `VITE_` variable. Select **Save and deploy**, wait for the API to become
+live, then request a summary for a disposable account's synthetic document.
+See [Render's environment-variable instructions](https://render.com/docs/configure-environment-variables).
+
+The code translates both Gemini and Groq errors into sanitized API responses.
+Provider failure logs contain the exception class and HTTP status, without the
+upstream body, key or financial prompt. This handling does not remove a provider's
+location restriction, fix its credentials or prove a live request succeeds.
 
 ## Entry point and health semantics
 
@@ -160,6 +190,32 @@ the API URL as the frontend Site URL. Preserve necessary localhost development
 redirects without allowing arbitrary production origins. Follow
 [Supabase redirect configuration](https://supabase.com/docs/guides/auth/redirect-urls).
 This commit does not change hosted Auth settings.
+
+### Email confirmation and browser sign-in
+
+For the Render frontend, allow the exact public frontend callback URL, for example
+`https://fingenie-web.onrender.com/auth/callback`, and the password-reset return
+URL used by the frontend. Keep the existing development URLs as needed. Updating
+frontend environment variables requires a new frontend build/deploy.
+
+Email confirmation and creating a browser session are separate steps. Supabase
+can confirm the email before redirecting to the frontend with a PKCE code. A
+missing browser session alone does not prove that confirmation failed or that the
+email link expired.
+
+The callback waits for SDK startup detection first. When an unconsumed code
+arrives after that startup, it explicitly exchanges it once. A code already
+consumed at startup is not exchanged again. If the browser's PKCE verifier is
+missing, the page offers explicit sign-in without claiming that the email was
+confirmed or rejected. A password-reset flow without that state requires a fresh
+reset link. Actual SDK verification errors remain errors.
+
+Keep signup and confirmation on the same browser/profile and frontend origin.
+Overlapping PKCE flows or clearing browser storage can invalidate the verifier
+even in the same browser. After deploying a callback fix, test a fresh signup
+with the latest email, ordinary password login, and password recovery; an old
+one-use code cannot be made reusable by redeploying. Never paste confirmation
+codes, token-bearing URLs, or session credentials into logs or issue reports.
 
 ## Required acceptance and rollback
 

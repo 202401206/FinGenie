@@ -249,7 +249,9 @@ function bankAnswer(sample, document, report, q, context, next) {
   const category = topRequested ? top : named[0];
   const recurringTable = recurring.tables[0];
   const percentMatch = [
-    ...q.matchAll(/(?<![\d.])(-?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:%|percent\b)/g),
+    ...q.matchAll(
+      /(?<![\w.,])((?:(?:minus|negative)\s+)?[+-]?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:%|percent\b|per\s+cent\b)/g,
+    ),
   ];
   const followScenario =
     percentMatch.length &&
