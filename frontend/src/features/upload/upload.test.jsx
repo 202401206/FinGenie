@@ -13,19 +13,73 @@ import { AuthContext } from "../../context/authContextDefinition.js";
 import { FinancialContext, WorkspaceContext } from "../../state/contexts.js";
 import { apiRequestWithResponse } from "../../services/api.js";
 import {
+  getWorkspaces,
+  uploadBankStatement,
+  MAX_FILE_SIZE,
+} from "./uploadService.js";
+import {
   buildUploadForm,
   validateUpload,
   uploadDocument,
-  MAX_FILE_SIZE,
 } from "./uploadService.js";
 import UploadPage from "./UploadPage.jsx";
 vi.mock("../../services/api.js", () => ({
   apiRequestWithResponse: vi.fn(),
   apiRequest: vi.fn(),
+  uploadBankStatement: vi.fn(),
+  getWorkspaces: vi.fn(),
 }));
+import {
+  getWorkspaces as getWorkspacesRequest,
+  uploadBankStatement as uploadBankStatementRequest,
+} from "../../services/api.js";
 const values = (
   file = new File(["date,amount\n2026-01-01,0"], "synthetic.csv"),
 ) => ({ userType: "personal", documentType: "bank_statement", file });
+const refreshWorkspaces = vi.fn();
+it("validates and forwards the supported legacy upload shapes", async () => {
+  uploadBankStatementRequest.mockReset().mockResolvedValue({ ok: true });
+  const exactLimit = { name: "Statement.XLSX", size: MAX_FILE_SIZE };
+  await expect(
+    uploadBankStatement({ userType: "business", file: exactLimit }),
+  ).resolves.toEqual({ ok: true });
+  expect(uploadBankStatementRequest).toHaveBeenCalledWith(
+    exactLimit,
+    "business",
+  );
+
+  await expect(
+    uploadBankStatement({ userType: "other", file: exactLimit }),
+  ).rejects.toThrow("Please select Personal or Business account type.");
+  await expect(
+    uploadBankStatement({ userType: "personal", file: null }),
+  ).rejects.toThrow("Please select a bank statement first.");
+  for (const file of [
+    { name: "statement.xls", size: 1 },
+    { name: "empty.csv", size: 0 },
+    { name: "large.csv", size: MAX_FILE_SIZE + 1 },
+  ])
+    await expect(
+      uploadBankStatement({ userType: "personal", file }),
+    ).rejects.toThrow();
+  expect(uploadBankStatementRequest).toHaveBeenCalledTimes(1);
+});
+it("validates and forwards workspace pagination defaults and bounds", async () => {
+  getWorkspacesRequest.mockReset().mockResolvedValue({ items: [] });
+  await expect(getWorkspaces()).resolves.toEqual({ items: [] });
+  expect(getWorkspacesRequest).toHaveBeenCalledWith(50, 0);
+  await getWorkspaces({ limit: 100, offset: 4 });
+  expect(getWorkspacesRequest).toHaveBeenLastCalledWith(100, 4);
+  for (const options of [
+    { limit: 0 },
+    { limit: 101 },
+    { limit: 1.5 },
+    { offset: -1 },
+    { offset: 0.5 },
+  ])
+    await expect(getWorkspaces(options)).rejects.toThrow();
+  expect(getWorkspacesRequest).toHaveBeenCalledTimes(2);
+});
 it("checks exact byte limit and eligible combinations", () => {
   expect(() => validateUpload(values())).not.toThrow();
   expect(() =>
@@ -40,6 +94,9 @@ it("checks exact byte limit and eligible combinations", () => {
     { name: "x.xls", size: 1 },
   ])
     expect(() => validateUpload(values(file))).toThrow();
+  expect(() => validateUpload({ ...values(), userType: "other" })).toThrow(
+    "Select Personal or Business.",
+  );
   expect(() =>
     validateUpload({ ...values(), documentType: "balance_sheet" }),
   ).toThrow();
@@ -76,6 +133,22 @@ it("rejects a 200 upload response even with success-shaped JSON", async () => {
     code: "unconfirmed_response",
   });
 });
+it("requires both returned IDs and parsed status after a confirmed upload", async () => {
+  apiRequestWithResponse.mockReset().mockResolvedValue({
+    status: 201,
+    data: { workspace: { id: "w" }, document: { id: "d", status: "failed" } },
+  });
+  await expect(uploadDocument(values())).rejects.toMatchObject({
+    code: "unconfirmed_response",
+  });
+  apiRequestWithResponse.mockResolvedValue({
+    status: 201,
+    data: { workspace: { id: "w" }, document: { status: "parsed" } },
+  });
+  await expect(uploadDocument(values())).rejects.toMatchObject({
+    code: "unconfirmed_response",
+  });
+});
 function mount({ strict = false, epoch = 0 } = {}) {
   const content = (
     <MemoryRouter initialEntries={["/upload"]}>
@@ -83,7 +156,9 @@ function mount({ strict = false, epoch = 0 } = {}) {
         <FinancialContext.Provider
           value={{ financialEpoch: epoch, deletionPending: false }}
         >
-          <WorkspaceContext.Provider value={{ refreshWorkspaces: vi.fn() }}>
+          <WorkspaceContext.Provider
+            value={{ refreshWorkspaces, workspaces: [], listStatus: "ready" }}
+          >
             <Routes>
               <Route path="/upload" element={<UploadPage />} />
               <Route
@@ -98,6 +173,20 @@ function mount({ strict = false, epoch = 0 } = {}) {
   );
   return render(strict ? <StrictMode>{content}</StrictMode> : content);
 }
+it("visually hides the native picker and exposes a styled refresh control", async () => {
+  refreshWorkspaces.mockClear();
+  mount();
+  expect(screen.getByLabelText("Choose file")).toHaveClass(
+    "fg-hidden-file-input",
+  );
+  expect(screen.getByRole("button", { name: "Upload document" })).toHaveClass(
+    "upload-submit-button",
+  );
+  const refresh = screen.getByRole("button", { name: "Refresh" });
+  expect(refresh).toHaveClass("upload-refresh-button");
+  await userEvent.click(refresh);
+  expect(refreshWorkspaces).toHaveBeenCalledOnce();
+});
 it("prevents duplicate submissions and navigates only on confirmed original IDs", async () => {
   let finish;
   apiRequestWithResponse.mockReset().mockImplementation(

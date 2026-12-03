@@ -7,7 +7,13 @@ import { AuthContext } from "../../context/authContextDefinition.js";
 import { FinancialProvider } from "../../state/FinancialProvider.jsx";
 import { useFinancialData } from "../../state/index.js";
 import { apiRequestWithResponse } from "../../services/api.js";
-import { deletionStorageKey, loadDeletion } from "./deletionStorage.js";
+import {
+  clearDeletion,
+  deletionStorageKey,
+  loadDeletion,
+  saveDeletion,
+  validOperationId,
+} from "./deletionStorage.js";
 import DeletionPanel from "./DeletionPanel.jsx";
 vi.mock("../../services/api.js", () => ({ apiRequestWithResponse: vi.fn() }));
 function Probe() {
@@ -34,6 +40,32 @@ function Harness({ id = "a" }) {
 function mount(id = "a") {
   return render(<Harness id={id} />);
 }
+it("validates, scopes, and clears only persisted deletion operation IDs", () => {
+  const key = "00000000-0000-4000-8000-000000000007";
+  expect(validOperationId(key)).toBe(true);
+  expect(validOperationId("not-an-id")).toBe(false);
+  expect(loadDeletion(null)).toBeNull();
+  expect(() =>
+    saveDeletion({ accountId: "a", key: "bad", phase: "pending" }),
+  ).toThrow("identity could not be preserved");
+  expect(() => saveDeletion({ accountId: "a", key, phase: "unknown" })).toThrow(
+    "identity could not be preserved",
+  );
+  expect(() => loadDeletion("a")).not.toThrow();
+  localStorage.setItem(
+    deletionStorageKey("a"),
+    JSON.stringify({ accountId: "other", key, phase: "pending" }),
+  );
+  expect(loadDeletion("a")).toMatchObject({
+    accountId: "a",
+    key: null,
+    phase: "storage_unavailable",
+  });
+  saveDeletion({ accountId: "a", key, phase: "pending" });
+  expect(loadDeletion("a")).toEqual({ accountId: "a", key, phase: "pending" });
+  clearDeletion("a");
+  expect(localStorage.getItem(deletionStorageKey("a"))).toBeNull();
+});
 async function confirmNew() {
   const user = userEvent.setup();
   await user.click(

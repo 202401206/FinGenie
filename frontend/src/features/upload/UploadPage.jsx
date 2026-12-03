@@ -163,6 +163,7 @@ export default function UploadPage() {
             <label>
               Choose file
               <input
+                className="fg-hidden-file-input"
                 ref={input}
                 type="file"
                 accept=".csv,.xlsx"
@@ -191,6 +192,7 @@ export default function UploadPage() {
             )}
           </div>
           <button
+            className="upload-submit-button"
             type="submit"
             disabled={
               busy ||
@@ -203,8 +205,21 @@ export default function UploadPage() {
           </button>
         </fieldset>
       </form>
-      <section aria-label="Recent documents">
-        <h2>Recent documents</h2>
+      <section
+        className="upload-recent-documents"
+        aria-label="Recent documents"
+      >
+        <div className="upload-section-heading">
+          <h2>Recent documents</h2>
+          <button
+            className="upload-refresh-button"
+            type="button"
+            disabled={listStatus === "loading"}
+            onClick={refreshWorkspaces}
+          >
+            <span aria-hidden="true">↻</span> Refresh
+          </button>
+        </div>
         {listStatus === "loading" && <p>Loading recent documents…</p>}
         <ul>
           {(workspaces ?? []).map((workspace) => (

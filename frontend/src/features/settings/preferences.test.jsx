@@ -10,10 +10,69 @@ import { PreferencesProvider } from "../../state/PreferencesProvider.jsx";
 import { usePreferences } from "../../state/index.js";
 import { apiRequest, apiRequestWithResponse } from "../../services/api.js";
 import AccountControls from "./AccountControls.jsx";
+import {
+  CURRENCIES,
+  normalizePreferences,
+  patchPreferences,
+  readPreferences,
+} from "./settingsService.js";
 vi.mock("../../services/api.js", () => ({
   apiRequest: vi.fn(),
   apiRequestWithResponse: vi.fn(),
 }));
+it("validates preference responses and uses the documented API contract", async () => {
+  expect(CURRENCIES).toEqual([
+    "INR",
+    "USD",
+    "EUR",
+    "GBP",
+    "AED",
+    "AUD",
+    "CAD",
+    "JPY",
+  ]);
+  expect(
+    normalizePreferences({
+      default_currency: "USD",
+      theme: "dark",
+      extra: true,
+    }),
+  ).toEqual({
+    default_currency: "USD",
+    theme: "dark",
+  });
+  for (const invalid of [
+    null,
+    { default_currency: "BTC", theme: "light" },
+    { default_currency: "INR", theme: "system" },
+  ])
+    expect(() => normalizePreferences(invalid)).toThrow("invalid preferences");
+
+  const signal = new AbortController().signal;
+  apiRequest.mockResolvedValue({ default_currency: "INR", theme: "light" });
+  await expect(readPreferences(signal)).resolves.toEqual({
+    default_currency: "INR",
+    theme: "light",
+  });
+  expect(apiRequest).toHaveBeenCalledWith("/me/preferences", { signal });
+
+  apiRequestWithResponse.mockResolvedValue({
+    status: 200,
+    data: { default_currency: "JPY", theme: "dark" },
+  });
+  await expect(patchPreferences({ theme: "dark" }, signal)).resolves.toEqual({
+    default_currency: "JPY",
+    theme: "dark",
+  });
+  expect(apiRequestWithResponse).toHaveBeenCalledWith(
+    "/me/preferences",
+    expect.objectContaining({
+      method: "PATCH",
+      body: '{"theme":"dark"}',
+      signal,
+    }),
+  );
+});
 function Probe() {
   const { preferences, error, savePreferences, refreshPreferences } =
     usePreferences();
