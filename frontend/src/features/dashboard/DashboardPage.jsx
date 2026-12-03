@@ -17,9 +17,10 @@ import "./DashboardPage.css";
 /**
  * Person 3: DashboardPage
  * Default export required by Person 1 router at /workspaces/:workspaceId/dashboard
- * Strictly renders real workspace analysis and statement data without synthetic fixture fallbacks.
+ * Demo analysis is injected explicitly. Saved workspaces load their own analysis.
  */
 export function DashboardPage({
+  isDemoMode = false,
   workspaceId = null,
   analysis = null,
   documentMetadata = null,
@@ -33,8 +34,11 @@ export function DashboardPage({
   userId = null,
   financialEpoch = 0,
   SummaryComponent = null,
+  summaryProps = null,
   loading = false,
   error = null,
+  transactionLoading = false,
+  transactionError = null,
   onNavigate = null,
   onRetry = null,
   onPageChange = null,
@@ -45,7 +49,7 @@ export function DashboardPage({
   const hookResult = useDashboardAnalysis(workspaceId, {
     userId,
     financialEpoch,
-    skip: Boolean(analysis) || !workspaceId,
+    skip: isDemoMode || Boolean(analysis) || !workspaceId || deletionPending,
   });
 
   // Evidence query handling: read ?documentId=...&sourceRow=...
@@ -92,7 +96,15 @@ export function DashboardPage({
   const activeLoading =
     loading || (Boolean(workspaceId) && !analysis && hookResult.loading);
   const activeError = error || (!analysis && hookResult.error);
-  const handleRetryAction = onRetry || hookResult.reload;
+  const handleRetryAction = error && onRetry ? onRetry : hookResult.reload;
+
+  if (deletionPending) {
+    return (
+      <main className="fg-dashboard-page">
+        <DashboardDeletionPendingState />
+      </main>
+    );
+  }
 
   // 1. Loading State
   if (activeLoading) {
@@ -116,20 +128,11 @@ export function DashboardPage({
     );
   }
 
-  // 3. Deletion Pending State (from Person 1 useFinancialData)
-  if (deletionPending) {
-    return (
-      <main className="fg-dashboard-page">
-        <DashboardDeletionPendingState />
-      </main>
-    );
-  }
-
   // Determine active analysis: injected analysis or fetched analysis (NO automatic fixture fallback)
   const activeAnalysis = analysis || hookResult.analysis;
 
   // 4. Empty State: No workspace selected, or no analysis and no document metadata
-  if (!workspaceId || (!activeAnalysis && !documentMetadata)) {
+  if ((!isDemoMode && !workspaceId) || (!activeAnalysis && !documentMetadata)) {
     return (
       <main className="fg-dashboard-page">
         <DashboardEmptyState
@@ -177,6 +180,12 @@ export function DashboardPage({
               : "Financial Statement Dashboard"}
           </h1>
           <div className="fg-dashboard-page-meta">
+            {isDemoMode && (
+              <>
+                <strong>Demo · Sample data</strong>
+                <span>•</span>
+              </>
+            )}
             {filename && (
               <>
                 <span>
@@ -226,7 +235,9 @@ export function DashboardPage({
       )}
 
       {/* Reliability & Verification Warnings Banner */}
-      <ReliabilityBanner reliability={reliability} warnings={warnings} />
+      {!isDemoMode && (
+        <ReliabilityBanner reliability={reliability} warnings={warnings} />
+      )}
 
       {/* Variant View: Bank vs Balance Sheet */}
       {isBalanceSheet ? (
@@ -248,6 +259,9 @@ export function DashboardPage({
           highlightSourceRow={activeSourceRow}
           highlightDocumentId={activeDocId}
           onPageChange={onPageChange}
+          loading={transactionLoading}
+          error={transactionError}
+          onRetry={onRetry}
           onInspectEvidence={onInspectEvidence}
         >
           {children}
@@ -258,7 +272,8 @@ export function DashboardPage({
       <FinancialSummaryMount
         workspaceId={workspaceId}
         SummaryComponent={SummaryComponent}
-        onNavigateChat={onNavigate ? () => onNavigate("chat") : null}
+        summaryProps={summaryProps}
+        onNavigateChat={!summaryProps && onNavigate ? () => onNavigate("chat") : null}
       />
     </main>
   );

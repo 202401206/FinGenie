@@ -5,6 +5,7 @@ const NAV_ITEMS = [
   { id: 'home', label: 'Upload Statement', icon: 'home' },
   { id: 'transactions', label: 'Transactions Ledger', icon: 'transactions' },
   { id: 'dashboard', label: 'Financial Dashboard', icon: 'dashboard' },
+  { id: 'summary', label: 'AI Summary', icon: 'summary' },
   { id: 'assistant', label: 'AI Assistant', icon: 'assistant' },
   { id: 'chat-history', label: 'Chat History', icon: 'history' },
   { id: 'settings', label: 'Settings', icon: 'settings' }
@@ -50,7 +51,13 @@ function NavIcon({ name }) {
           <rect x="14" y="14" width="7" height="7" rx="1.5" />
         </svg>
       );
-    case 'assistant':
+    case 'summary':
+  return (
+    <svg {...common}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6M8 13h8M8 17h5" />
+    </svg>
+  );case 'assistant':
       return (
         <svg {...common}>
           <path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" />
@@ -97,6 +104,7 @@ export function Sidebar({ activePage, activeTab, onNavigate, user, onLogout }) {
               type="button"
               className={`fg-nav-item ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.id)}
+              aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
             >
               <NavIcon name={item.icon} />

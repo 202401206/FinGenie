@@ -1773,10 +1773,12 @@ test("Regression 5: mounted App integrates login returnTo -> real DashboardPage 
         "/workspaces/ws-real-42/dashboard",
       );
       assert.ok(
-        view.getByText(/Financial Statement Dashboard/i),
+        view.getByText(
+          /Corporate Balance Sheet Dashboard|Financial Statement Dashboard/i,
+        ),
         "Must render real DashboardPage instead of placeholder",
       );
-      assert.ok(view.getByText(/statement\.csv/i));
+      assert.ok(view.getAllByText(/statement\.csv/i).length > 0);
     });
 
     // 3. Logout where remote revocation fails -> workspace cleared & logout notice visible

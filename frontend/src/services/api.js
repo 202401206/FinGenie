@@ -29,6 +29,7 @@ export class ApiError extends Error {
     attemptId = null,
     operationId = null,
     retryAfterSeconds = null,
+    retryAfter = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -38,6 +39,7 @@ export class ApiError extends Error {
     this.attemptId = attemptId;
     this.operationId = operationId;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -100,7 +102,12 @@ export function setUnauthorizedHandler(handler) {
  * Normalizes FastAPI string, object, and array error shapes.
  * Preserves backend detail message, domain codes, attempt/operation IDs, and Retry-After.
  */
-export function normalizeError(status, data, retryAfter = null) {
+export function normalizeError(
+  status,
+  data,
+  retryAfter = null,
+  rawRetryAfter = null,
+) {
   let code = `http_${status}`;
   let message = "";
   let attemptId = null;
@@ -144,6 +151,15 @@ export function normalizeError(status, data, retryAfter = null) {
     else message = "An unexpected error occurred. Please try again.";
   }
 
+  const retryAfterSeconds =
+    typeof retryAfter === "number" ? retryAfter : parseRetryAfter(retryAfter);
+  const retryAfterHeader =
+    rawRetryAfter !== null && rawRetryAfter !== undefined
+      ? rawRetryAfter
+      : retryAfter !== null && retryAfter !== undefined
+        ? String(retryAfter)
+        : null;
+
   return new ApiError(
     status,
     code,
@@ -151,7 +167,8 @@ export function normalizeError(status, data, retryAfter = null) {
     data?.detail,
     attemptId,
     operationId,
-    retryAfter,
+    retryAfterSeconds,
+    retryAfterHeader,
   );
 }
 
@@ -261,9 +278,15 @@ export async function apiRequest(endpoint, options = {}, explicitToken = null) {
 
   // Handle non-2xx responses
   if (!response.ok) {
-    const retryAfter = parseRetryAfter(response.headers?.get("Retry-After"));
+    const rawRetryAfter = response.headers?.get("Retry-After") ?? null;
+    const retryAfter = parseRetryAfter(rawRetryAfter);
     const errorData = await response.json().catch(() => ({}));
-    const error = normalizeError(response.status, errorData, retryAfter);
+    const error = normalizeError(
+      response.status,
+      errorData,
+      retryAfter,
+      rawRetryAfter,
+    );
 
     // Notify auth provider on 401 on protected requests (except /me to prevent loops)
     // Passes the specific token that failed so the provider only expires matching sessions

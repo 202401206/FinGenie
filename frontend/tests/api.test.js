@@ -496,3 +496,27 @@ test("apiRequest throws aborted ApiError when AbortSignal triggers", async () =>
     global.fetch = originalFetch;
   }
 });
+
+test("apiRequest preserves structured details and readable Retry-After headers", async (t) => {
+  const detail = { code: "rate_limit_unavailable", message: "Try later." };
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json(
+      { detail },
+      { status: 503, headers: { "Retry-After": "17" } },
+    ),
+  );
+  await assert.rejects(
+    apiRequest(
+      "/workspaces/test/summary",
+      { method: "POST", body: "{}" },
+      "fake-token",
+    ),
+    (error) => {
+      assert.equal(error.status, 503);
+      assert.equal(error.code, detail.code);
+      assert.deepEqual(error.rawDetail, detail);
+      assert.equal(error.retryAfter, "17");
+      return true;
+    },
+  );
+});

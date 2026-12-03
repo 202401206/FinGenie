@@ -32,7 +32,10 @@ function normalizePreferences(data) {
   };
 }
 
-export default function SettingsPage() {
+export default function SettingsPage({
+  onDeletionState,
+  resumeDeletionWithoutKey = false,
+}) {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
 
@@ -260,6 +263,7 @@ export default function SettingsPage() {
       }
 
       setDeleting(true);
+      onDeletionState?.(accountId, omitKey ? "resume" : "pending");
       setDeleteError("");
       setNotice("");
 
@@ -314,15 +318,18 @@ export default function SettingsPage() {
         );
         setPendingDeletionKey(details.operation_id);
         setResumeWithoutKey(false);
+        onDeletionState?.(accountId, "pending");
       } else if (error.code === "data_deletion_in_progress") {
         localStorage.removeItem(deletionStorageKey);
         setPendingDeletionKey("");
         setResumeWithoutKey(true);
+        onDeletionState?.(accountId, "resume");
       } else if (error.code === "deletion_request_outdated") {
         localStorage.removeItem(deletionStorageKey);
         setPendingDeletionKey("");
         setResumeWithoutKey(false);
         setShowDeleteConfirmation(true);
+        onDeletionState?.(accountId, null);
       }
 
       setDeleteError(
@@ -343,7 +350,7 @@ export default function SettingsPage() {
 
   function handleResumeDeletion() {
     setDeleteError("");
-    performDataDeletion({ omitKey: resumeWithoutKey });
+    performDataDeletion({ omitKey: resumeWithoutKey || resumeDeletionWithoutKey });
   }
 
   return (
@@ -626,7 +633,7 @@ export default function SettingsPage() {
           </p>
         )}
 
-        {(pendingDeletionKey || resumeWithoutKey) && (
+        {(pendingDeletionKey || resumeWithoutKey || resumeDeletionWithoutKey) && (
           <div className="delete-confirmation">
             <h3>Deletion needs to be resumed</h3>
             <p>
