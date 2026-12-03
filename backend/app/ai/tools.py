@@ -83,7 +83,7 @@ def merge_source_refs(tool_results: list["ToolResult"]) -> list[SourceRefModel]:
 
     return [
         SourceRefModel(
-            document_id=doc_id,
+            document_id=str(doc_id or ""),
             sheet_name=sheet,
             source_rows=sorted(list(rows)),
             field_paths=paths,
@@ -864,12 +864,16 @@ def _execute_compare_months(
     name: str,
     arguments: dict[str, Any],
     data: dict[str, Any],
+    *,
+    report: dict[str, Any] | None = None,
 ) -> ToolResult:
     if bank_kpis is None or not hasattr(bank_kpis, "calculate_monthly_cash_flow"):
         raise ToolExecutionError("Monthly cash flow module is not available.")
     month_a = str(arguments.get("month_a") or "").strip()
     month_b = str(arguments.get("month_b") or "").strip()
-    report = bank_kpis.calculate_monthly_cash_flow(data)
+    supplied_report = report is not None
+    if report is None:
+        report = bank_kpis.calculate_monthly_cash_flow(data)
     if report.get("status") != "available":
         return _report_dict_to_tool_result(name, report)
 
@@ -881,7 +885,11 @@ def _execute_compare_months(
             unit=str(report.get("currency") or "unknown"),
             calculation_id="bank.compare_months.v1",
             status="unavailable",
-            reason=f"Requested months ({month_a}, {month_b}) not found in statement.",
+            reason=(
+                "The requested months are not both present in the statement."
+                if supplied_report
+                else f"Requested months ({month_a}, {month_b}) not found in statement."
+            ),
         )
 
     a, b = by_month[month_a], by_month[month_b]

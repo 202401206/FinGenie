@@ -1,0 +1,2296 @@
+{
+  "breakdown": {
+    "request": {
+      "message": "Show my spending categories",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "Top spending category is Other at INR 1800 (75.00%).",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "Top spending category is Other at INR 1800 (75.00%)."
+        },
+        {
+          "type": "chart",
+          "id": "chart_1",
+          "chart": {
+            "id": "spending_by_category",
+            "title": "Spending by Category",
+            "chart_type": "donut",
+            "unit": "INR",
+            "status": "available",
+            "reason": null,
+            "labels": [
+              "Food and Groceries",
+              "Other"
+            ],
+            "series": [
+              {
+                "key": "amount",
+                "label": "Amount",
+                "data": [
+                  600,
+                  1800
+                ],
+                "percentages": [
+                  25.00,
+                  75.00
+                ]
+              }
+            ],
+            "calculation_id": "bank.spending_categories.v1",
+            "source_refs": [
+              {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  7,
+                  8,
+                  9,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  19,
+                  20
+                ],
+                "field_paths": [
+                  "transactions[2].description",
+                  "transactions[2].debit",
+                  "transactions[3].description",
+                  "transactions[3].debit",
+                  "transactions[4].description",
+                  "transactions[4].debit",
+                  "transactions[7].description",
+                  "transactions[7].debit",
+                  "transactions[8].description",
+                  "transactions[8].debit",
+                  "transactions[9].description",
+                  "transactions[9].debit",
+                  "transactions[12].description",
+                  "transactions[12].debit",
+                  "transactions[13].description",
+                  "transactions[13].debit",
+                  "transactions[14].description",
+                  "transactions[14].debit",
+                  "transactions[1].description",
+                  "transactions[1].debit",
+                  "transactions[6].description",
+                  "transactions[6].debit",
+                  "transactions[11].description",
+                  "transactions[11].debit"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": "table_2",
+          "table": {
+            "id": "spending_categories_table",
+            "title": "Category Breakdown",
+            "columns": [
+              {
+                "key": "category",
+                "label": "Category",
+                "type": "string",
+                "unit": null
+              },
+              {
+                "key": "amount",
+                "label": "Amount",
+                "type": "currency",
+                "unit": "INR"
+              },
+              {
+                "key": "percentage",
+                "label": "Share %",
+                "type": "percent",
+                "unit": null
+              },
+              {
+                "key": "transaction_count",
+                "label": "Count",
+                "type": "number",
+                "unit": null
+              }
+            ],
+            "rows": [
+              {
+                "category": "Food and Groceries",
+                "amount": 600,
+                "percentage": 25.00,
+                "transaction_count": 9,
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      8,
+                      9,
+                      10,
+                      13,
+                      14,
+                      15,
+                      18,
+                      19,
+                      20
+                    ],
+                    "field_paths": [
+                      "transactions[2].description",
+                      "transactions[2].debit",
+                      "transactions[3].description",
+                      "transactions[3].debit",
+                      "transactions[4].description",
+                      "transactions[4].debit",
+                      "transactions[7].description",
+                      "transactions[7].debit",
+                      "transactions[8].description",
+                      "transactions[8].debit",
+                      "transactions[9].description",
+                      "transactions[9].debit",
+                      "transactions[12].description",
+                      "transactions[12].debit",
+                      "transactions[13].description",
+                      "transactions[13].debit",
+                      "transactions[14].description",
+                      "transactions[14].debit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "category": "Other",
+                "amount": 1800,
+                "percentage": 75.00,
+                "transaction_count": 3,
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      7,
+                      12,
+                      17
+                    ],
+                    "field_paths": [
+                      "transactions[1].description",
+                      "transactions[1].debit",
+                      "transactions[6].description",
+                      "transactions[6].debit",
+                      "transactions[11].description",
+                      "transactions[11].debit"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "status": "available",
+            "reason": null,
+            "calculation_id": "bank.spending_categories.v1",
+            "source_refs": [
+              {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  7,
+                  8,
+                  9,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  19,
+                  20
+                ],
+                "field_paths": [
+                  "transactions[2].description",
+                  "transactions[2].debit",
+                  "transactions[3].description",
+                  "transactions[3].debit",
+                  "transactions[4].description",
+                  "transactions[4].debit",
+                  "transactions[7].description",
+                  "transactions[7].debit",
+                  "transactions[8].description",
+                  "transactions[8].debit",
+                  "transactions[9].description",
+                  "transactions[9].debit",
+                  "transactions[12].description",
+                  "transactions[12].debit",
+                  "transactions[13].description",
+                  "transactions[13].debit",
+                  "transactions[14].description",
+                  "transactions[14].debit",
+                  "transactions[1].description",
+                  "transactions[1].debit",
+                  "transactions[6].description",
+                  "transactions[6].debit",
+                  "transactions[11].description",
+                  "transactions[11].debit"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Simulate 20% cut",
+          "prompt": "What if I reduce my top spending category by 20%?",
+          "action_type": "scenario"
+        },
+        {
+          "label": "Check anomalies",
+          "prompt": "Flag any unusual or duplicate transactions",
+          "action_type": "query"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.spending_categories.v1"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            7,
+            8,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20
+          ],
+          "field_paths": [
+            "transactions[2].description",
+            "transactions[2].debit",
+            "transactions[3].description",
+            "transactions[3].debit",
+            "transactions[4].description",
+            "transactions[4].debit",
+            "transactions[7].description",
+            "transactions[7].debit",
+            "transactions[8].description",
+            "transactions[8].debit",
+            "transactions[9].description",
+            "transactions[9].debit",
+            "transactions[12].description",
+            "transactions[12].debit",
+            "transactions[13].description",
+            "transactions[13].debit",
+            "transactions[14].description",
+            "transactions[14].debit",
+            "transactions[1].description",
+            "transactions[1].debit",
+            "transactions[6].description",
+            "transactions[6].debit",
+            "transactions[11].description",
+            "transactions[11].debit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "debits": {
+    "request": {
+      "message": "What are my total debits?",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "Total debits (2026-01-01 to 2026-03-31): INR 2400.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "Total debits (2026-01-01 to 2026-03-31): INR 2400."
+        },
+        {
+          "type": "metrics",
+          "id": "metrics_0",
+          "title": "Verified Metrics",
+          "items": [
+            {
+              "id": "bank_total_debit",
+              "label": "Total Debit",
+              "value": 2400,
+              "unit": "INR",
+              "description": "Verified calculation (bank.total_debit.v1).",
+              "status": "available",
+              "reason": null,
+              "calculation_id": "bank.total_debit.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    7,
+                    8,
+                    9,
+                    10,
+                    12,
+                    13,
+                    14,
+                    15,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Spending breakdown",
+          "prompt": "Show my spending categories",
+          "action_type": "query"
+        },
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Simulate 20% cut",
+          "prompt": "What if I reduce my top spending category by 20%?",
+          "action_type": "scenario"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.total_debit.v1"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            7,
+            8,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20
+          ],
+          "field_paths": [
+            "transactions[1].debit",
+            "transactions[2].debit",
+            "transactions[3].debit",
+            "transactions[4].debit",
+            "transactions[6].debit",
+            "transactions[7].debit",
+            "transactions[8].debit",
+            "transactions[9].debit",
+            "transactions[11].debit",
+            "transactions[12].debit",
+            "transactions[13].debit",
+            "transactions[14].debit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "transactions": {
+    "request": {
+      "message": "Why is that so high?",
+      "history": [
+        {
+          "role": "user",
+          "content": "Show my spending categories"
+        },
+        {
+          "role": "assistant",
+          "content": "Top spending category is Other at INR 1800 (75.00%)."
+        }
+      ]
+    },
+    "response": {
+      "version": "2.0",
+      "text": "Other: 3 recorded debit entries totaling INR 1800.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "Other: 3 recorded debit entries totaling INR 1800."
+        },
+        {
+          "type": "chart",
+          "id": "chart_1",
+          "chart": {
+            "id": "spending_by_category",
+            "title": "Spending by Category",
+            "chart_type": "donut",
+            "unit": "INR",
+            "status": "available",
+            "reason": null,
+            "labels": [
+              "Food and Groceries",
+              "Other"
+            ],
+            "series": [
+              {
+                "key": "amount",
+                "label": "Amount",
+                "data": [
+                  600,
+                  1800
+                ],
+                "percentages": [
+                  25.00,
+                  75.00
+                ]
+              }
+            ],
+            "calculation_id": "bank.spending_categories.v1",
+            "source_refs": [
+              {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  7,
+                  8,
+                  9,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  19,
+                  20
+                ],
+                "field_paths": [
+                  "transactions[2].description",
+                  "transactions[2].debit",
+                  "transactions[3].description",
+                  "transactions[3].debit",
+                  "transactions[4].description",
+                  "transactions[4].debit",
+                  "transactions[7].description",
+                  "transactions[7].debit",
+                  "transactions[8].description",
+                  "transactions[8].debit",
+                  "transactions[9].description",
+                  "transactions[9].debit",
+                  "transactions[12].description",
+                  "transactions[12].debit",
+                  "transactions[13].description",
+                  "transactions[13].debit",
+                  "transactions[14].description",
+                  "transactions[14].debit",
+                  "transactions[1].description",
+                  "transactions[1].debit",
+                  "transactions[6].description",
+                  "transactions[6].debit",
+                  "transactions[11].description",
+                  "transactions[11].debit"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "table",
+          "id": "table_2",
+          "table": {
+            "id": "spending_categories_table",
+            "title": "Category Breakdown",
+            "columns": [
+              {
+                "key": "category",
+                "label": "Category",
+                "type": "string",
+                "unit": null
+              },
+              {
+                "key": "amount",
+                "label": "Amount",
+                "type": "currency",
+                "unit": "INR"
+              },
+              {
+                "key": "percentage",
+                "label": "Share %",
+                "type": "percent",
+                "unit": null
+              },
+              {
+                "key": "transaction_count",
+                "label": "Count",
+                "type": "number",
+                "unit": null
+              }
+            ],
+            "rows": [
+              {
+                "category": "Food and Groceries",
+                "amount": 600,
+                "percentage": 25.00,
+                "transaction_count": 9,
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      8,
+                      9,
+                      10,
+                      13,
+                      14,
+                      15,
+                      18,
+                      19,
+                      20
+                    ],
+                    "field_paths": [
+                      "transactions[2].description",
+                      "transactions[2].debit",
+                      "transactions[3].description",
+                      "transactions[3].debit",
+                      "transactions[4].description",
+                      "transactions[4].debit",
+                      "transactions[7].description",
+                      "transactions[7].debit",
+                      "transactions[8].description",
+                      "transactions[8].debit",
+                      "transactions[9].description",
+                      "transactions[9].debit",
+                      "transactions[12].description",
+                      "transactions[12].debit",
+                      "transactions[13].description",
+                      "transactions[13].debit",
+                      "transactions[14].description",
+                      "transactions[14].debit"
+                    ]
+                  }
+                ]
+              },
+              {
+                "category": "Other",
+                "amount": 1800,
+                "percentage": 75.00,
+                "transaction_count": 3,
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      7,
+                      12,
+                      17
+                    ],
+                    "field_paths": [
+                      "transactions[1].description",
+                      "transactions[1].debit",
+                      "transactions[6].description",
+                      "transactions[6].debit",
+                      "transactions[11].description",
+                      "transactions[11].debit"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "status": "available",
+            "reason": null,
+            "calculation_id": "bank.spending_categories.v1",
+            "source_refs": [
+              {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  7,
+                  8,
+                  9,
+                  10,
+                  12,
+                  13,
+                  14,
+                  15,
+                  17,
+                  18,
+                  19,
+                  20
+                ],
+                "field_paths": [
+                  "transactions[2].description",
+                  "transactions[2].debit",
+                  "transactions[3].description",
+                  "transactions[3].debit",
+                  "transactions[4].description",
+                  "transactions[4].debit",
+                  "transactions[7].description",
+                  "transactions[7].debit",
+                  "transactions[8].description",
+                  "transactions[8].debit",
+                  "transactions[9].description",
+                  "transactions[9].debit",
+                  "transactions[12].description",
+                  "transactions[12].debit",
+                  "transactions[13].description",
+                  "transactions[13].debit",
+                  "transactions[14].description",
+                  "transactions[14].debit",
+                  "transactions[1].description",
+                  "transactions[1].debit",
+                  "transactions[6].description",
+                  "transactions[6].debit",
+                  "transactions[11].description",
+                  "transactions[11].debit"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "transactions",
+          "id": "txs_3",
+          "title": "Matching Transactions",
+          "currency": "INR",
+          "total_count": 3,
+          "items": [
+            {
+              "date": "2026-01-10",
+              "description": "Synthetic streaming subscription",
+              "amount": 600,
+              "direction": "debit",
+              "category": "Other",
+              "flags": [],
+              "source_ref": {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  7
+                ],
+                "field_paths": []
+              }
+            },
+            {
+              "date": "2026-02-10",
+              "description": "Synthetic streaming subscription",
+              "amount": 600,
+              "direction": "debit",
+              "category": "Other",
+              "flags": [],
+              "source_ref": {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  12
+                ],
+                "field_paths": []
+              }
+            },
+            {
+              "date": "2026-03-10",
+              "description": "Synthetic streaming subscription",
+              "amount": 600,
+              "direction": "debit",
+              "category": "Other",
+              "flags": [],
+              "source_ref": {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  17
+                ],
+                "field_paths": []
+              }
+            }
+          ],
+          "calculation_id": "bank.query_transactions.v1"
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Simulate 20% cut",
+          "prompt": "What if I reduce my top spending category by 20%?",
+          "action_type": "scenario"
+        },
+        {
+          "label": "Check anomalies",
+          "prompt": "Flag any unusual or duplicate transactions",
+          "action_type": "query"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.spending_categories.v1",
+        "bank.query_transactions.v1"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            7,
+            8,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            17,
+            18,
+            19,
+            20
+          ],
+          "field_paths": [
+            "transactions[2].description",
+            "transactions[2].debit",
+            "transactions[3].description",
+            "transactions[3].debit",
+            "transactions[4].description",
+            "transactions[4].debit",
+            "transactions[7].description",
+            "transactions[7].debit",
+            "transactions[8].description",
+            "transactions[8].debit",
+            "transactions[9].description",
+            "transactions[9].debit",
+            "transactions[12].description",
+            "transactions[12].debit",
+            "transactions[13].description",
+            "transactions[13].debit",
+            "transactions[14].description",
+            "transactions[14].debit",
+            "transactions[1].description",
+            "transactions[1].debit",
+            "transactions[6].description",
+            "transactions[6].debit",
+            "transactions[11].description",
+            "transactions[11].debit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "flags": {
+    "request": {
+      "message": "Flag unusual or duplicate transactions",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "These rules identify entries to review. A flag does not establish an erroneous charge or fraud.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "These rules identify entries to review. A flag does not establish an erroneous charge or fraud."
+        },
+        {
+          "type": "table",
+          "id": "table_1",
+          "table": {
+            "id": "duplicate_groups",
+            "title": "Potential Duplicate Transactions",
+            "columns": [
+              {
+                "key": "group_id",
+                "label": "Group",
+                "type": "string",
+                "unit": null
+              },
+              {
+                "key": "date",
+                "label": "Date",
+                "type": "date",
+                "unit": null
+              },
+              {
+                "key": "direction",
+                "label": "Direction",
+                "type": "string",
+                "unit": null
+              },
+              {
+                "key": "amount",
+                "label": "Amount",
+                "type": "currency",
+                "unit": "INR"
+              }
+            ],
+            "rows": [
+              {
+                "group_id": "dup-group-1",
+                "date": "2026-01-15",
+                "direction": "debit",
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      8,
+                      9
+                    ],
+                    "field_paths": [
+                      "transactions[2].description",
+                      "transactions[2].debit",
+                      "transactions[3].description",
+                      "transactions[3].debit"
+                    ]
+                  }
+                ],
+                "amount": 50
+              },
+              {
+                "group_id": "dup-group-2",
+                "date": "2026-02-15",
+                "direction": "debit",
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      13,
+                      14
+                    ],
+                    "field_paths": [
+                      "transactions[7].description",
+                      "transactions[7].debit",
+                      "transactions[8].description",
+                      "transactions[8].debit"
+                    ]
+                  }
+                ],
+                "amount": 50
+              },
+              {
+                "group_id": "dup-group-3",
+                "date": "2026-03-15",
+                "direction": "debit",
+                "source_refs": [
+                  {
+                    "document_id": "30000000-0000-4000-8000-000000000001",
+                    "sheet_name": null,
+                    "source_rows": [
+                      18,
+                      19
+                    ],
+                    "field_paths": [
+                      "transactions[12].description",
+                      "transactions[12].debit",
+                      "transactions[13].description",
+                      "transactions[13].debit"
+                    ]
+                  }
+                ],
+                "amount": 50
+              }
+            ],
+            "status": "available",
+            "reason": null,
+            "calculation_id": "bank.duplicate_transactions.v1",
+            "source_refs": [
+              {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [
+                  8,
+                  9,
+                  13,
+                  14,
+                  18,
+                  19
+                ],
+                "field_paths": [
+                  "transactions[2].description",
+                  "transactions[2].debit",
+                  "transactions[3].description",
+                  "transactions[3].debit",
+                  "transactions[7].description",
+                  "transactions[7].debit",
+                  "transactions[8].description",
+                  "transactions[8].debit",
+                  "transactions[12].description",
+                  "transactions[12].debit",
+                  "transactions[13].description",
+                  "transactions[13].debit"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "type": "findings",
+          "id": "findings_2",
+          "items": [
+            {
+              "id": "duplicate_groups",
+              "title": "Statement entries flagged for review",
+              "explanation": "The rules flagged similar or unusual entries. Verify the context before drawing a conclusion.",
+              "importance": "medium",
+              "category": "anomalies",
+              "supporting_metrics": [],
+              "calculation_ids": [
+                "bank.duplicate_transactions.v1"
+              ],
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    8,
+                    9,
+                    13,
+                    14,
+                    18,
+                    19
+                  ],
+                  "field_paths": [
+                    "transactions[2].description",
+                    "transactions[2].debit",
+                    "transactions[3].description",
+                    "transactions[3].debit",
+                    "transactions[7].description",
+                    "transactions[7].debit",
+                    "transactions[8].description",
+                    "transactions[8].debit",
+                    "transactions[12].description",
+                    "transactions[12].debit",
+                    "transactions[13].description",
+                    "transactions[13].debit"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "recommendations",
+          "id": "recommendations_3",
+          "items": [
+            {
+              "id": "review_duplicate_groups",
+              "title": "Check flagged entries",
+              "action": "Compare the flagged entries with receipts and expected payments.",
+              "reasoning": "Matching or unusual patterns can occur in valid transactions.",
+              "priority": "medium",
+              "potential_impact": null,
+              "calculation_ids": [
+                "bank.duplicate_transactions.v1"
+              ],
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    8,
+                    9,
+                    13,
+                    14,
+                    18,
+                    19
+                  ],
+                  "field_paths": [
+                    "transactions[2].description",
+                    "transactions[2].debit",
+                    "transactions[3].description",
+                    "transactions[3].debit",
+                    "transactions[7].description",
+                    "transactions[7].debit",
+                    "transactions[8].description",
+                    "transactions[8].debit",
+                    "transactions[12].description",
+                    "transactions[12].debit",
+                    "transactions[13].description",
+                    "transactions[13].debit"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "id": "table_4",
+          "table": {
+            "id": "unusual_transactions",
+            "title": "Unusual Transactions",
+            "columns": [
+              {
+                "key": "date",
+                "label": "Date",
+                "type": "date",
+                "unit": null
+              },
+              {
+                "key": "description",
+                "label": "Description",
+                "type": "string",
+                "unit": null
+              },
+              {
+                "key": "amount",
+                "label": "Amount",
+                "type": "currency",
+                "unit": "INR"
+              },
+              {
+                "key": "reasons",
+                "label": "Reasons",
+                "type": "string",
+                "unit": null
+              }
+            ],
+            "rows": [],
+            "status": "available",
+            "reason": null,
+            "calculation_id": "bank.unusual_transactions.v1",
+            "source_refs": [
+              {
+                "document_id": "30000000-0000-4000-8000-000000000001",
+                "sheet_name": null,
+                "source_rows": [],
+                "field_paths": []
+              }
+            ]
+          }
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Spending breakdown",
+          "prompt": "Show my spending categories",
+          "action_type": "query"
+        },
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Simulate 20% cut",
+          "prompt": "What if I reduce my top spending category by 20%?",
+          "action_type": "scenario"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.duplicate_transactions.v1",
+        "bank.unusual_transactions.v1"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            8,
+            9,
+            13,
+            14,
+            18,
+            19
+          ],
+          "field_paths": [
+            "transactions[2].description",
+            "transactions[2].debit",
+            "transactions[3].description",
+            "transactions[3].debit",
+            "transactions[7].description",
+            "transactions[7].debit",
+            "transactions[8].description",
+            "transactions[8].debit",
+            "transactions[12].description",
+            "transactions[12].debit",
+            "transactions[13].description",
+            "transactions[13].debit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "unavailable": {
+    "request": {
+      "message": "What is my credit score?",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "I can only analyze verified data inside your uploaded financial document.",
+      "blocks": [
+        {
+          "type": "unavailable",
+          "id": "unavail_1",
+          "topic": "external_data",
+          "status": "unavailable",
+          "reason": "External data such as credit scores, stock prices, or tax rules is not in your workspace document.",
+          "limitations": [
+            "FinGenie only answers from verified workspace documents."
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Spending breakdown",
+          "prompt": "Show my spending categories",
+          "action_type": "query"
+        },
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Simulate 20% cut",
+          "prompt": "What if I reduce my top spending category by 20%?",
+          "action_type": "scenario"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [],
+      "source_refs": [],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "total_scenario": {
+    "request": {
+      "message": "What if I reduce spending by 20%?",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "The modeled debit reduction is INR 480.00. With other flows fixed, net cash flow would be INR -420.00 for the same period.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "The modeled debit reduction is INR 480.00. With other flows fixed, net cash flow would be INR -420.00 for the same period."
+        },
+        {
+          "type": "scenario",
+          "id": "scenario_1",
+          "title": "Statement debit scenario",
+          "description": "Models a change within the recorded reporting period.",
+          "scenario_id": "total_debits",
+          "operation": "reduce_debits_percent_v1",
+          "target_label": "All recorded debits",
+          "period": {
+            "start": "2026-01-01",
+            "end": "2026-03-31"
+          },
+          "assumptions": [
+            "Recorded credits and all other debits stay fixed.",
+            "This is a conditional replay of the statement, not a future forecast."
+          ],
+          "verified_inputs": [
+            {
+              "key": "target_spend",
+              "label": "Target recorded debits",
+              "value": 2400,
+              "unit": "INR",
+              "calculation_id": "bank.total_debit.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    7,
+                    8,
+                    9,
+                    10,
+                    12,
+                    13,
+                    14,
+                    15,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "current_total_debit",
+              "label": "Total recorded debits",
+              "value": 2400,
+              "unit": "INR",
+              "calculation_id": "bank.total_debit.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    7,
+                    8,
+                    9,
+                    10,
+                    12,
+                    13,
+                    14,
+                    15,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "current_net_cash_flow",
+              "label": "Recorded net cash flow",
+              "value": -900,
+              "unit": "INR",
+              "calculation_id": "bank.net_cash_flow.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[0].credit",
+                    "transactions[5].credit",
+                    "transactions[10].credit",
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "key": "reduce_percent",
+              "label": "Reduction",
+              "type": "number",
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "step": 0.01,
+              "default": 20,
+              "current_value": 20
+            }
+          ],
+          "formulas": [
+            "estimated_savings = rounded reduction of target_spend",
+            "projected_total_debit = current_total_debit - estimated_savings",
+            "projected_net_cash_flow = current_net_cash_flow + estimated_savings"
+          ],
+          "results": [
+            {
+              "key": "estimated_savings",
+              "label": "Conditional debit reduction",
+              "value": 480.00,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            },
+            {
+              "key": "projected_total_debit",
+              "label": "Adjusted debits",
+              "value": 1920.00,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            },
+            {
+              "key": "projected_net_cash_flow",
+              "label": "Adjusted net cash flow",
+              "value": -420.00,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            }
+          ],
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                7,
+                8,
+                9,
+                10,
+                12,
+                13,
+                14,
+                15,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                7,
+                8,
+                9,
+                10,
+                12,
+                13,
+                14,
+                15,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[0].credit",
+                "transactions[5].credit",
+                "transactions[10].credit",
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            }
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Spending breakdown",
+          "prompt": "Show my spending categories",
+          "action_type": "query"
+        },
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Check anomalies",
+          "prompt": "Flag any unusual or duplicate transactions",
+          "action_type": "query"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.simulate_scenario.v2"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "field_paths": [
+            "transactions[1].debit",
+            "transactions[2].debit",
+            "transactions[3].debit",
+            "transactions[4].debit",
+            "transactions[6].debit",
+            "transactions[7].debit",
+            "transactions[8].debit",
+            "transactions[9].debit",
+            "transactions[11].debit",
+            "transactions[12].debit",
+            "transactions[13].debit",
+            "transactions[14].debit",
+            "transactions[0].credit",
+            "transactions[5].credit",
+            "transactions[10].credit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "category_scenario": {
+    "request": {
+      "message": "What if I reduce Food and Groceries by 12.50%?",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "The modeled debit reduction is INR 75.00. With other flows fixed, net cash flow would be INR -825.00 for the same period.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "The modeled debit reduction is INR 75.00. With other flows fixed, net cash flow would be INR -825.00 for the same period."
+        },
+        {
+          "type": "scenario",
+          "id": "scenario_1",
+          "title": "Statement debit scenario",
+          "description": "Models a change within the recorded reporting period.",
+          "scenario_id": "category_debits",
+          "operation": "reduce_debits_percent_v1",
+          "target_label": "Food and Groceries",
+          "period": {
+            "start": "2026-01-01",
+            "end": "2026-03-31"
+          },
+          "assumptions": [
+            "Recorded credits and all other debits stay fixed.",
+            "This is a conditional replay of the statement, not a future forecast."
+          ],
+          "verified_inputs": [
+            {
+              "key": "target_spend",
+              "label": "Target recorded debits",
+              "value": 600,
+              "unit": "INR",
+              "calculation_id": "bank.spending_categories.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    8,
+                    9,
+                    10,
+                    13,
+                    14,
+                    15,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[2].description",
+                    "transactions[2].debit",
+                    "transactions[3].description",
+                    "transactions[3].debit",
+                    "transactions[4].description",
+                    "transactions[4].debit",
+                    "transactions[7].description",
+                    "transactions[7].debit",
+                    "transactions[8].description",
+                    "transactions[8].debit",
+                    "transactions[9].description",
+                    "transactions[9].debit",
+                    "transactions[12].description",
+                    "transactions[12].debit",
+                    "transactions[13].description",
+                    "transactions[13].debit",
+                    "transactions[14].description",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "current_total_debit",
+              "label": "Total recorded debits",
+              "value": 2400,
+              "unit": "INR",
+              "calculation_id": "bank.total_debit.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    7,
+                    8,
+                    9,
+                    10,
+                    12,
+                    13,
+                    14,
+                    15,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "current_net_cash_flow",
+              "label": "Recorded net cash flow",
+              "value": -900,
+              "unit": "INR",
+              "calculation_id": "bank.net_cash_flow.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[0].credit",
+                    "transactions[5].credit",
+                    "transactions[10].credit",
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [
+            {
+              "key": "reduce_percent",
+              "label": "Reduction",
+              "type": "number",
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "step": 0.01,
+              "default": 12.50,
+              "current_value": 12.50
+            }
+          ],
+          "formulas": [
+            "estimated_savings = rounded reduction of target_spend",
+            "projected_total_debit = current_total_debit - estimated_savings",
+            "projected_net_cash_flow = current_net_cash_flow + estimated_savings"
+          ],
+          "results": [
+            {
+              "key": "estimated_savings",
+              "label": "Conditional debit reduction",
+              "value": 75.00,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            },
+            {
+              "key": "projected_total_debit",
+              "label": "Adjusted debits",
+              "value": 2325.00,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            },
+            {
+              "key": "projected_net_cash_flow",
+              "label": "Adjusted net cash flow",
+              "value": -825.00,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            }
+          ],
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                8,
+                9,
+                10,
+                13,
+                14,
+                15,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[2].description",
+                "transactions[2].debit",
+                "transactions[3].description",
+                "transactions[3].debit",
+                "transactions[4].description",
+                "transactions[4].debit",
+                "transactions[7].description",
+                "transactions[7].debit",
+                "transactions[8].description",
+                "transactions[8].debit",
+                "transactions[9].description",
+                "transactions[9].debit",
+                "transactions[12].description",
+                "transactions[12].debit",
+                "transactions[13].description",
+                "transactions[13].debit",
+                "transactions[14].description",
+                "transactions[14].debit"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                7,
+                8,
+                9,
+                10,
+                12,
+                13,
+                14,
+                15,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[0].credit",
+                "transactions[5].credit",
+                "transactions[10].credit",
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            }
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Spending breakdown",
+          "prompt": "Show my spending categories",
+          "action_type": "query"
+        },
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Check anomalies",
+          "prompt": "Flag any unusual or duplicate transactions",
+          "action_type": "query"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.simulate_scenario.v2"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "field_paths": [
+            "transactions[2].description",
+            "transactions[2].debit",
+            "transactions[3].description",
+            "transactions[3].debit",
+            "transactions[4].description",
+            "transactions[4].debit",
+            "transactions[7].description",
+            "transactions[7].debit",
+            "transactions[8].description",
+            "transactions[8].debit",
+            "transactions[9].description",
+            "transactions[9].debit",
+            "transactions[12].description",
+            "transactions[12].debit",
+            "transactions[13].description",
+            "transactions[13].debit",
+            "transactions[14].description",
+            "transactions[14].debit",
+            "transactions[1].debit",
+            "transactions[6].debit",
+            "transactions[11].debit",
+            "transactions[0].credit",
+            "transactions[5].credit",
+            "transactions[10].credit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  },
+  "recurring_scenario": {
+    "request": {
+      "message": "Cancel synthetic streaming",
+      "history": []
+    },
+    "response": {
+      "version": "2.0",
+      "text": "The modeled debit reduction is INR 1800. With other flows fixed, net cash flow would be INR 900 for the same period.",
+      "blocks": [
+        {
+          "type": "text",
+          "id": "txt_0",
+          "markdown": "The modeled debit reduction is INR 1800. With other flows fixed, net cash flow would be INR 900 for the same period."
+        },
+        {
+          "type": "scenario",
+          "id": "scenario_1",
+          "title": "Statement debit scenario",
+          "description": "Models a change within the recorded reporting period.",
+          "scenario_id": "recurring_debits",
+          "operation": "cancel_recurring_debits_v1",
+          "target_label": "Synthetic streaming subscription",
+          "period": {
+            "start": "2026-01-01",
+            "end": "2026-03-31"
+          },
+          "assumptions": [
+            "Recorded credits and all other debits stay fixed.",
+            "This is a conditional replay of the statement, not a future forecast."
+          ],
+          "verified_inputs": [
+            {
+              "key": "target_spend",
+              "label": "Target recorded debits",
+              "value": 1800,
+              "unit": "INR",
+              "calculation_id": "bank.recurring_transactions.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    7,
+                    12,
+                    17
+                  ],
+                  "field_paths": [
+                    "transactions[1].description",
+                    "transactions[1].debit",
+                    "transactions[6].description",
+                    "transactions[6].debit",
+                    "transactions[11].description",
+                    "transactions[11].debit"
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "current_total_debit",
+              "label": "Total recorded debits",
+              "value": 2400,
+              "unit": "INR",
+              "calculation_id": "bank.total_debit.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    7,
+                    8,
+                    9,
+                    10,
+                    12,
+                    13,
+                    14,
+                    15,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            },
+            {
+              "key": "current_net_cash_flow",
+              "label": "Recorded net cash flow",
+              "value": -900,
+              "unit": "INR",
+              "calculation_id": "bank.net_cash_flow.v1",
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": null,
+                  "source_rows": [
+                    6,
+                    7,
+                    8,
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "field_paths": [
+                    "transactions[0].credit",
+                    "transactions[5].credit",
+                    "transactions[10].credit",
+                    "transactions[1].debit",
+                    "transactions[2].debit",
+                    "transactions[3].debit",
+                    "transactions[4].debit",
+                    "transactions[6].debit",
+                    "transactions[7].debit",
+                    "transactions[8].debit",
+                    "transactions[9].debit",
+                    "transactions[11].debit",
+                    "transactions[12].debit",
+                    "transactions[13].debit",
+                    "transactions[14].debit"
+                  ]
+                }
+              ]
+            }
+          ],
+          "parameters": [],
+          "formulas": [
+            "estimated_savings = target_spend",
+            "projected_total_debit = current_total_debit - estimated_savings",
+            "projected_net_cash_flow = current_net_cash_flow + estimated_savings"
+          ],
+          "results": [
+            {
+              "key": "estimated_savings",
+              "label": "Conditional debit reduction",
+              "value": 1800,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            },
+            {
+              "key": "projected_total_debit",
+              "label": "Adjusted debits",
+              "value": 600,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            },
+            {
+              "key": "projected_net_cash_flow",
+              "label": "Adjusted net cash flow",
+              "value": 900,
+              "unit": "INR",
+              "calculation_id": "bank.simulate_scenario.v2"
+            }
+          ],
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                7,
+                12,
+                17
+              ],
+              "field_paths": [
+                "transactions[1].description",
+                "transactions[1].debit",
+                "transactions[6].description",
+                "transactions[6].debit",
+                "transactions[11].description",
+                "transactions[11].debit"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                7,
+                8,
+                9,
+                10,
+                12,
+                13,
+                14,
+                15,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": null,
+              "source_rows": [
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+              ],
+              "field_paths": [
+                "transactions[0].credit",
+                "transactions[5].credit",
+                "transactions[10].credit",
+                "transactions[1].debit",
+                "transactions[2].debit",
+                "transactions[3].debit",
+                "transactions[4].debit",
+                "transactions[6].debit",
+                "transactions[7].debit",
+                "transactions[8].debit",
+                "transactions[9].debit",
+                "transactions[11].debit",
+                "transactions[12].debit",
+                "transactions[13].debit",
+                "transactions[14].debit"
+              ]
+            }
+          ]
+        }
+      ],
+      "suggestions": [
+        {
+          "label": "Spending breakdown",
+          "prompt": "Show my spending categories",
+          "action_type": "query"
+        },
+        {
+          "label": "Monthly cash flow",
+          "prompt": "Break down my monthly cash flow",
+          "action_type": "query"
+        },
+        {
+          "label": "Check anomalies",
+          "prompt": "Flag any unusual or duplicate transactions",
+          "action_type": "query"
+        }
+      ],
+      "limitations": [],
+      "calculation_ids": [
+        "bank.simulate_scenario.v2"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": null,
+          "source_rows": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "field_paths": [
+            "transactions[1].description",
+            "transactions[1].debit",
+            "transactions[6].description",
+            "transactions[6].debit",
+            "transactions[11].description",
+            "transactions[11].debit",
+            "transactions[2].debit",
+            "transactions[3].debit",
+            "transactions[4].debit",
+            "transactions[7].debit",
+            "transactions[8].debit",
+            "transactions[9].debit",
+            "transactions[12].debit",
+            "transactions[13].debit",
+            "transactions[14].debit",
+            "transactions[0].credit",
+            "transactions[5].credit",
+            "transactions[10].credit"
+          ]
+        }
+      ],
+      "disclaimer": "This is not financial advice."
+    }
+  }
+}

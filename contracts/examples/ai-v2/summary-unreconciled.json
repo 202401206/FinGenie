@@ -1,0 +1,674 @@
+{
+  "version": "2.0",
+  "workspace_id": "20000000-0000-4000-8000-000000000020",
+  "document_id": "30000000-0000-4000-8000-000000000001",
+  "document_type": "balance_sheet",
+  "currency": "INR",
+  "generated_at": "2026-04-01T00:00:00+00:00",
+  "executive_assessment": {
+    "headline": "Unreconciled balance sheet requires review",
+    "narrative": "Warning: this balance sheet is unreliable because assets do not equal liabilities plus equity, with a discrepancy of INR 100000.",
+    "health_basis": "Statement liquidity only. Unreliable if reconciliation or liquidity evidence is missing; otherwise caution below a current ratio of 1, stable from 1 to below 1.5, and strong from 1.5.",
+    "overall_health": "unreliable",
+    "calculation_ids": [
+      "balance_sheet.balance_difference.v1",
+      "balance_sheet.working_capital.v1",
+      "balance_sheet.current_ratio.v1"
+    ],
+    "source_refs": [
+      {
+        "document_id": "30000000-0000-4000-8000-000000000001",
+        "sheet_name": "Balance Sheet",
+        "source_rows": [
+          3,
+          6,
+          7,
+          10,
+          12,
+          16,
+          20
+        ],
+        "field_paths": [
+          "unit_scale",
+          "assets.total",
+          "liabilities.total",
+          "equity.total",
+          "assets.current[0].value",
+          "assets.current[1].value",
+          "liabilities.current[0].value"
+        ]
+      }
+    ]
+  },
+  "metrics": [
+    {
+      "id": "working_capital",
+      "label": "Working Capital",
+      "value": null,
+      "unit": "INR",
+      "description": "Current assets minus current liabilities.",
+      "status": "unavailable",
+      "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+      "calculation_id": "balance_sheet.working_capital.v1",
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": "Balance Sheet",
+          "source_rows": [
+            3,
+            6,
+            7,
+            12
+          ],
+          "field_paths": [
+            "unit_scale",
+            "assets.current[0].value",
+            "assets.current[1].value",
+            "liabilities.current[0].value"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "current_ratio",
+      "label": "Current Ratio",
+      "value": null,
+      "unit": "ratio",
+      "description": "Current assets divided by current liabilities.",
+      "status": "unavailable",
+      "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+      "calculation_id": "balance_sheet.current_ratio.v1",
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": "Balance Sheet",
+          "source_rows": [
+            6,
+            7,
+            12
+          ],
+          "field_paths": [
+            "assets.current[0].value",
+            "assets.current[1].value",
+            "liabilities.current[0].value"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "debt_to_equity",
+      "label": "Debt-to-Equity",
+      "value": null,
+      "unit": "ratio",
+      "description": "Total debt divided by total equity.",
+      "status": "unavailable",
+      "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+      "calculation_id": "dashboard.debt_to_equity.v1",
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": "Balance Sheet",
+          "source_rows": [
+            3,
+            12,
+            15,
+            16,
+            20
+          ],
+          "field_paths": [
+            "unit_scale",
+            "liabilities.total",
+            "equity.total",
+            "liabilities.current[0].value",
+            "liabilities.non_current[0].value"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "balance_difference",
+      "label": "Balance Difference",
+      "value": 100000,
+      "unit": "INR",
+      "description": "Assets minus (Liabilities + Equity).",
+      "status": "available",
+      "reason": null,
+      "calculation_id": "balance_sheet.balance_difference.v1",
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": "Balance Sheet",
+          "source_rows": [
+            3,
+            10,
+            16,
+            20
+          ],
+          "field_paths": [
+            "unit_scale",
+            "assets.total",
+            "liabilities.total",
+            "equity.total"
+          ]
+        }
+      ]
+    }
+  ],
+  "sections": {
+    "position_and_reconciliation": {
+      "status": "available",
+      "reason": null,
+      "methodology": "Verifies Assets - (Liabilities + Equity) == 0 in base currency.",
+      "limitations": [],
+      "metrics": [],
+      "charts": [],
+      "tables": [
+        {
+          "id": "position_summary",
+          "title": "Balance Sheet Position",
+          "columns": [
+            {
+              "key": "section",
+              "label": "Section",
+              "type": "string",
+              "unit": null
+            },
+            {
+              "key": "amount",
+              "label": "Amount",
+              "type": "currency",
+              "unit": "INR"
+            }
+          ],
+          "rows": [
+            {
+              "section": "Total Assets",
+              "amount": 30100000,
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": "Balance Sheet",
+                  "source_rows": [
+                    3,
+                    10
+                  ],
+                  "field_paths": [
+                    "unit_scale",
+                    "assets.total"
+                  ]
+                }
+              ]
+            },
+            {
+              "section": "Total Liabilities",
+              "amount": 12000000,
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": "Balance Sheet",
+                  "source_rows": [
+                    3,
+                    16
+                  ],
+                  "field_paths": [
+                    "unit_scale",
+                    "liabilities.total"
+                  ]
+                }
+              ]
+            },
+            {
+              "section": "Total Equity",
+              "amount": 18000000,
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": "Balance Sheet",
+                  "source_rows": [
+                    3,
+                    20
+                  ],
+                  "field_paths": [
+                    "unit_scale",
+                    "equity.total"
+                  ]
+                }
+              ]
+            },
+            {
+              "section": "Balance Difference",
+              "amount": 100000,
+              "source_refs": [
+                {
+                  "document_id": "30000000-0000-4000-8000-000000000001",
+                  "sheet_name": "Balance Sheet",
+                  "source_rows": [
+                    3,
+                    10,
+                    16,
+                    20
+                  ],
+                  "field_paths": [
+                    "unit_scale",
+                    "assets.total",
+                    "liabilities.total",
+                    "equity.total"
+                  ]
+                }
+              ]
+            }
+          ],
+          "status": "available",
+          "reason": null,
+          "calculation_id": "balance_sheet.balance_difference.v1",
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                10,
+                16,
+                20
+              ],
+              "field_paths": [
+                "unit_scale",
+                "assets.total",
+                "liabilities.total",
+                "equity.total"
+              ]
+            }
+          ]
+        }
+      ],
+      "reconciled": false
+    },
+    "asset_liability_composition": {
+      "status": "partial",
+      "reason": "Some reported sections lack complete classified leaves.",
+      "methodology": "Aggregates current and non-current line items scaled by unit_scale.",
+      "limitations": [],
+      "metrics": [],
+      "charts": [
+        {
+          "id": "balance_components",
+          "title": "Asset & Liability Composition",
+          "chart_type": "bar",
+          "unit": "INR",
+          "status": "available",
+          "reason": null,
+          "labels": [
+            "Current Assets",
+            "Non-Current Assets",
+            "Current Liabilities",
+            "Non-Current Liabilities",
+            "Equity"
+          ],
+          "series": [
+            {
+              "key": "amount",
+              "label": "Base Currency",
+              "data": [
+                null,
+                null,
+                8000000,
+                4000000,
+                18000000
+              ],
+              "percentages": null
+            }
+          ],
+          "calculation_id": "balance_sheet.composition.v1",
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                6,
+                7,
+                9,
+                10
+              ],
+              "field_paths": [
+                "unit_scale",
+                "assets.total",
+                "assets.current[0].value",
+                "assets.current[1].value",
+                "assets.non_current[0].value"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                6,
+                7,
+                9,
+                10
+              ],
+              "field_paths": [
+                "unit_scale",
+                "assets.total",
+                "assets.current[0].value",
+                "assets.current[1].value",
+                "assets.non_current[0].value"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                12,
+                15,
+                16
+              ],
+              "field_paths": [
+                "unit_scale",
+                "liabilities.total",
+                "liabilities.current[0].value",
+                "liabilities.non_current[0].value"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                12,
+                15,
+                16
+              ],
+              "field_paths": [
+                "unit_scale",
+                "liabilities.total",
+                "liabilities.current[0].value",
+                "liabilities.non_current[0].value"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                20
+              ],
+              "field_paths": [
+                "unit_scale",
+                "equity.total"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "reported_totals",
+          "title": "Reported totals",
+          "chart_type": "bar",
+          "unit": "INR",
+          "status": "available",
+          "reason": null,
+          "labels": [
+            "Total Assets",
+            "Total Liabilities",
+            "Total Equity"
+          ],
+          "series": [
+            {
+              "key": "amount",
+              "label": "Base currency",
+              "data": [
+                30100000,
+                12000000,
+                18000000
+              ],
+              "percentages": null
+            }
+          ],
+          "calculation_id": "balance_sheet.composition.v1",
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                10
+              ],
+              "field_paths": [
+                "unit_scale",
+                "assets.total"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                16
+              ],
+              "field_paths": [
+                "unit_scale",
+                "liabilities.total"
+              ]
+            },
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                20
+              ],
+              "field_paths": [
+                "unit_scale",
+                "equity.total"
+              ]
+            }
+          ]
+        }
+      ],
+      "tables": []
+    },
+    "liquidity_and_leverage": {
+      "status": "unavailable",
+      "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+      "methodology": "Working capital, current ratio, and classified borrowing leverage.",
+      "limitations": [],
+      "metrics": [
+        {
+          "id": "working_capital",
+          "label": "Working Capital",
+          "value": null,
+          "unit": "INR",
+          "description": "Current assets minus current liabilities.",
+          "status": "unavailable",
+          "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+          "calculation_id": "balance_sheet.working_capital.v1",
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                6,
+                7,
+                12
+              ],
+              "field_paths": [
+                "unit_scale",
+                "assets.current[0].value",
+                "assets.current[1].value",
+                "liabilities.current[0].value"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "current_ratio",
+          "label": "Current Ratio",
+          "value": null,
+          "unit": "ratio",
+          "description": "Current assets divided by current liabilities.",
+          "status": "unavailable",
+          "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+          "calculation_id": "balance_sheet.current_ratio.v1",
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                6,
+                7,
+                12
+              ],
+              "field_paths": [
+                "assets.current[0].value",
+                "assets.current[1].value",
+                "liabilities.current[0].value"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "debt_to_equity",
+          "label": "Debt-to-Equity",
+          "value": null,
+          "unit": "ratio",
+          "description": "Total debt divided by total equity.",
+          "status": "unavailable",
+          "reason": "Resolve the reconciliation discrepancy before relying on ratios.",
+          "calculation_id": "dashboard.debt_to_equity.v1",
+          "source_refs": [
+            {
+              "document_id": "30000000-0000-4000-8000-000000000001",
+              "sheet_name": "Balance Sheet",
+              "source_rows": [
+                3,
+                12,
+                15,
+                16,
+                20
+              ],
+              "field_paths": [
+                "unit_scale",
+                "liabilities.total",
+                "equity.total",
+                "liabilities.current[0].value",
+                "liabilities.non_current[0].value"
+              ]
+            }
+          ]
+        }
+      ],
+      "charts": [],
+      "tables": []
+    }
+  },
+  "findings": [
+    {
+      "id": "finding_reconciliation_mismatch",
+      "title": "Balance Sheet Reconciliation Discrepancy",
+      "explanation": "Total assets do not equal total liabilities plus equity; discrepancy is INR 100000.",
+      "importance": "critical",
+      "category": "reconciliation",
+      "supporting_metrics": [
+        {
+          "label": "Balance Difference",
+          "value": 100000,
+          "unit": "INR"
+        }
+      ],
+      "calculation_ids": [
+        "balance_sheet.balance_difference.v1"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": "Balance Sheet",
+          "source_rows": [
+            3,
+            10,
+            16,
+            20
+          ],
+          "field_paths": [
+            "unit_scale",
+            "assets.total",
+            "liabilities.total",
+            "equity.total"
+          ]
+        }
+      ]
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "rec_fix_reconciliation",
+      "title": "Resolve Accounting Discrepancy",
+      "action": "Audit line-item classifications to resolve the INR 100000 imbalance before relying on ratios.",
+      "reasoning": "Reported totals differ. Missing or misclassified entries are possible causes.",
+      "priority": "high",
+      "potential_impact": null,
+      "calculation_ids": [
+        "balance_sheet.balance_difference.v1"
+      ],
+      "source_refs": [
+        {
+          "document_id": "30000000-0000-4000-8000-000000000001",
+          "sheet_name": "Balance Sheet",
+          "source_rows": [
+            3,
+            10,
+            16,
+            20
+          ],
+          "field_paths": [
+            "unit_scale",
+            "assets.total",
+            "liabilities.total",
+            "equity.total"
+          ]
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Resolve the reconciliation discrepancy before relying on ratios.",
+    "Resolve the reconciliation discrepancy before relying on ratios.",
+    "Resolve the reconciliation discrepancy before relying on ratios."
+  ],
+  "calculation_ids": [
+    "balance_sheet.balance_difference.v1",
+    "balance_sheet.working_capital.v1",
+    "balance_sheet.current_ratio.v1",
+    "dashboard.debt_to_equity.v1",
+    "balance_sheet.composition.v1"
+  ],
+  "source_refs": [
+    {
+      "document_id": "30000000-0000-4000-8000-000000000001",
+      "sheet_name": "Balance Sheet",
+      "source_rows": [
+        3,
+        6,
+        7,
+        10,
+        12,
+        15,
+        16,
+        20
+      ],
+      "field_paths": [
+        "unit_scale",
+        "assets.total",
+        "liabilities.total",
+        "equity.total",
+        "assets.current[0].value",
+        "assets.current[1].value",
+        "liabilities.current[0].value",
+        "liabilities.non_current[0].value"
+      ]
+    }
+  ],
+  "disclaimer": "This is not financial advice."
+}

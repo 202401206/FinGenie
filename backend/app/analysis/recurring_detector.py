@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import calendar
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
@@ -202,6 +203,7 @@ def detect_recurring_transactions(
     similarity_threshold: float = DEFAULT_SIMILARITY_THRESHOLD,
     min_occurrences: int = DEFAULT_MIN_OCCURRENCES,
     amount_tolerance: Decimal | float = DEFAULT_AMOUNT_TOLERANCE,
+    checkpoint: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     """Detect recurring transaction streams (subscriptions, salaries, rent, utility bills).
 
@@ -458,10 +460,14 @@ def detect_recurring_transactions(
         assigned_desc_indices: set[int] = set()
 
         for i, anchor in enumerate(d_candidates):
+            if checkpoint is not None:
+                checkpoint()
             if anchor.index in assigned_desc_indices:
                 continue
             cluster = [anchor]
             for cand in d_candidates[i + 1 :]:
+                if checkpoint is not None:
+                    checkpoint()
                 if cand.index in assigned_desc_indices:
                     continue
                 if all(
@@ -485,6 +491,8 @@ def detect_recurring_transactions(
             assigned_stream_indices: set[int] = set()
 
             for anchor in cluster_sorted:
+                if checkpoint is not None:
+                    checkpoint()
                 if anchor.index in assigned_stream_indices:
                     continue
 
@@ -494,6 +502,8 @@ def detect_recurring_transactions(
                     last_tx = anchor
 
                     for cand in cluster_sorted:
+                        if checkpoint is not None:
+                            checkpoint()
                         if (
                             cand.index in assigned_stream_indices
                             or cand.index == anchor.index
