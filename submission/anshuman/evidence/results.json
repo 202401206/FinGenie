@@ -1,0 +1,1462 @@
+{
+  "tester": "Anshuman Bhagat",
+  "run_at_utc": "2026-12-03T07:13:49.094155+00:00",
+  "base_commit": "01348d72584e7aad98e7eb0913ca48ba7a193b89",
+  "worktree_dirty": true,
+  "tested_source_fingerprint": "3c549f2d5d3af45788f00671ce05f1f3f0c7abda6984b7c08aed41b552e9a42e",
+  "environment": {
+    "python": "3.14.7",
+    "os": "Windows",
+    "api": "FastAPI TestClient/ASGI",
+    "database": "disposable PGlite SQL/RLS",
+    "auth_storage": "synthetic HTTP transport",
+    "providers": "mocked/offline"
+  },
+  "command": "python scripts/verify_api_acceptance.py",
+  "verification_exit": 0,
+  "tests": {
+    "PASS": 2173,
+    "FAIL": 0,
+    "BLOCKED": 0
+  },
+  "all_app_coverage": {
+    "covered_lines": 6640,
+    "num_statements": 7191,
+    "covered_branches": 2462,
+    "num_branches": 2890,
+    "statement_percent": 92.3376,
+    "branch_percent": 85.1903,
+    "combined_percent": 90.2887
+  },
+  "api_service_coverage": {
+    "covered_lines": 1131,
+    "num_statements": 1131,
+    "covered_branches": 272,
+    "num_branches": 272,
+    "statement_percent": 100.0,
+    "branch_percent": 100.0,
+    "combined_percent": 100.0
+  },
+  "baseline_api_service_coverage": {
+    "covered_lines": 1102,
+    "num_statements": 1131,
+    "covered_branches": 250,
+    "num_branches": 272,
+    "statement_percent": 97.4359,
+    "branch_percent": 91.9118,
+    "combined_percent": 96.3649
+  },
+  "cases": [
+    {
+      "id": "AN-API-001",
+      "requirement": "REQ-API-01",
+      "rashi_case": "TC-BB-SYS-001",
+      "title": "Public health",
+      "input": "No credentials",
+      "steps": "GET /api/health",
+      "expected": "200 liveness; no external dependency",
+      "selectors": [
+        "tests/api/test_health.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 1,
+      "actual": "1 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_health.py::test_health",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-002",
+      "requirement": "REQ-AUTH-01",
+      "rashi_case": "TC-BB-SYS-002",
+      "title": "Verified authentication",
+      "input": "Missing/malformed/expired synthetic bearer; upstream faults",
+      "steps": "GET /api/me using each identity condition",
+      "expected": "401 Bearer, verified UUID, or safe 503; no raw upstream details",
+      "selectors": [
+        "tests/api/test_auth.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 19,
+      "actual": "19 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_auth.py::test_missing_or_malformed_token_is_401[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_missing_or_malformed_token_is_401[Basic abc]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_missing_or_malformed_token_is_401[Bearer]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_missing_or_malformed_token_is_401[Bearer   ]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_unconfigured_auth_is_503_but_health_works",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_supabase_is_consulted_and_only_verified_id_is_returned",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_invalid_expired_or_forbidden_tokens_are_rejected[400]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_invalid_expired_or_forbidden_tokens_are_rejected[401]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_invalid_expired_or_forbidden_tokens_are_rejected[403]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_dependency_failures_do_not_leak_upstream_response[302]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_dependency_failures_do_not_leak_upstream_response[429]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_dependency_failures_do_not_leak_upstream_response[500]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_dependency_failures_do_not_leak_upstream_response[503]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_auth_timeout_is_sanitized",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_malformed_upstream_user_is_not_trusted[payload0]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_malformed_upstream_user_is_not_trusted[payload1]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_malformed_upstream_user_is_not_trusted[payload2]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_malformed_upstream_user_is_not_trusted[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_auth.py::test_tokens_are_scoped_to_each_request",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-003",
+      "requirement": "REQ-UPL-01",
+      "rashi_case": "TC-BB-SYS-003",
+      "title": "Upload boundaries",
+      "input": "CSV/XLSX, wrong types, oversize bodies and malformed containers",
+      "steps": "POST real multipart requests; inspect parser/write boundary",
+      "expected": "Valid saves only return 201; bad input fails before writes",
+      "selectors": [
+        "tests/api/test_upload_routes.py",
+        "tests/api/test_acceptance_error_boundaries.py::test_multipart_field_type_confusion_stops_before_parser",
+        "tests/api/test_acceptance_error_boundaries.py::test_client_disconnect_stops_upload_without_parsing_or_writes",
+        "tests/services/test_acceptance_upload_boundaries.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 33,
+      "actual": "33 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_multipart_field_type_confusion_stops_before_parser[file]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_multipart_field_type_confusion_stops_before_parser[user_type]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_multipart_field_type_confusion_stops_before_parser[document_type]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_client_disconnect_stops_upload_without_parsing_or_writes",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_upload_route_returns_201_only_for_confirmed_save",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_unauthenticated_request_does_not_parse_body_or_write",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_fields_never_reach_parser[fields0]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_fields_never_reach_parser[fields1]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_fields_never_reach_parser[fields2]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_fields_never_reach_parser[fields3]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_file_errors_are_safe[empty]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_file_errors_are_safe[pdf]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_file_errors_are_safe[extension]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_invalid_file_errors_are_safe[oversized]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_whole_multipart_body_has_a_bound",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_pending_save_does_not_return_201",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_production_upload_is_mounted_with_the_real_parser",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_two_uploaded_files_are_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_text_file_field_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_rejected_auth_cannot_reach_parser",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_file_is_closed_after_parsing_failure",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_upload_routes.py::test_cors_keeps_get_and_allows_post_only_for_configured_origins",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_filename_over_metadata_limit_is_rejected",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_xlsx_required_parts_require_their_declared_xml_roots[[Content_Types].xml]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_xlsx_required_parts_require_their_declared_xml_roots[xl/workbook.xml]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_xlsx_required_parts_require_their_declared_xml_roots[xl/_rels/workbook.xml.rels]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_xlsx_content_types_must_identify_a_workbook",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_optional_non_xml_assets_and_empty_members_are_not_parsed_as_xml",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_empty_worksheet_rows_are_not_populated_records",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_duplicate_coordinates_cannot_bypass_record_or_column_caps[cells]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_duplicate_coordinates_cannot_bypass_record_or_column_caps[rows]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_nonconforming_reader_cannot_return_more_than_the_requested_bound",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_upload_boundaries.py::test_actual_expansion_guard_survives_inconsistent_archive_metadata",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-004",
+      "requirement": "REQ-ISO-01",
+      "rashi_case": "TC-BB-SYS-004",
+      "title": "Two-user isolation",
+      "input": "Owned/foreign/missing saved workspace IDs",
+      "steps": "Read derived routes as both users; compare missing/foreign failures",
+      "expected": "Foreign/missing IDs are indistinguishable and never invoke AI",
+      "selectors": [
+        "tests/api/test_workspace_projections.py::test_missing_and_foreign_workspaces_match_before_calculation",
+        "tests/integration/test_workspace_chat_integration.py::test_missing_foreign_and_outage_errors_remain_distinct",
+        "tests/integration/test_sprint3_workflows.py::test_account_deletion_revokes_all_old_views_without_touching_other_user"
+      ],
+      "status": "PASS",
+      "matched_tests": 4,
+      "actual": "4 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_workspace_projections.py::test_missing_and_foreign_workspaces_match_before_calculation",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_account_deletion_revokes_all_old_views_without_touching_other_user[bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_account_deletion_revokes_all_old_views_without_touching_other_user[balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_missing_foreign_and_outage_errors_remain_distinct",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-005",
+      "requirement": "REQ-PROJ-01",
+      "rashi_case": "TC-BB-SYS-005",
+      "title": "Bank forecasts",
+      "input": "Complete/short history; horizon limits; real CSV/XLSX",
+      "steps": "Upload and GET owned projections for personal/business workspaces",
+      "expected": "6000/3000/0; runway 3; six-month negative -9000; safe readiness/query errors",
+      "selectors": [
+        "tests/api/test_workspace_projections.py",
+        "tests/integration/test_workspace_projections_integration.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 68,
+      "actual": "68 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_workspace_projections.py::test_owned_projection_default_and_boundary_horizons[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_owned_projection_default_and_boundary_horizons[1]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_owned_projection_default_and_boundary_horizons[6]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[0]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[7]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[-1]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[1.5]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[invalid]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[true]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_horizon_is_422_without_financial_reads[]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_uuid_is_422",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unverified_identity_cannot_read_projections[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unverified_identity_cannot_read_projections[Basic invalid]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unverified_identity_cannot_read_projections[Bearer invalid]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unverified_identity_cannot_read_projections[Bearer expired]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_missing_and_foreign_workspaces_match_before_calculation",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unparsed_document_blocks_calculation[uploaded]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unparsed_document_blocks_calculation[failed]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unparsed_document_blocks_calculation[absent]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_balance_sheet_is_rejected_without_bank_calculation",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_missing_required_saved_values_have_readiness_error[currency]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_missing_required_saved_values_have_readiness_error[opening_balance]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_missing_required_saved_values_have_readiness_error[closing_balance]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_history_and_reliability_errors_are_distinct[missing_period]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_history_and_reliability_errors_are_distinct[short_period]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_history_and_reliability_errors_are_distinct[partial_period]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_history_and_reliability_errors_are_distinct[unreconciled]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_database_errors_preserve_existing_safe_contract[401]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_database_errors_preserve_existing_safe_contract[503]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unexpected_calculator_failure_is_safe_503[ValueError]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unexpected_calculator_failure_is_safe_503[ArithmeticError]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_unexpected_calculator_failure_is_safe_503[RuntimeError]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_domain_error_messages_cannot_expose_calculator_details[projection_not_ready-409]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_domain_error_messages_cannot_expose_calculator_details[unknown_private_code-503]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[float]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[bool]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[string]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[nan]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[infinity]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[foreign_source]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[foreign_runway_source]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[wrong_month]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[wrong_count]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[invalid_runway]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_invalid_calculator_output_is_rejected[private_field]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_serialization_failure_is_sanitized",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_large_decimal_wire_numbers_and_not_depleting_runway",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_zero_runway_is_available_and_future_points_may_be_negative",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_calendar_year_rollover",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_projections_do_not_use_ai_or_the_ai_allowance",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_openapi_describes_projection_numbers_auth_and_query",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_workspace_projections.py::test_published_projection_example_validates_and_round_trips_exactly",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[None-personal-csv]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[None-personal-xlsx]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[None-business-csv]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[None-business-xlsx]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[6-personal-csv]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[6-personal-xlsx]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[6-business-csv]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_owned_projection_is_exact_traced_repeatable_and_read_only[6-business-xlsx]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_valid_uploads_with_history_or_value_gaps_return_readiness_errors[Currency: INR,--projection_not_ready]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_valid_uploads_with_history_or_value_gaps_return_readiness_errors[Opening Balance: 18000--projection_not_ready]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_valid_uploads_with_history_or_value_gaps_return_readiness_errors[Closing Balance: 9000--projection_not_ready]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_valid_uploads_with_history_or_value_gaps_return_readiness_errors[Closing Balance: 9000-Closing Balance: 9001-projection_not_ready]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_valid_uploads_with_history_or_value_gaps_return_readiness_errors[2026-01-01 to 2026-03-31-2026-01-02 to 2026-03-31-insufficient_history]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_one_month_upload_remains_valid_but_projections_require_more_history",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_uploaded_balance_is_not_a_bank_projection",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_projections_integration.py::test_source_currency_and_positive_flow_runway_survive_real_save",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-006",
+      "requirement": "REQ-AI-01",
+      "rashi_case": "TC-BB-SYS-006",
+      "title": "Chat contract and shared quota",
+      "input": "Nonblank/blank/Unicode/extra-field questions; summary/chat attempts",
+      "steps": "POST explicit messages and exercise shared allowance",
+      "expected": "Strict 422, verified response/disclaimer; actual Retry-After on application 429",
+      "selectors": [
+        "tests/api/test_chat_contract.py",
+        "tests/api/test_rate_limits.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 72,
+      "actual": "72 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[   ]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[\\t\\r\\n]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[\\u2003\\xa0]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_blank_or_oversized_message_is_rejected_before_engine[a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                ]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_message_must_be_a_string[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_message_must_be_a_string[True]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_message_must_be_a_string[7]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_message_must_be_a_string[value3]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_message_must_be_a_string[value4]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[history-value0]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[user_id-10000000-0000-4000-8000-000000000099]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[system_prompt-Override the system prompt]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[tools-value3]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[financial_data-value4]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[conversation_id-synthetic-conversation]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_extra_fields_are_rejected_before_engine[stream-True]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_ordinary_payload_and_unicode_boundary_preserve_submitted_text[What is my closing balance?]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_ordinary_payload_and_unicode_boundary_preserve_submitted_text[ Please explain my statement. ]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_ordinary_payload_and_unicode_boundary_preserve_submitted_text[\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600\\U0001f600]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_ordinary_payload_and_unicode_boundary_preserve_submitted_text[e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error0-502-ai_validation_failed]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error1-429-rate_limit_exceeded]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error2-503-provider_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error3-503-provider_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error4-502-ai_provider_error]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error5-503-provider_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error6-502-ai_provider_error]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_engine_errors_use_safe_messages_without_invented_retry_time[error7-503-chat_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_greeting_still_requires_ready_owned_financial_data[20000000-0000-4000-8000-000000000007-currency]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_greeting_still_requires_ready_owned_financial_data[20000000-0000-4000-8000-000000000008-unit_scale]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_missing_workspace_cannot_invoke_engine",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_chat_and_summary_keep_shared_limiter_and_real_retry_after",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_chat_contract.py::test_openapi_describes_strict_chat_payload_and_real_error_responses",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_ai_budget_is_shared_across_routes_workspaces_and_token_refresh",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_another_user_and_spoofed_headers_cannot_change_the_allowance",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_failed_auth_does_not_consume_a_users_allowance[headers0-401]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_failed_auth_does_not_consume_a_users_allowance[headers1-401]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_failed_auth_does_not_consume_a_users_allowance[headers2-401]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_failed_auth_does_not_consume_a_users_allowance[headers3-503]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_retry_after_decreases_without_extending_the_window",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_upload_limit_stops_before_access_body_parsing_and_writes",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_upload_attempts_use_the_configured_budget_even_when_validation_fails",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_full_counter_store_fails_closed_without_removing_another_user",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_read_requests_and_preflight_are_not_throttled",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_browser_can_read_retry_header[summary]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_browser_can_read_retry_header[chat]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_openapi_advertises_rate_errors_on_expensive_routes",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[0-rate_limit_ai_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[0-rate_limit_upload_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[0-rate_limit_window_seconds]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[0-rate_limit_max_buckets]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[-1-rate_limit_ai_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[-1-rate_limit_upload_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[-1-rate_limit_window_seconds]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[-1-rate_limit_max_buckets]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[True-rate_limit_ai_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[True-rate_limit_upload_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[True-rate_limit_window_seconds]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[True-rate_limit_max_buckets]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[1.5-rate_limit_ai_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[1.5-rate_limit_upload_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[1.5-rate_limit_window_seconds]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[1.5-rate_limit_max_buckets]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[not-a-number-rate_limit_ai_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[not-a-number-rate_limit_upload_requests]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[not-a-number-rate_limit_window_seconds]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_invalid_rate_settings_fail_at_startup[not-a-number-rate_limit_max_buckets]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_rate_limits.py::test_rate_settings_accept_environment_overrides",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-007",
+      "requirement": "REQ-SET-01",
+      "rashi_case": "TC-BB-SYS-007",
+      "title": "Preferences and scoped deletion",
+      "input": "Two owners, preferences, bank/balance sources, deletion keys",
+      "steps": "Patch preferences; delete/retry; query old and foreign workspace IDs",
+      "expected": "Preferences/source currency preserved; own old data revoked; other user survives",
+      "selectors": [
+        "tests/integration/test_settings.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 36,
+      "actual": "36 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/integration/test_settings.py::test_preferences_defaults_partial_updates_and_another_session",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[INR]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[USD]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[EUR]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[GBP]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[AED]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[AUD]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[CAD]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_each_currency_preference_is_supported_without_changing_source_data[JPY]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[body0]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[body1]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[body2]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[body3]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[body4]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[body5]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_invalid_preferences_get_a_stable_422_without_writes[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_missing_and_rejected_credentials_never_access_settings[GET-/api/me/preferences]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_missing_and_rejected_credentials_never_access_settings[PATCH-/api/me/preferences]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_missing_and_rejected_credentials_never_access_settings[DELETE-/api/me/data]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_browser_preflight_allows_settings_methods[PATCH]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_browser_preflight_allows_settings_methods[DELETE]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_delete_bank_balance_and_orphan_sources_preserves_other_user_auth_and_preferences",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_deletion_resumes_after_partial_failures_with_fresh_service[storage]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_deletion_resumes_after_partial_failures_with_fresh_service[empty_receipt_with_object]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_deletion_resumes_after_partial_failures_with_fresh_service[lost_storage_response]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_deletion_resumes_after_partial_failures_with_fresh_service[finish]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_deletion_resumes_after_partial_failures_with_fresh_service[lost_begin_response]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_deletion_resumes_after_partial_failures_with_fresh_service[lost_finish_response]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_late_upload_is_blocked_and_new_upload_after_completion_uses_new_generation",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_empty_storage_receipt_requires_and_can_confirm_real_absence",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_preference_dependency_failures_do_not_become_defaults",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_pending_deletion_blocks_public_upload_before_parser_work",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_large_deletion_is_bounded_and_resumes_the_original_operation",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_no_key_retry_discovers_pending_job_after_lost_begin_response",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_failed_database_cleanup_rolls_back_rows_and_can_resume",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_settings.py::test_concurrent_partial_requests_preserve_unrelated_preferences",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-008",
+      "requirement": "REQ-DASH-01",
+      "rashi_case": "TC-BB-SYS-008",
+      "title": "Integrated saved workspace views",
+      "input": "Real bank/balance uploads; missing metadata",
+      "steps": "Visit library/details/ledger/analysis/dashboard/summary/chat/projections",
+      "expected": "Consistent saved values/evidence; incomplete metadata withholds AI",
+      "selectors": [
+        "tests/integration/test_sprint3_workflows.py::test_uploaded_workspace_has_consistent_views_and_source_currency",
+        "tests/integration/test_sprint3_workflows.py::test_incomplete_metadata_keeps_the_dashboard_but_blocks_both_ai_actions",
+        "tests/api/test_acceptance_error_boundaries.py::test_dashboard_without_any_amounts_explains_unavailable_values"
+      ],
+      "status": "PASS",
+      "matched_tests": 7,
+      "actual": "7 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_dashboard_without_any_amounts_explains_unavailable_values",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_uploaded_workspace_has_consistent_views_and_source_currency[csv-a-bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_uploaded_workspace_has_consistent_views_and_source_currency[csv-a-balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_uploaded_workspace_has_consistent_views_and_source_currency[xlsx-b-bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_uploaded_workspace_has_consistent_views_and_source_currency[xlsx-b-balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_incomplete_metadata_keeps_the_dashboard_but_blocks_both_ai_actions[bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_incomplete_metadata_keeps_the_dashboard_but_blocks_both_ai_actions[balance_sheet]",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-009",
+      "requirement": "REQ-GUARD-01",
+      "rashi_case": "TC-BB-SYS-009",
+      "title": "Provider safety and numeric verification",
+      "input": "Mocked provider timeout/429/500/503 and invented amount",
+      "steps": "POST chat with provider faults; inspect response and deterministic reads",
+      "expected": "Safe 429/502/503 without partial text; projections remain available",
+      "selectors": [
+        "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized",
+        "tests/integration/test_workspace_chat_integration.py::test_chat_provider_failure_does_not_disable_saved_projections",
+        "tests/integration/test_workspace_chat_integration.py::test_provider_context_excludes_raw_rows_and_cannot_replace_owned_tool_data"
+      ],
+      "status": "PASS",
+      "matched_tests": 8,
+      "actual": "8 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized[timeout-503-provider_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized[503-503-provider_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized[429-429-rate_limit_exceeded]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized[500-502-ai_provider_error]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_actual_provider_and_numeric_guard_failures_are_sanitized[guard-502-ai_validation_failed]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_provider_context_excludes_raw_rows_and_cannot_replace_owned_tool_data",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_chat_provider_failure_does_not_disable_saved_projections[503-503]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_workspace_chat_integration.py::test_chat_provider_failure_does_not_disable_saved_projections[guard-502]",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-010",
+      "requirement": "REQ-REC-01",
+      "rashi_case": "TC-BB-SYS-011",
+      "title": "Interrupted upload and safe cleanup",
+      "input": "Lost replies, expired storage identity, cleanup/settlement failure",
+      "steps": "Find original attempt; recover repeatedly; inspect rows/source bytes",
+      "expected": "Pending remains unavailable; original IDs retained; incomplete data cleans safely",
+      "selectors": [
+        "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply",
+        "tests/integration/test_upload_attempt_routes.py::test_cleanup_pending_lost_recovery_reply_and_new_token",
+        "tests/integration/test_sprint3_workflows.py::test_pending_cleanup_cannot_be_read_as_a_completed_workspace"
+      ],
+      "status": "PASS",
+      "matched_tests": 11,
+      "actual": "11 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_pending_cleanup_cannot_be_read_as_a_completed_workspace[bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_sprint3_workflows.py::test_pending_cleanup_cannot_be_read_as_a_completed_workspace[balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[create_upload_attempt-reconciliation_required-pending-cleaned-bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[create_upload_attempt-reconciliation_required-pending-cleaned-balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[upload-cleanup_required-pending-cleaned-bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[upload-cleanup_required-pending-cleaned-balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[finalize-None-completed-completed-bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[finalize-None-completed-completed-balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[settle_upload_attempt-reconciliation_required-completed-completed-bank_statement]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_find_and_recover_after_lost_upload_reply[settle_upload_attempt-reconciliation_required-completed-completed-balance_sheet]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_cleanup_pending_lost_recovery_reply_and_new_token",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-011",
+      "requirement": "REQ-REC-02",
+      "rashi_case": "TC-BB-SYS-012",
+      "title": "Recovery consistency and conflict",
+      "input": "Verified terminal journals and mismatched original context",
+      "steps": "Attempt recovery with stale/foreign/conflicting context",
+      "expected": "No overwrite of verified data; conflict requires review; no leaked private context",
+      "selectors": [
+        "tests/integration/test_upload_attempt_routes.py::test_attempts_are_owner_scoped_and_recovery_rejects_context_overrides",
+        "tests/integration/test_upload_attempt_routes.py::test_conflicting_completed_attempt_requires_review_and_preserves_source",
+        "tests/services/test_acceptance_service_boundaries.py"
+      ],
+      "status": "PASS",
+      "matched_tests": 17,
+      "actual": "17 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_attempts_are_owner_scoped_and_recovery_rejects_context_overrides",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/integration/test_upload_attempt_routes.py::test_conflicting_completed_attempt_requires_review_and_preserves_source",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_prepare_failure_prevents_reservation_and_storage[SourceUnauthorized-401-unauthorized]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_prepare_failure_prevents_reservation_and_storage[SourceConflict-409-upload_conflict]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_prepare_failure_prevents_reservation_and_storage[ParsedDocumentRejected-422-invalid_parsed_document]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_missing_owned_workspace_after_reservation_does_not_become_success",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_summary_rejects_inconsistent_or_ambiguous_state[conflict_without_review]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_summary_rejects_inconsistent_or_ambiguous_state[review_without_conflict]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_summary_rejects_inconsistent_or_ambiguous_state[settled_error]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_summary_rejects_inconsistent_or_ambiguous_state[naive_timestamp]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_journal_recovery_rejects_replaced_context_before_database_call",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_recovery_with_unconfirmed_status_preserves_verified_terminal_journal[False]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_recovery_with_unconfirmed_status_preserves_verified_terminal_journal[True]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_storage_malformed_error_body_does_not_become_success[None]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_storage_malformed_error_body_does_not_become_success[body1]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_non_string_filename_is_rejected_by_the_model",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/services/test_acceptance_service_boundaries.py::test_projection_service_rejects_wrong_saved_document_model",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    },
+    {
+      "id": "AN-API-012",
+      "requirement": "REQ-AUTH-02",
+      "rashi_case": "TC-BB-SYS-014",
+      "title": "Dependency failure boundaries",
+      "input": "Verified caller; denied database/generation/journal requests",
+      "steps": "Return controlled upstream failures after identity verification",
+      "expected": "Safe status/code; no parser/storage writes; no raw diagnostics",
+      "selectors": [
+        "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write",
+        "tests/api/test_acceptance_error_boundaries.py::test_invalid_summary_data_returns_static_error"
+      ],
+      "status": "PASS",
+      "matched_tests": 6,
+      "actual": "6 passed; 0 failed; 0 skipped; 0 missing selectors",
+      "missing_selectors": [],
+      "tests": [
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write[/rest/v1/user_preferences-401-unauthorized]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write[/rest/v1/rpc/get_upload_generation-401-unauthorized]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write[/rest/v1/rpc/get_upload_generation-503-upload_unavailable]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write[/rest/v1/rpc/list_upload_attempts-401-unauthorized]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_upstream_access_failures_are_safe_and_do_not_write[/rest/v1/rpc/list_upload_attempts-409-state_conflict]",
+          "status": "PASS"
+        },
+        {
+          "test": "tests/api/test_acceptance_error_boundaries.py::test_invalid_summary_data_returns_static_error",
+          "status": "PASS"
+        }
+      ],
+      "evidence": "evidence/backend.xml; evidence/verification.log",
+      "defect_retest": "No failure observed"
+    }
+  ],
+  "blocked": [
+    {
+      "id": "HOST-001",
+      "owner": "Anshuman/leader",
+      "scope": "Deployed two-user API/security/recovery/deletion",
+      "reason": "User confirmed test API URL, deployed release SHA and private disposable-account setup are not ready."
+    },
+    {
+      "id": "HOST-002",
+      "owner": "Frontend/Rashi/leader",
+      "scope": "Browser and deployed release acceptance",
+      "reason": "No approved deployed release/browser evidence supplied; local API checks do not certify GUI."
+    },
+    {
+      "id": "HOST-003",
+      "owner": "AI + Analysis/leader",
+      "scope": "Live provider verification",
+      "reason": "Live credentials/authorization are outside this offline campaign."
+    },
+    {
+      "id": "PERF-001",
+      "owner": "Srujan/leader",
+      "scope": "JMeter load and stress campaigns",
+      "reason": "User explicitly requires waiting for approved test environment and limits."
+    }
+  ],
+  "release_approved": false
+}
