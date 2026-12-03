@@ -5,10 +5,18 @@ export function ReportEvidence({
   sourceRefs = [],
   calculationIds = [],
   context,
+  label = "Sources and calculation",
 }) {
   const [open, setOpen] = useState(false);
   if (!sourceRefs.length && !calculationIds.length) return null;
-  const { workspaceId, documentId, bank, demo } = context;
+  const {
+    workspaceId,
+    documentId,
+    bank,
+    demo,
+    canInspectSource,
+    onInspectSource,
+  } = context;
   return (
     <details
       className="fg-v2-evidence"
@@ -17,7 +25,7 @@ export function ReportEvidence({
           setOpen(event.currentTarget.open);
       }}
     >
-      <summary>Sources and calculation</summary>
+      <summary>{label}</summary>
       {open && (
         <div>
           {calculationIds.length > 0 && (
@@ -31,6 +39,10 @@ export function ReportEvidence({
           )}
           {sourceRefs.map((ref, index) => {
             if (ref.document_id !== documentId) return null;
+            const localRow =
+              demo && bank && onInspectSource
+                ? ref.source_rows.find((row) => canInspectSource?.(row))
+                : null;
             const query = new URLSearchParams({
               documentId,
               sourceRow: String(ref.source_rows[0]),
@@ -54,6 +66,15 @@ export function ReportEvidence({
                     <summary>Parsed fields ({ref.field_paths.length})</summary>
                     <code>{ref.field_paths.join(", ")}</code>
                   </details>
+                )}
+                {localRow && (
+                  <button
+                    type="button"
+                    className="fg-v2-text-button"
+                    onClick={() => onInspectSource(localRow)}
+                  >
+                    Inspect source row {localRow}
+                  </button>
                 )}
                 {bank && !demo && ref.source_rows.length > 0 && (
                   <Link

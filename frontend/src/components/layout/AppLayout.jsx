@@ -35,6 +35,7 @@ export function AppLayout({
   onNavigate,
   user,
   onLogout,
+  onExitDemo,
   workspaceList,
   selectedWorkspaceId,
   workspaceLabel,
@@ -63,7 +64,14 @@ export function AppLayout({
   const contentRef = useRef(null);
   const focusContent = useRef(false);
   const previousPage = useRef(activePage);
-  const sidebarProps = { demo, pathFor, activePage, user, onLogout };
+  const sidebarProps = {
+    demo,
+    pathFor,
+    activePage,
+    user,
+    onLogout,
+    onExitDemo,
+  };
 
   useEffect(() => {
     const media = window.matchMedia?.(TABLET_NAV);
@@ -446,6 +454,13 @@ export function AppLayout({
               onLogout();
             })
           }
+          onExitDemo={
+            onExitDemo &&
+            (() => {
+              setMobileNavOpen(false);
+              onExitDemo();
+            })
+          }
         />
       </Modal>
       <CommandPalette
@@ -464,6 +479,7 @@ export default function RoutedLayout({ children }) {
   const { user, signOut } = useAppAuth();
   const owned = useWorkspace();
   const { deletionPending } = useFinancialData();
+  const signingOut = useRef(false);
   const segment = pathname.split("/").filter(Boolean).at(-1);
   const activePage = pathname.startsWith("/documents")
     ? "home"
@@ -471,7 +487,15 @@ export default function RoutedLayout({ children }) {
       ? "assistant"
       : segment;
   const pathFor = (page) => workspacePath(page, owned.workspaceId);
+  const currentSeparate =
+    owned.workspace &&
+    !owned.workspaces.some(({ id }) => id === owned.workspace.id);
+  const pickerWorkspaces = currentSeparate
+    ? [owned.workspace, ...owned.workspaces]
+    : owned.workspaces;
   async function logout() {
+    if (signingOut.current) return;
+    signingOut.current = true;
     const result = await signOut();
     const logoutNotice =
       result?.remoteRevoked === false || result?.localCleared === false
@@ -490,7 +514,7 @@ export default function RoutedLayout({ children }) {
       workspaceLabel={deletionPending ? undefined : owned.workspace?.name}
       workspaceList={{
         paged: owned.page?.total > owned.workspaces?.length,
-        items: owned.workspaces,
+        items: pickerWorkspaces,
         status: owned.listStatus,
         refresh: owned.refreshWorkspaces,
       }}

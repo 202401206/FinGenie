@@ -208,3 +208,10 @@
     min-height: 41px;
   }
 }
+
+.fg-navigation-drawer > .fg-modal-body,
+.fg-navigation-drawer .fg-sidebar {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}

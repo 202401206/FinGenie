@@ -15,7 +15,7 @@ export function scenarioPercent(value) {
 
 // A known operation is the sole executable instruction. Formula descriptions
 // and labels from the response never take part in these calculations.
-export function prepareScenario(block) {
+export function scenarioModel(block) {
   const recurring = block.scenario_id === "recurring_debits";
   const adjusted = ["total_debits", "category_debits"].includes(
     block.scenario_id,
@@ -85,12 +85,18 @@ export function prepareScenario(block) {
     };
   }
 
-  const expected = calculate(initial);
-  if (
-    !block.results.every(({ key, value }) => new Exact(expected[key]).eq(value))
-  )
-    return null;
   return { calculate, initial, parameter };
+}
+
+export function prepareScenario(block) {
+  const model = scenarioModel(block);
+  if (!model) return null;
+  const expected = model.calculate(model.initial);
+  return block.results.every(({ key, value }) =>
+    new Decimal(expected[key]).eq(value),
+  )
+    ? model
+    : null;
 }
 
 function decimalPercentText(token) {

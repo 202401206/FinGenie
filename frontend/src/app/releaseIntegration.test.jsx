@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -264,33 +265,107 @@ it("keeps the synthetic demo usable without a live account or backend", async ()
       <App />
     </MemoryRouter>,
   );
-  expect(screen.getByText("FinGenie synthetic demo")).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Documents" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Open Bank statement" }));
   await user.click(screen.getByRole("button", { name: "AI Assistant" }));
   expect(
     await screen.findByRole("button", { name: "Send question" }),
   ).toBeInTheDocument();
-  await user.selectOptions(
-    screen.getByLabelText("Sample document"),
-    "balance_sheet",
-  );
   await user.click(screen.getByRole("button", { name: "AI Summary" }));
   expect(screen.getByText("Sample Bank Statement.csv")).toBeInTheDocument();
-  expect(
-    screen.queryByText("Sample Balance Sheet.xlsx"),
-  ).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Generate report" }));
   await screen.findByRole("heading", { name: "Cash flow", level: 2 });
-  await user.selectOptions(screen.getByLabelText("Sample report"), "balance");
+  await user.click(screen.getByRole("button", { name: /Switch workspace/i }));
+  await user.click(
+    screen.getByRole("option", {
+      name: /^Balance sheet[^a-z]*Balance sheet$/i,
+    }),
+  );
   await user.click(screen.getByRole("button", { name: "Generate report" }));
   await screen.findByRole("heading", { name: "Financial structure", level: 2 });
-  await user.selectOptions(
-    screen.getByLabelText("Sample report"),
-    "unreconciled",
+  await user.click(screen.getByRole("button", { name: /Switch workspace/i }));
+  await user.click(
+    screen.getByRole("option", { name: /Unreconciled balance sheet/i }),
   );
   await user.click(screen.getByRole("button", { name: "Generate report" }));
   expect(
     await screen.findByText("Unreconciled", { exact: true }),
   ).toBeInTheDocument();
+  expect(requests).toHaveLength(0);
+});
+
+it("shows scoped sample ledgers, dashboard figures, evidence and Assistant across document navigation", async () => {
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={["/demo"]}>
+      <App />
+    </MemoryRouter>,
+  );
+  await user.click(
+    screen.getByRole("button", { name: "Inspect Partial bank statement" }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Partial bank statement" }),
+  ).toBeInTheDocument();
+  const main = within(screen.getByRole("main"));
+  await user.click(main.getByRole("button", { name: "Dashboard" }));
+  await main.findByText("₹12,500.00");
+  expect(main.queryByText("₹9,100.00")).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "AI Assistant" }));
+  const send = async (message) => {
+    await user.type(
+      screen.getByRole("textbox", { name: "Your question" }),
+      message,
+    );
+    await user.click(screen.getByRole("button", { name: "Send question" }));
+  };
+  await send("Hi");
+  await main.findByText(/Hi! Ask me about/);
+  await send("How much was left at the end?");
+  await main.findByText(/Closing balance was ₹12,500.00/);
+  // The closing balance is attributed to a statement summary row. Use
+  // transaction evidence to verify that inspecting a real row opens this ledger.
+  await send("Show the transactions");
+  await user.click(
+    await main.findByText("Statement transactions", { selector: "summary" }),
+  );
+  const row = main.getByRole("row", { name: /Synthetic rent/ });
+  await user.click(within(row).getByText("Sources and calculation"));
+  await user.click(
+    await within(row).findByRole("button", { name: "Inspect source row 7" }),
+  );
+  expect(
+    await main.findByRole("heading", { name: "Transactions" }),
+  ).toBeInTheDocument();
+  expect(
+    main.getAllByText("Sample Partial Statement.csv").length,
+  ).toBeGreaterThan(0);
+  expect(
+    main.queryByText("Synthetic streaming subscription"),
+  ).not.toBeInTheDocument();
+  expect(
+    await screen.findByRole("dialog", { name: /transaction detail/i }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: /close/i }));
+
+  await user.click(screen.getByRole("button", { name: "Documents" }));
+  await user.click(screen.getByRole("button", { name: "Open Balance sheet" }));
+  expect(
+    await main.findByRole("heading", { name: "Balance Sheet Dashboard" }),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Transactions" }));
+  expect(
+    main.getByText("No transaction ledger for this balance sheet"),
+  ).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "AI Assistant" }));
+  await send("Does it balance?");
+  await main.findByText(/sample reconciles/i);
+  expect(
+    main.queryByText(/Closing balance was ₹12,500.00/),
+  ).not.toBeInTheDocument();
   expect(requests).toHaveLength(0);
 });
 

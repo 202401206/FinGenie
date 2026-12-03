@@ -1,8 +1,8 @@
 import { parse, stringify } from "lossless-json";
 import { ApiError } from "../../services/api.js";
 import { readChatEvents } from "../ai-v2/eventStream.js";
-
-export const demoChatDocumentId = "30000000-0000-4000-8000-000000000001";
+import { demoDocuments, loadDemoReport } from "./demoDocuments.js";
+import { buildDemoAnswer } from "./demoConversation.js";
 
 export const demoChatPrompts = [
   ["Spending breakdown", "Show my spending categories"],
@@ -16,6 +16,7 @@ export const demoChatPrompts = [
 ];
 
 export const demoStreamOutcomes = [
+  { code: "replay", label: "Replay a recorded bank answer" },
   { code: "slow", label: "Slow stream · try Stop" },
   { code: "terminal", label: "Verification failure" },
   { code: "interrupted", label: "Interrupted stream" },
@@ -40,38 +41,16 @@ async function fixture(name) {
   return parse((await fixtures[name]()).default);
 }
 
-function unavailable(type, followUp) {
+function unavailable() {
   const text =
-    type !== "bank_statement"
-      ? "Recorded Assistant V2 examples are available for the synthetic bank statement."
-      : followUp
-        ? "Start with the spending breakdown in this thread before asking about its largest category."
-        : "This demo plays recorded examples. Choose a sample question in Demo settings.";
+    "No recorded answer matches this prompt. Switch to the normal demo to ask in your own words.";
   return {
     version: "2.0",
     text,
-    blocks: [
-      {
-        type: "unavailable",
-        id: "demo-example",
-        topic: "Recorded example",
-        status: "unavailable",
-        reason: text,
-        limitations: [],
-      },
-    ],
-    suggestions:
-      type === "bank_statement"
-        ? [
-            {
-              label: "Spending breakdown",
-              prompt: demoChatPrompts[0][1],
-              action_type: "query",
-            },
-          ]
-        : [],
+    blocks: [{ type: "text", id: "demo-example", markdown: text }],
+    suggestions: [],
     limitations: [],
-    disclaimer: "Synthetic data for demonstration.",
+    disclaimer: "",
     calculation_ids: [],
     source_refs: [],
   };
@@ -84,7 +63,7 @@ const normalized = (message) =>
     .replace(/[?.!]+$/, "");
 
 async function recordedAnswer(type, message, history) {
-  if (type !== "bank_statement") return unavailable(type);
+  if (type !== "bank_statement") return unavailable();
   const examples = await fixture("blocks");
   const prompt = normalized(message);
   const followUp = prompt === normalized(examples.transactions.request.message);
@@ -94,7 +73,7 @@ async function recordedAnswer(type, message, history) {
       const previous = history.at(index - next.request.history.length);
       return previous?.role === turn.role && previous.content === turn.content;
     });
-    return eligible ? next.response : unavailable(type, true);
+    return eligible ? next.response : unavailable();
   }
   const match = Object.values(examples).find(
     ({ request }) => normalized(request.message) === prompt,
@@ -102,7 +81,7 @@ async function recordedAnswer(type, message, history) {
   if (match) return match.response;
   if (prompt === "flag any unusual or duplicate transactions")
     return examples.flags.response;
-  return unavailable(type);
+  return unavailable();
 }
 
 // Stream the captured events from local fixture assets. This adapter has no
@@ -134,8 +113,23 @@ function replay(events, delay) {
   );
 }
 
+function pauseForStop(signal) {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    function stop() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", stop);
+      resolve();
+    }, 1600);
+    signal.addEventListener("abort", stop, { once: true });
+  });
+}
+
 export async function requestDemoChatV2({
-  type,
+  sample = "bank",
   message,
   history,
   signal,
@@ -143,6 +137,16 @@ export async function requestDemoChatV2({
   scenario,
 }) {
   signal.throwIfAborted();
+  const { document } = demoDocuments[sample];
+  const localAnswer = async () => {
+    const report = await loadDemoReport(sample);
+    signal.throwIfAborted();
+    return buildDemoAnswer(sample, document, report, message, history);
+  };
+  if (!scenario) {
+    onProgress?.("Reading the sample document");
+    return localAnswer();
+  }
   if (scenario === "preflight") {
     const example = await fixture("preflight");
     signal.throwIfAborted();
@@ -161,30 +165,37 @@ export async function requestDemoChatV2({
       null,
       5,
     );
+  if (scenario === "slow") {
+    onProgress?.("Reading the sample document");
+    await pauseForStop(signal);
+    return localAnswer();
+  }
+
   const example = await fixture(
     scenario === "terminal" || scenario === "interrupted" ? "error" : "stream",
   );
   let events;
   if (scenario === "terminal") events = example.events;
   else if (scenario === "interrupted") events = example.events.slice(0, -1);
+  else if (sample !== "bank") return localAnswer();
+  else if (normalized(message) === normalized(example.request.message))
+    events = example.events;
   else {
-    const isRecordedStream =
-      type === "bank_statement" &&
-      normalized(message) === normalized(example.request.message);
-    if (isRecordedStream) events = example.events;
-    else {
-      const response = await recordedAnswer(type, message, history);
-      events = [
-        ...example.events.filter(
-          ({ event }) => event === "status" || event === "verifying",
-        ),
-        { event: "done", data: response },
-      ];
-    }
+    const response = await recordedAnswer(
+      document.document_type,
+      message,
+      history,
+    );
+    events = [
+      ...example.events.filter(
+        ({ event }) => event === "status" || event === "verifying",
+      ),
+      { event: "done", data: response },
+    ];
   }
   signal.throwIfAborted();
-  return readChatEvents(replay(events, scenario === "slow" ? 1200 : 250), {
-    documentId: demoChatDocumentId,
+  return readChatEvents(replay(events, 250), {
+    documentId: document.id,
     signal,
     onProgress,
   });

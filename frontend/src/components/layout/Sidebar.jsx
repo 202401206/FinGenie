@@ -130,6 +130,7 @@ export function Sidebar({
   onNavigate,
   user,
   onLogout,
+  onExitDemo,
   onDismiss,
   onToggle,
   collapsed,
@@ -147,6 +148,11 @@ export function Sidebar({
 
   const page = activePage || activeTab || "home";
   const currentTab = page;
+  const action = demo ? onExitDemo : onLogout;
+  const actionLabel = demo ? "Exit demo" : "Sign out";
+  const identity = demo
+    ? "Synthetic workspace"
+    : user?.email || "FinGenie account";
 
   return (
     <aside className="fg-sidebar" onScroll={() => setTooltip(null)}>
@@ -195,7 +201,11 @@ export function Sidebar({
         )}
       </div>
 
-      <nav className="fg-sidebar-nav" aria-label="Main navigation">
+      <nav
+        className="fg-sidebar-nav"
+        aria-label="Main navigation"
+        onScroll={() => setTooltip(null)}
+      >
         {NAV_GROUPS.map(({ label, items }) => (
           <div
             key={label ?? items[0].id}
@@ -242,25 +252,32 @@ export function Sidebar({
       </nav>
 
       <div className="fg-sidebar-footer">
-        <div className="fg-account-avatar">
-          {user?.email ? user.email.charAt(0).toUpperCase() : "F"}
+        <div className="fg-sidebar-identity">
+          <span className="fg-account-avatar" aria-hidden="true">
+            {demo ? "D" : user?.email?.charAt(0).toUpperCase() || "F"}
+          </span>
+          <div className="fg-account-details">
+            <span>{demo ? "Demo mode" : "Signed in"}</span>
+            <strong title={identity}>{identity}</strong>
+          </div>
         </div>
-
-        <div className="fg-account-details">
-          <strong title={user?.email}>
-            {user?.email || "FinGenie Account"}
-          </strong>
-        </div>
-
-        {onLogout && (
+        {action && (
           <button
             type="button"
-            onClick={onLogout}
-            aria-label="Sign out"
-            title="Sign out"
+            onClick={action}
+            aria-label={actionLabel}
+            title={collapsed ? undefined : actionLabel}
             className="fg-sidebar-logout"
+            onFocus={(event) => showTooltip(event, actionLabel)}
+            onBlur={() => setTooltip(null)}
+            onMouseEnter={(event) => showTooltip(event, actionLabel)}
+            onMouseLeave={() => setTooltip(null)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setTooltip(null);
+            }}
           >
             <NavIcon name="logout" />
+            <span>{actionLabel}</span>
           </button>
         )}
       </div>

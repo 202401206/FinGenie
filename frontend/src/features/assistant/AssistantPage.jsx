@@ -17,6 +17,7 @@ import {
   suggestedFollowUps,
 } from "./catalog.js";
 import {
+  CHAT_DISCLAIMER,
   describeChatError,
   isValidQuestion,
   MESSAGE_LIMIT,
@@ -26,11 +27,11 @@ import {
 import { DEMO_ERRORS, requestDemoReply } from "./demoChat.js";
 import { requestChatV2 } from "../ai-v2/api.js";
 import {
-  demoChatDocumentId,
   demoChatPrompts,
   demoStreamOutcomes,
   requestDemoChatV2,
 } from "../demo/demoChatV2.js";
+import { demoPrompts } from "../demo/demoConversation.js";
 import "./AssistantPage.css";
 
 function documentStatus({
@@ -137,6 +138,7 @@ function AssistantEmptyState({
   onSuggestion,
   onChooseDocument,
   onRetryDocument,
+  demo,
 }) {
   return (
     <div className="fg-chat-empty">
@@ -174,12 +176,18 @@ function AssistantEmptyState({
         </div>
       ) : (
         <div className="fg-chat-suggestions" aria-label="Suggested questions">
-          {SUGGESTIONS[documentType].map((id) => {
-            const item = CALCULATIONS[id];
+          {(demo
+            ? demoPrompts(documentType).map(([title, question]) => ({
+                title,
+                question,
+                icon: "sparkle",
+              }))
+            : SUGGESTIONS[documentType].map((id) => CALCULATIONS[id])
+          ).map((item) => {
             return (
               <button
                 className="fg-chat-suggestion"
-                key={id}
+                key={item.question}
                 type="button"
                 disabled={disabled}
                 onClick={(event) =>
@@ -215,7 +223,9 @@ export function AssistantPage({
   documentError,
   token,
   demo,
-  onDemoDocumentChange,
+  demoSample,
+  canInspectSource,
+  onInspectSource,
   onChooseDocument,
   onRetryDocument,
   summaryQuestion,
@@ -257,6 +267,10 @@ export function AssistantPage({
   const canAsk =
     !privacy && available && pendingChatId === null && seconds === 0;
   const latestAnswer = turns.findLast((turn) => turn.response);
+  const showDisclaimer =
+    v2 &&
+    !privacy &&
+    turns.some(({ response }) => response?.disclaimer === CHAT_DISCLAIMER);
   const followUps = v2
     ? [
         ...new Map(
@@ -274,7 +288,9 @@ export function AssistantPage({
     : suggestedFollowUps(documentType, turns);
   const context = {
     workspaceId,
-    documentId: demo ? demoChatDocumentId : activeDocument?.id,
+    documentId: activeDocument?.id,
+    canInspectSource,
+    onInspectSource,
     bank: documentType === "bank_statement",
     demo,
   };
@@ -355,7 +371,7 @@ export function AssistantPage({
     if (v2) {
       return demo
         ? requestDemoChatV2({
-            type: documentType,
+            sample: demoSample,
             message,
             signal,
             scenario,
@@ -546,7 +562,7 @@ export function AssistantPage({
                   )}
                 </div>
               </div>
-              {!demo && activeDocument && (
+              {activeDocument && onChooseDocument && (
                 <button
                   type="button"
                   className="fg-chat-quiet fg-chat-change"
@@ -555,52 +571,38 @@ export function AssistantPage({
                   Change<span className="fg-chat-change-long"> document</span>
                 </button>
               )}
-              {demo && (
-                <span className="fg-chat-sample">Demo · Sample data</span>
-              )}
             </div>
             {demo && !privacy && (
               <details className="fg-chat-demo-settings">
                 <summary>
-                  Demo settings <AssistantIcon name="chevron" size={14} />
+                  Demo developer controls{" "}
+                  <AssistantIcon name="chevron" size={14} />
                 </summary>
                 <div className="fg-chat-demo-controls">
-                  <label>
-                    Sample document
-                    <select
-                      value={documentType}
-                      onChange={(event) =>
-                        onDemoDocumentChange(event.target.value)
-                      }
-                    >
-                      {Object.entries(DOCUMENT_LABELS).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {v2 && documentType === "bank_statement" && (
-                    <label>
-                      Sample question
-                      <select
-                        value=""
-                        disabled={!canAsk || Boolean(editing)}
-                        onChange={(event) =>
-                          sendSuggestion(event.target.value, true)
-                        }
-                      >
-                        <option value="" disabled>
-                          Choose a recorded question
-                        </option>
-                        {demoChatPrompts.map(([label, prompt]) => (
-                          <option key={prompt} value={prompt}>
-                            {label}
+                  {v2 &&
+                    (scenario === "replay" || scenario === "slow") &&
+                    demoSample !== "partial" &&
+                    documentType === "bank_statement" && (
+                      <label>
+                        Sample question
+                        <select
+                          value=""
+                          disabled={!canAsk || Boolean(editing)}
+                          onChange={(event) =>
+                            sendSuggestion(event.target.value, true)
+                          }
+                        >
+                          <option value="" disabled>
+                            Choose a recorded question
                           </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+                          {demoChatPrompts.map(([label, prompt]) => (
+                            <option key={prompt} value={prompt}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                   <label>
                     Next demo response
                     <select
@@ -641,6 +643,7 @@ export function AssistantPage({
           ) : turns.length === 0 || !available ? (
             <AssistantEmptyState
               status={status}
+              demo={demo && v2}
               documentType={documentType}
               disabled={!canAsk}
               onSuggestion={sendSuggestion}
@@ -747,18 +750,6 @@ export function AssistantPage({
                 FinGenie is answering a question in another chat.
               </p>
             )}
-            {v2 && pendingChatId !== null && !privacy && (
-              <button
-                type="button"
-                className="fg-chat-quiet fg-chat-stop"
-                onClick={() => {
-                  conversation.stop();
-                  composerRef.current?.focus({ preventScroll: true });
-                }}
-              >
-                <span aria-hidden="true" /> Stop generation
-              </button>
-            )}
             <form
               className="fg-chat-form"
               onSubmit={(event) => {
@@ -808,17 +799,32 @@ export function AssistantPage({
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleComposerKey}
                 />
-                <button
-                  className="fg-chat-send"
-                  type="submit"
-                  disabled={!canAsk || !validDraft}
-                  aria-label={
-                    editing ? "Resend edited question" : "Send question"
-                  }
-                  title={editing ? "Resend edited question" : "Send question"}
-                >
-                  <AssistantIcon name="send" size={21} />
-                </button>
+                {v2 && pendingChatId !== null && !privacy ? (
+                  <button
+                    type="button"
+                    className="fg-chat-send fg-chat-stop"
+                    aria-label="Stop generation"
+                    title="Stop generation"
+                    onClick={() => {
+                      conversation.stop();
+                      composerRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    <span aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button
+                    className="fg-chat-send"
+                    type="submit"
+                    disabled={!canAsk || !validDraft}
+                    aria-label={
+                      editing ? "Resend edited question" : "Send question"
+                    }
+                    title={editing ? "Resend edited question" : "Send question"}
+                  >
+                    <AssistantIcon name="send" size={21} />
+                  </button>
+                )}
               </div>
               <div className="fg-chat-compose-meta">
                 <span>Enter to send · Shift+Enter for a new line</span>
@@ -832,7 +838,15 @@ export function AssistantPage({
                 </span>
               </div>
             </form>
-            <p id="fg-chat-context-note" className="fg-chat-note">
+            {showDisclaimer && (
+              <p className="fg-chat-disclaimer fg-chat-shared-disclaimer">
+                {CHAT_DISCLAIMER}
+              </p>
+            )}
+            <p
+              id="fg-chat-context-note"
+              className={v2 ? "fg-chat-sr-only" : "fg-chat-note"}
+            >
               <AssistantIcon name="info" size={14} />
               {v2
                 ? "FinGenie uses recent completed exchanges from this chat."

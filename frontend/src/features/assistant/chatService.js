@@ -1,6 +1,7 @@
 import { ApiError, apiRequest } from "../../services/api.js";
 
 export const MESSAGE_LIMIT = 2000;
+export const CHAT_DISCLAIMER = "This is not financial advice.";
 
 export function messageLength(message) {
   // Match Python's Unicode code-point count, including for emoji.

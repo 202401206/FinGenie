@@ -49,7 +49,7 @@ export function WorkspaceProvider({ children }) {
     if (detail.data?.workspace?.id) setSelected(detail.data.workspace.id);
   }, [detail.data]);
   const selectWorkspace = (id, item) => {
-    setSelected(id);
+    if (id === workspaceId && route?.params.view) return;
     const currentView = route?.params.view;
     const view =
       ["chat", "summary", "transactions"].includes(currentView) &&

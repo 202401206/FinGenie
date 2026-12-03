@@ -126,12 +126,20 @@ it("plays fixture-backed multi-turn, errors and cancellation without a private r
   const fetch = vi.spyOn(globalThis, "fetch");
   const chat = createConversation({ retryAt: 0 }, workspaceId, "2.0");
   render(tree(chat, { demo: true, token: null }));
-  await user.click(screen.getByText("Demo settings"));
-  const choose = screen.getByLabelText("Sample question");
-  const send = screen.getByRole("button", { name: "Send question" });
-  await user.selectOptions(choose, "Show my spending categories");
+  await user.click(screen.getByText("Demo developer controls"));
+  const outcome = screen.getByLabelText("Next demo response");
+  const selectReplay = async (question) => {
+    await user.selectOptions(outcome, "replay");
+    await user.selectOptions(
+      screen.getByLabelText("Sample question"),
+      question,
+    );
+  };
+  const send = () =>
+    user.click(screen.getByRole("button", { name: "Send question" }));
+  await selectReplay("Show my spending categories");
   expect(screen.queryByRole("log")).not.toBeInTheDocument();
-  await user.click(send);
+  await send();
   await screen.findByText("Checking spending categories");
   expect(
     screen.queryByText(/Top spending category is Other/),
@@ -141,17 +149,19 @@ it("plays fixture-backed multi-turn, errors and cancellation without a private r
     {},
     { timeout: 3000 },
   );
-  await user.selectOptions(choose, "Why is that so high?");
-  await user.click(send);
+  await selectReplay("Why is that so high?");
+  await send();
   await screen.findByText(
     /Other: 3 recorded debit entries/,
     {},
     { timeout: 3000 },
   );
-  const outcome = screen.getByLabelText("Next demo response");
   await user.selectOptions(outcome, "slow");
-  await user.selectOptions(choose, "What are my total debits?");
-  await user.click(send);
+  await user.selectOptions(
+    screen.getByLabelText("Sample question"),
+    "What are my total debits?",
+  );
+  await send();
   await user.click(screen.getByRole("button", { name: "Stop generation" }));
   expect(screen.getByText("Generation stopped.")).toBeInTheDocument();
   expect(screen.queryByText(/Total debits \(2026/)).not.toBeInTheDocument();

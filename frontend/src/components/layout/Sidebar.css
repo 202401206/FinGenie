@@ -275,3 +275,60 @@
     flex-direction: column;
   }
 }
+
+.fg-sidebar-nav {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.fg-sidebar-footer {
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px;
+}
+
+.fg-sidebar-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 8px;
+}
+
+.fg-account-details > span {
+  display: block;
+  color: var(--fg-inverse-muted);
+  font-size: 11px;
+}
+
+.fg-sidebar-logout {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 8px;
+  color: var(--fg-inverse-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fg-sidebar-logout svg {
+  flex: none;
+}
+
+@media (width >= 48rem) {
+  .fg-app-layout[data-sidebar="collapsed"] > .fg-sidebar .fg-sidebar-identity,
+  .fg-app-layout[data-sidebar="collapsed"]
+    > .fg-sidebar
+    .fg-sidebar-logout
+    > span {
+    display: none;
+  }
+
+  .fg-app-layout[data-sidebar="collapsed"] > .fg-sidebar .fg-sidebar-logout {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}

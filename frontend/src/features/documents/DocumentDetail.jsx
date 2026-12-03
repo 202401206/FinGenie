@@ -2,6 +2,7 @@ import { usePreferences } from "../../hooks/usePreferences.js";
 import { Link } from "react-router-dom";
 import { useWorkspace, useFinancialData } from "../../state/index.js";
 import { Notice } from "../../components/ui/Notice.jsx";
+import { formatDate } from "../../utils/formatters.js";
 
 export default function DocumentDetail() {
   const privacy = usePreferences()?.interface?.privacy;
@@ -10,7 +11,11 @@ export default function DocumentDetail() {
   const { deletionPending } = useFinancialData();
 
   if (deletionPending)
-    return <Notice title="Financial data hidden during deletion" />;
+    return (
+      <Notice title="Financial data hidden during deletion">
+        <Link to="/settings">Resume in Settings</Link>
+      </Notice>
+    );
   if (error)
     return (
       <Notice
@@ -48,15 +53,18 @@ export default function DocumentDetail() {
             <dd>{document.currency ?? "Unknown"}</dd>
             <dt>Period</dt>
             <dd>
-              {document.period_start ?? "Unknown"} to{" "}
-              {document.period_end ?? "Unknown"}
+              {workspace.document_type === "balance_sheet" &&
+              document.reporting_date
+                ? formatDate(document.reporting_date)
+                : `${document.period_start ?? "Unknown"} to ${document.period_end ?? "Unknown"}`}
             </dd>
             <dt>Document ID</dt>
             <dd>{document.id}</dd>
           </dl>
           {document.status === "failed" && (
             <p role="alert">
-              Document processing failed. Review recent upload attempts.
+              Document processing failed.{" "}
+              <Link to="/upload">Review recent upload attempts</Link>.
             </p>
           )}
         </section>
@@ -66,11 +74,19 @@ export default function DocumentDetail() {
           Dashboard
         </Link>
         <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/chat`}>
-          Chat
+          Assistant
         </Link>
         <Link to={`/workspaces/${encodeURIComponent(workspaceId)}/summary`}>
           Summary
         </Link>
+        {workspace.document_type === "bank_statement" &&
+          documents.some(({ status }) => status === "parsed") && (
+            <Link
+              to={`/workspaces/${encodeURIComponent(workspaceId)}/transactions`}
+            >
+              Transactions
+            </Link>
+          )}
         <button type="button" onClick={refreshWorkspace}>
           Refresh details
         </button>

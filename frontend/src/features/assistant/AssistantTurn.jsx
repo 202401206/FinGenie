@@ -2,6 +2,7 @@ import { useToast } from "../../hooks/useToast.js";
 import React, { useState } from "react";
 import { AssistantIcon } from "./AssistantIcon.jsx";
 import { CALCULATIONS } from "./catalog.js";
+import { CHAT_DISCLAIMER } from "./chatService.js";
 import { AssistantExhibits } from "./AssistantExhibits.jsx";
 import { ReportEvidence } from "../ai-v2/components/ReportEvidence.jsx";
 
@@ -141,43 +142,55 @@ function Answer({
     }
   }
 
+  const blocks = v2
+    ? response.blocks.filter(
+        (block) =>
+          !(
+            block.type === "text" &&
+            block.markdown.trim() === response.text.trim()
+          ) &&
+          !(
+            block.type === "unavailable" &&
+            block.reason.trim() === response.text.trim() &&
+            !block.limitations.length
+          ),
+      )
+    : [];
+  const repeated = new Set(
+    blocks.flatMap((block) =>
+      block.type === "unavailable" ? [block.reason, ...block.limitations] : [],
+    ),
+  );
+  const limitations = v2
+    ? [...new Set(response.limitations)].filter((note) => !repeated.has(note))
+    : [];
+
   return (
     <>
-      {v2 ? (
-        <>
-          {!response.blocks.some(
-            (block) =>
-              block.type === "text" && block.markdown === response.text,
-          ) && <AnswerText text={response.text} />}
-          <AssistantExhibits
-            response={response}
-            context={context}
-            Text={AnswerText}
-          />
-          {response.limitations.length > 0 && (
-            <details className="fg-chat-exhibit">
-              <summary>Answer limitations</summary>
-              <div>
-                <ul>
-                  {response.limitations.map((note, index) => (
-                    <li key={index}>{note}</li>
-                  ))}
-                </ul>
-              </div>
-            </details>
-          )}
-          <ReportEvidence
-            context={context}
-            sourceRefs={response.source_refs}
-            calculationIds={response.calculation_ids}
-          />
-        </>
-      ) : (
-        <AnswerText text={response.text} />
+      <AnswerText text={response.text} />
+      {blocks.length > 0 && (
+        <AssistantExhibits
+          blocks={blocks}
+          context={context}
+          Text={AnswerText}
+        />
       )}
-      {response.disclaimer && (
-        <p className="fg-chat-disclaimer">{response.disclaimer}</p>
+      {limitations.length > 0 && (
+        <details className="fg-chat-exhibit">
+          <summary>Limitations</summary>
+          <div>
+            <ul>
+              {limitations.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
+          </div>
+        </details>
       )}
+      {response.disclaimer &&
+        (!v2 || response.disclaimer !== CHAT_DISCLAIMER) && (
+          <p className="fg-chat-disclaimer">{response.disclaimer}</p>
+        )}
       {!v2 &&
         (response.source_refs.length > 0 ||
           response.calculation_ids.length > 0) && (
@@ -201,23 +214,39 @@ function Answer({
           </details>
         )}
       <div className="fg-chat-answer-actions">
-        <button type="button" className="fg-chat-quiet" onClick={copyResponse}>
+        <button
+          type="button"
+          className={`fg-chat-quiet${v2 ? " fg-chat-icon-button" : ""}`}
+          aria-label="Copy response"
+          title={v2 ? "Copy response" : undefined}
+          onClick={copyResponse}
+        >
           <AssistantIcon
             name={copyStatus === "Copied" ? "check" : "copy"}
             size={15}
           />
-          Copy response
+          {!v2 && "Copy response"}
         </button>
         {onRegenerate && (
           <button
             type="button"
-            className="fg-chat-quiet"
+            className={`fg-chat-quiet${v2 ? " fg-chat-icon-button" : ""}`}
+            aria-label="Regenerate answer"
+            title={v2 ? "Regenerate answer" : undefined}
             disabled={regenerateDisabled}
             onClick={onRegenerate}
           >
             <AssistantIcon name="retry" size={15} />
-            Regenerate answer
+            {!v2 && "Regenerate answer"}
           </button>
+        )}
+        {v2 && (
+          <ReportEvidence
+            context={context}
+            label="Sources"
+            sourceRefs={response.source_refs}
+            calculationIds={response.calculation_ids}
+          />
         )}
         <span role="status">{copyStatus}</span>
       </div>

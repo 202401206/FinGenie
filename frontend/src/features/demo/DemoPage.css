@@ -1,0 +1,39 @@
+.fg-demo-library .workspace-list {
+  display: grid;
+  gap: 0;
+  margin: 1.25rem 0;
+  padding: 0;
+  border-block-start: 1px solid var(--fg-border);
+}
+
+.fg-demo-library .workspace-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.4rem;
+  margin: 0;
+  padding: max(0.75rem, var(--fg-row-pad)) 0;
+  border: 0;
+  border-block-end: 1px solid var(--fg-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.fg-demo-library .workspace-list h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.fg-demo-library .workspace-list p,
+.fg-demo-detail .fg-upload-heading p {
+  margin: 0.3rem 0 0;
+  color: var(--fg-text-2);
+}
+
+.fg-demo-dashboard > .fg-v2-metrics,
+.fg-demo-dashboard > .fg-v2-figure,
+.fg-demo-dashboard > .fg-v2-table-block,
+.fg-demo-dashboard > .fg-v2-summary {
+  margin-block-start: 1.5rem;
+}

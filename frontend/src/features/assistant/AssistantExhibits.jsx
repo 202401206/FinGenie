@@ -172,10 +172,10 @@ function Transactions({ block, context }) {
   );
 }
 
-export function AssistantExhibits({ response, context, Text }) {
+export function AssistantExhibits({ blocks, context, Text }) {
   return (
     <div className="fg-chat-exhibits">
-      {response.blocks.map((block) => {
+      {blocks.map((block) => {
         switch (block.type) {
           case "text":
             return createElement(Text, { key: block.id, text: block.markdown });

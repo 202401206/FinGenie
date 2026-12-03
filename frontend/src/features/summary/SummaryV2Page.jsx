@@ -247,6 +247,8 @@ export function SummaryV2Report({
   documentMetadata,
   isDemoMode = false,
   onAskAssistant,
+  canInspectSource,
+  onInspectSource,
 }) {
   const container = useRef(null);
   const prefix = useId();
@@ -257,6 +259,8 @@ export function SummaryV2Report({
     documentId: report.document_id,
     bank,
     demo: isDemoMode,
+    canInspectSource,
+    onInspectSource,
   };
   const assessment = report.executive_assessment;
   const position = report.sections.position_and_reconciliation;
@@ -446,6 +450,8 @@ export default function SummaryV2Page({
   onAskAssistant,
   isDemoMode = false,
   embedded = false,
+  canInspectSource,
+  onInspectSource,
 }) {
   const privacy = Boolean(usePreferences()?.interface?.privacy);
   const report = summary.report;
@@ -586,6 +592,8 @@ export default function SummaryV2Page({
                 documentMetadata={documentMetadata}
                 isDemoMode={isDemoMode}
                 onAskAssistant={onAskAssistant}
+                canInspectSource={canInspectSource}
+                onInspectSource={onInspectSource}
               />
             ))}
           {!report && !busy && !summary.error && (
