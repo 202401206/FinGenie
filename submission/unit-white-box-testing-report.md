@@ -10,6 +10,19 @@
 
 ## 1. Execution Summary & Commands
 
+### 1A. Final Release Refresh (`main` `6e705fe` / `test/coverage-100`)
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| Backend Lint | `python -m ruff check .` | `All checks passed!` |
+| Backend Branch + Statement Suite | `python -m coverage run --branch --source=app -m pytest -q tests` (offline env) | **2,501 passed, 0 skipped, 0 failed** (`68.60s`) |
+| Backend Coverage Report | `python -m coverage report -m --skip-empty` | **99.99% Stmts** (`9,029 / 9,030`, `1` miss) \| **99.88% Branches** (`3,466 / 3,470`, `4` partial); **85/89** modules at **100%/100%** |
+| Frontend Vitest + V8 Coverage | `vitest run --coverage` | **247 passed, 0 failed** (`20/20` files); **86.58% Stmts \| 83.38% Branch \| 90.36% Funcs \| 88.30% Lines** |
+| Frontend Node Unit Suite | `npm run test:unit` | **215 passed, 0 failed** |
+| Frontend ESLint | `npm run lint` (`eslint . --max-warnings 0`) | `0 errors, 0 warnings` |
+
+### 1B. Earlier Baseline (`test/white-box-coverage`, PR `#7`, `89dcdd8` & PR `#25`, `92aabb8`)
+
 | Check | Command (from `backend/`) | Result |
 | :--- | :--- | :--- |
 | Lint | `python -m ruff check .` | `All checks passed!` |
@@ -253,6 +266,38 @@ Raw full-backend table: [backend_coverage_report.txt](./raw/backend_coverage_rep
 | `features/upload/recoveryService.js` | 96.29% | 94.59% | 100% | 96.29% |
 | `features/upload/uploadService.js` | 100% | 100% | 100% | 100% |
 
+### 4E. Final Release Consolidated Coverage (`main` `6e705fe` / `test/coverage-100`)
+
+#### Backend (`9,030` Stmts, `3,470` Branches — 89 Non-Empty Modules)
+Full per-file output is recorded in [backend_coverage_report.txt](./raw/backend_coverage_report.txt). Added deterministic white-box suites: `tests/test_whitebox_schemas_api_db_100.py`, `tests/analysis/test_whitebox_analysis_100.py`, `tests/parsers/test_whitebox_parsers_100.py`, and `tests/ai/test_whitebox_ai_100.py`.
+
+| Subsystem | Modules | Stmts | Miss | Branch | BrPart | Coverage |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `app/ai/*` | 16 | 2,635 | 0 | 1,174 | 2 | **100% Stmts \| 99.83% Branch** (`14/16` at 100%/100%) |
+| `app/analysis/*` | 9 | 2,167 | 0 | 988 | 1 | **100% Stmts \| 99.90% Branch** (`8/9` at 100%/100%) |
+| `app/api/*` + `app/main.py` | 13 | 509 | 0 | 42 | 0 | **100% Stmts \| 100% Branch** |
+| `app/core/*` | 3 | 127 | 0 | 28 | 0 | **100% Stmts \| 100% Branch** |
+| `app/db/*` | 11 | 731 | 0 | 222 | 0 | **100% Stmts \| 100% Branch** |
+| `app/parsers/*` | 8 | 1,256 | 1 | 632 | 1 | **99.92% Stmts \| 99.84% Branch** (`7/8` at 100%/100%) |
+| `app/schemas/*` | 16 | 842 | 0 | 160 | 0 | **100% Stmts \| 100% Branch** |
+| `app/services/*` | 13 | 763 | 0 | 224 | 0 | **100% Stmts \| 100% Branch** |
+| **Total Backend** | **89** | **9,030** | **1** | **3,470** | **4** | **99.99% Stmts \| 99.88% Branch** (`2,501 passed, 0 failed`) |
+
+#### Frontend (`vitest run --coverage` — `20/20` files, `247/247` tests + `215/215` `test:unit`)
+Added deterministic Vitest suites: `src/features/summary/summaryCoverage100.test.jsx`, `src/features/assistant/assistantCoverage100.test.jsx`, `src/services/servicesCoreCoverage100.test.jsx`, and `src/features/featuresCoverage100.test.jsx`.
+
+| Area | Stmts % | Branch % | Funcs % | Lines % | Notes |
+| :--- | ---: | ---: | ---: | ---: | :--- |
+| `src/features/transactions/` | 100.00% | 96.90% | 100.00% | 100.00% | `TransactionDetailDrawer.jsx` 100% across all 4 |
+| `src/features/summary/` | 99.22% | 94.21% | 100.00% | 100.00% | `summaryService.js`, `useFinancialSummary.js`, `summaryMock.js` 100% |
+| `src/features/settings/` | 98.42% | 95.45% | 100.00% | 100.00% | `SettingsPage.jsx` 100% Stmts/Funcs/Lines |
+| `src/utils/` | 98.18% | 95.09% | 100.00% | 100.00% | `formatters.js` 100% across all 4 |
+| `src/services/` | 97.95% | 97.88% | 100.00% | 97.86% | `api.js` 99.27% Stmts, `supabase.js` 94.82% Stmts |
+| `src/features/upload/` | 95.71% | 92.18% | 95.34% | 97.46% | `uploadService.js` 100%, `recoveryService.js` 100% Stmts/Funcs/Lines |
+| `src/state/` | 94.88% | 85.50% | 98.41% | 96.66% | `AppProviders.jsx`, `useOwnedRead.js` 100% |
+| `src/features/ai-v2/` + `assistant/` | 88–100% | 84–100% | 92–100% | 93–100% | `api.js`, `cooldown.js`, `decimal.js`, `eventStream.js`, `scenario.js`, `FinancialTable.jsx`, `capabilities.js`, `CapabilityExplorer.jsx` 100% |
+| **Whole Frontend (`All files`)** | **86.58%** | **83.38%** | **90.36%** | **88.30%** | Includes `0%` `.css` files and unused legacy shims (`src/hooks/useAuth.js`, `src/context/AuthContext.jsx`, `src/state/index.js`) |
+
 ---
 
 ## 5. Chat Contract & AI Security Support (NFR Handoff)
@@ -289,6 +334,6 @@ Verified via [test_chat_contract.py](../backend/tests/api/test_chat_contract.py)
 ---
 
 ## 7. Honest Remaining Gaps & Unrun Checks
-1. **240 Skipped Local SQL/DB Tests:** DB-backed integration tests (`test_persistence_recovery.py`, `test_upload_attempts_api.py`, `test_settings_api.py`, `test_workspace_chat_integration.py`) require GitHub Actions CI's local PostgreSQL/Supabase instance and are skipped locally.
-2. **Frontend Aggregate Gaps (`70.07%` line / `78.04%` branch):** Upload/Settings (`UploadPage.jsx` `0.41%`, `SettingsPage.jsx` `0.57%` on unmerged PR `#36`), `TransactionHistoryPage.jsx` (`1.04%`), and interactive UI callbacks in `AssistantPage.jsx`, `ConversationHistory.jsx`, `DashboardPage.jsx`, and `TransactionExplorer.jsx` remain uncovered in offline unit suites.
+1. **Backend Remaining 1 Statement & 4 Partial Branches (99.99% Stmts / 99.88% Branches):** With PGlite installed (`supabase/tests`), all **2,501** backend tests run and pass (`0` skipped). The only remaining uncovered items in `app/` without altering production code are unreachable/defensive guards: `app/parsers/balance_sheet/csv_parser.py:1220` (`=` formula already rejected at line `1041`), `app/analysis/unusual_detector.py:480->exit`, `app/ai/chatbot.py:432->453`, and `app/ai/chatbot_v2.py:1353->1344`.
+2. **Frontend Aggregate (`86.58%` Stmts / `83.38%` Branch / `90.36%` Funcs / `88.30%` Lines):** Vitest's `All files` aggregate includes `.css` stylesheets and unused legacy re-export shims (`src/hooks/useAuth.js`, `src/context/AuthContext.jsx`, `src/state/index.js`) at `0%`, plus minor UI branches in `AssistantPage.jsx`, `AppLayout.jsx`, `Sidebar.jsx`, `DemoPage.jsx`, and `auth/pages/`.
 3. **Live Provider & OAuth Endpoints:** Live `GroqProvider` / `GeminiProvider` calls and live Google OAuth redirects against deployed Supabase credentials are tested separately from deterministic mocked unit/white-box runs.
