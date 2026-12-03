@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../hooks/useAuth.js";
 import { AuthShell, PasswordField } from "../AuthShell.jsx";
+import { GoogleSignInButton } from "../components/GoogleSignInButton.jsx";
 
-export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
+export function SignupPage({ onSignUpSuccess, onNavigateLogin, returnTo }) {
   const {
     signUp,
     resendConfirmationEmail,
@@ -15,6 +16,8 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const busy = loading || googleLoading;
   const [isConfirmationNotice, setIsConfirmationNotice] = useState(false);
 
   // Resend confirmation state
@@ -64,6 +67,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (busy) return;
 
     if (!fullName.trim() || !email.trim() || !password) {
       setError("Please fill in all required fields.");
@@ -159,6 +163,15 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
           {error}
         </p>
       )}
+      <GoogleSignInButton
+        returnTo={returnTo}
+        disabled={loading || status === "initializing"}
+        onBusyChange={setGoogleLoading}
+        onError={setError}
+      />
+      <div className="fg-auth-divider">
+        <span>or use your email</span>
+      </div>
       <form className="fg-auth-fields" onSubmit={handleSubmit}>
         <div className="fg-auth-field">
           <label htmlFor="signup-name">Full name</label>
@@ -166,6 +179,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
             id="signup-name"
             name="name"
             autoComplete="name"
+            disabled={busy}
             required
             value={fullName}
             onChange={(event) => setFullName(event.target.value)}
@@ -179,6 +193,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
             name="email"
             type="email"
             autoComplete="email"
+            disabled={busy}
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -191,6 +206,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             autoComplete="new-password"
+            disabled={busy}
             placeholder="Create a password"
             visible={showPassword}
             onToggle={() => setShowPassword((visible) => !visible)}
@@ -203,7 +219,7 @@ export function SignupPage({ onSignUpSuccess, onNavigateLogin }) {
         <button
           type="submit"
           className="fg-button fg-button--primary"
-          disabled={loading}
+          disabled={busy}
         >
           {loading ? "Creating account…" : "Create account"}
         </button>

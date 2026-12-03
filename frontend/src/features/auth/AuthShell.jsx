@@ -49,6 +49,7 @@ export function PasswordField({
   visible,
   onToggle,
   describedBy,
+  disabled = false,
 }) {
   return (
     <div className="fg-auth-field">
@@ -59,6 +60,7 @@ export function PasswordField({
           name="password"
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
+          disabled={disabled}
           required
           value={value}
           onChange={onChange}
@@ -69,6 +71,7 @@ export function PasswordField({
           type="button"
           className="fg-auth-password-toggle"
           onClick={onToggle}
+          disabled={disabled}
           aria-label={visible ? "Hide password" : "Show password"}
         >
           {visible ? "Hide" : "Show"}

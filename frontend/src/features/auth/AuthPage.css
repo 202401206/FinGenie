@@ -159,6 +159,10 @@
   width: 100%;
 }
 
+.fg-auth-google-btn svg {
+  flex: none;
+}
+
 .fg-auth-divider {
   display: flex;
   align-items: center;

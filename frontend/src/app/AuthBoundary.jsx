@@ -60,6 +60,7 @@ export function AuthEntry({ signup = false }) {
     );
   const form = signup ? (
     <SignUpPage
+      returnTo={safeTarget}
       onSignUpSuccess={() =>
         navigate("/login", { state: { returnTo: safeTarget } })
       }
@@ -69,7 +70,7 @@ export function AuthEntry({ signup = false }) {
     />
   ) : (
     <LoginPage
-      defaultReturnTo={safeTarget}
+      returnTo={safeTarget}
       onNavigateSignUp={() =>
         navigate("/signup", { state: { returnTo: safeTarget } })
       }
