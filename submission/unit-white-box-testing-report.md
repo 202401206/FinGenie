@@ -1,9 +1,10 @@
-# FinGenie — Unit, White-Box & Code Coverage Report (Backend)
+# FinGenie — Consolidated Unit, White-Box & Code Coverage Report (Backend + Frontend)
 
-- **Owner / Compiler:** Prince Patel (`Prince-Patel84`, ID `202401151`)
+- **Overall Compiler / Backend Coverage Lead:** Prince Patel (`Prince-Patel84`, ID `202401151`)
+- **Frontend Coverage Aggregate & Auth Owner:** Shlok Patel (`Shlok-Patel-007`, ID `202401156`, `codex/frontend-person-2-auth`, PR `#25`, commit `92aabb8`)
 - **Repository / Branch:** `github.com/202401206/FinGenie` (`test/white-box-coverage`, PR `#7`)
-- **Scope:** Full backend unit + white-box verification (`backend/tests/ai/`, `analysis/`, `api/`, `parsers/`, `services/`, `db/`) covering Statement, Branch/Decision, Condition/Predicate, Loop-Boundary, Data-Flow, and Cyclomatic Complexity / Basis Path criteria.
-- **Note:** Live LLM API tests (`GroqProvider` / `GeminiProvider` live endpoints) are kept strictly separate from deterministic/mocked unit and white-box tests.
+- **Scope:** Consolidated backend (`backend/tests/ai/`, `analysis/`, `api/`, `parsers/`, `services/`, `db/`) and frontend (`frontend/tests/`, Node V8 coverage) unit + white-box verification covering Statement, Branch/Decision, Condition/Predicate, Loop-Boundary, Data-Flow, and Cyclomatic Complexity / Basis Path criteria.
+- **Note:** Live LLM API tests (`GroqProvider` / `GeminiProvider`) and live Supabase OAuth redirects are kept strictly separate from deterministic/mocked unit and white-box tests.
 
 ---
 
@@ -15,6 +16,8 @@
 | Format | `python -m ruff format --check tests/ai/test_ai_whitebox_sprint3.py` | Formatted cleanly |
 | Branch + Statement Suite | `python -m coverage run --branch --source=app -m pytest -q tests` | **1,908 passed, 240 skipped, 0 failed** (`89.25s`) |
 | Coverage Report | `python -m coverage report -m --skip-empty` | **91%** (`7,480` stmts, `523` miss, `2,910` branches, `297` partial) |
+| Frontend Suite & Coverage (`frontend/`) | `npm test` / `npm run coverage` (PR `#25`, `92aabb8`) | **163 passed, 0 failed**; **70.07% line, 78.04% branch, 76.13% function** |
+| Frontend Lint & Build (`frontend/`) | `npm run lint` / `npm run build` | `0 errors, 0 warnings`; 136 modules built (`2.32s`) |
 
 ---
 
@@ -158,9 +161,73 @@ Raw full-backend table: [backend_coverage_report.txt](./raw/backend_coverage_rep
 | `app/services/workspace_projections.py` | 16 | 1 | 6 | 1 | 91% |
 | **Overall Backend (83 non-empty modules)** | **7480** | **523** | **2910** | **297** | **91%** |
 
-### 4C. Frontend Per-File Coverage (Shlok Patel — Pending)
+### 4C. Frontend Per-File Coverage (Compiled from Shlok Patel, PR `#25`, commit `92aabb8`)
 
-- **Status:** Pending Shlok Patel's consolidated frontend coverage export (`frontend/src/context/`, `auth/`, `upload/`, `settings/`, `dashboard/`, `summary/chat`). Once received, this section will be populated with the per-file frontend statement/branch table for the final release package.
+Measured via Node built-in V8 coverage (`npm run coverage`: `163 passed, 0 failed`; **70.07% line, 78.04% branch, 76.13% function** across `src/**/*.js` and `src/**/*.jsx`, excluding CSS and `src/mocks/**`).
+
+| Group / File | Line % | Branch % | Funcs % | Owner / Notes |
+| :--- | ---: | ---: | ---: | :--- |
+| **Authentication & Client Services (Shlok Patel)** | | | | |
+| `src/services/auth.js` | 100.00% | 83.33% | 100.00% | Guard defect `DEF-AUTH-WB-01` fixed in `signInWithGoogle()` |
+| `src/services/api.js` | 99.25% | 97.17% | 100.00% | Top-level import lines 13, 15-16 only |
+| `src/hooks/useAuth.js` | 100.00% | 100.00% | 100.00% | Root hook re-export |
+| `src/features/auth/hooks/useAuth.js` | 100.00% | 100.00% | 100.00% | Missing-`AuthProvider` throw check |
+| `src/features/auth/index.js` | 100.00% | 100.00% | 100.00% | Feature barrel exports |
+| `src/features/auth/context/authContextDefinition.js` | 100.00% | 100.00% | 100.00% | Context definition |
+| `src/features/auth/components/RequireAuth.jsx` | 98.80% | 84.62% | 100.00% | Import lines 1-2 only |
+| `src/features/auth/pages/ForgotPasswordPage.jsx` | 98.68% | 94.44% | 100.00% | Import lines 1-2 only |
+| `src/features/auth/pages/callbackCoordinator.js` | 98.65% | 88.89% | 90.00% | Line 62 fallback |
+| `src/features/auth/services/authClient.js` | 98.62% | 77.63% | 91.67% | Lines 139-140, 286-287 |
+| `src/features/auth/pages/LoginPage.jsx` | 96.51% | 86.49% | 100.00% | Footer minor branches |
+| `src/features/auth/pages/ResetPasswordPage.jsx` | 96.37% | 94.74% | 88.89% | Recovery session edge lines |
+| `src/features/auth/pages/SignupPage.jsx` | 96.29% | 87.69% | 91.67% | Resend/error edge branches |
+| `src/features/auth/utils/urlSecurity.js` | 94.78% | 87.80% | 100.00% | Lines 68-69, 73-74, 78-79 |
+| `src/services/supabase.js` | 94.44% | 73.08% | 100.00% | Env/storage edge lines |
+| `src/features/auth/context/AuthContext.jsx` | 90.99% | 85.71% | 93.33% | Visibility refresh/error cleanup |
+| `src/features/auth/pages/AuthCallbackPage.jsx` | 88.00% | 81.82% | 100.00% | Mount/timeout UI branches |
+| `src/features/auth/LoginPage.jsx` | 87.50% | 100.00% | 100.00% | Re-export wrapper |
+| `src/context/AuthContext.jsx` | 40.00% | 100.00% | 100.00% | Legacy root re-export shim |
+| `src/features/auth/SignUpPage.jsx` | 25.00% | 100.00% | 0.00% | Legacy compatibility re-export |
+| **AI Assistant, AI Summary & Utilities (`main`)** | | | | |
+| `src/features/assistant/catalog.js` | 100.00% | 94.12% | 100.00% | Assistant catalog |
+| `src/features/assistant/conversation.js` | 100.00% | 91.67% | 100.00% | Conversation state |
+| `src/features/assistant/useAssistantConversation.js` | 100.00% | 100.00% | 100.00% | Assistant hook |
+| `src/features/assistant/chatService.js` | 99.24% | 83.67% | 87.50% | Chat API service |
+| `src/features/assistant/demoChat.js` | 99.14% | 91.30% | 100.00% | Demo chat helper |
+| `src/features/assistant/AssistantTurn.jsx` | 85.27% | 66.00% | 91.67% | Assistant turn UI |
+| `src/features/assistant/AssistantPage.jsx` | 68.41% | 62.50% | 27.50% | Interactive UI callbacks open |
+| `src/features/assistant/ConversationHistory.jsx` | 62.76% | 61.54% | 23.08% | Interactive history callbacks open |
+| `src/features/assistant/AssistantIcon.jsx` | 42.55% | 100.00% | 100.00% | Icon component |
+| `src/features/summary/summaryMock.js` | 100.00% | 100.00% | 100.00% | Summary fixture mock |
+| `src/features/summary/reportInsights.js` | 98.86% | 62.61% | 100.00% | Report insights |
+| `src/features/summary/AISummaryPage.jsx` | 87.10% | 76.82% | 81.58% | Summary page |
+| `src/features/summary/summaryService.js` | 80.75% | 75.95% | 100.00% | Summary API service |
+| `src/features/summary/useFinancialSummary.js` | 72.30% | 90.32% | 66.67% | Summary hook |
+| `src/utils/transactionAdapter.js` | 100.00% | 100.00% | 100.00% | Transaction adapter |
+| `src/utils/formatters.js` | 94.52% | 92.68% | 100.00% | Formatters |
+| **Dashboard Modules (PR `#26` on `main`)** | | | | |
+| `src/features/dashboard/components/FinancialMetricsChart.jsx` | 96.82% | 90.48% | 100.00% | Charts |
+| `src/features/dashboard/components/BankDashboardView.jsx` | 96.39% | 90.91% | 100.00% | Bank view |
+| `src/features/dashboard/dashboardService.js` | 96.23% | 88.24% | 100.00% | Dashboard API service |
+| `src/features/dashboard/components/ReliabilityBanner.jsx` | 93.44% | 25.00% | 50.00% | Reliability banner |
+| `src/features/dashboard/components/BalanceSheetDashboardView.jsx` | 84.29% | 80.00% | 100.00% | Balance sheet view |
+| `src/features/dashboard/components/EvidenceFocusBanner.jsx` | 76.71% | 76.92% | 100.00% | Evidence banner |
+| `src/features/dashboard/DashboardPage.jsx` | 73.40% | 79.31% | 25.00% | Interactive UI callbacks open |
+| `src/features/dashboard/useDashboardAnalysis.js` | 72.50% | 66.67% | 100.00% | Dashboard hook |
+| `src/features/dashboard/components/TransactionExplorer.jsx` | 65.15% | 60.71% | 33.33% | Interactive table callbacks open |
+| `src/features/dashboard/components/MetricCard.jsx` | 60.95% | 47.37% | 33.33% | Metric card |
+| `src/features/dashboard/components/DashboardStates.jsx` | 51.33% | 100.00% | 75.00% | Empty/error states |
+| `src/features/dashboard/components/FinancialSummaryMount.jsx` | 48.18% | 50.00% | 50.00% | Summary mount |
+| **App Shell, Upload, Settings & Transactions** | | | | |
+| `src/components/layout/Sidebar.jsx` | 93.38% | 71.43% | 75.00% | Shared navigation shell |
+| `src/components/layout/AppLayout.jsx` | 50.77% | 50.00% | 100.00% | Layout wrapper |
+| `src/App.jsx` | 49.87% | 42.22% | 34.62% | App router & wiring |
+| `src/features/transactions/TransactionDetailDrawer.jsx` | 65.63% | 13.33% | 100.00% | Transaction detail modal |
+| `src/features/transactions/TransactionHistoryPage.jsx` | 1.04% | 100.00% | 0.00% | Major gap (import only) |
+| `src/features/upload/uploadService.js` | 40.68% | 100.00% | 0.00% | Upload/recovery helpers gap |
+| `src/features/upload/UploadPage.jsx` | 0.41% | 100.00% | 0.00% | Major gap (Shlok Thakkar; PR `#36` unmerged) |
+| `src/features/settings/SettingsPage.jsx` | 0.57% | 100.00% | 0.00% | Major gap (Shlok Thakkar; PR `#36` unmerged) |
+| **Whole Frontend Aggregate** | **70.07%** | **78.04%** | **76.13%** | **163 tests passed, 0 failed** |
 
 ---
 
@@ -193,10 +260,11 @@ Verified via [test_chat_contract.py](../backend/tests/api/test_chat_contract.py)
 | `WB-07` | Truncated / Unfinished Replies & Retry State | Prince Patel | `test/white-box-coverage` | Local Python 3.11 (`pytest`, mocked LLM) | Retry replies with `finish_reason='length'`, pending `tool_calls`, `content_filter` | Execute `test_truncated_retry_unsupported_question_and_scoped_guard_branches` | Incomplete retry drafts must not pass verification; raise `AIValidationError` after `max_retries` | Fixed `guard_retry.py` state update bug (`last_finish_reason`, `has_tool_calls`); all retry/truncation cases passed (`guard_retry.py` `97%`) | Pass | `backend/app/ai/guard_retry.py`, `backend/tests/ai/test_ai_whitebox_sprint3.py` | Fixed stale retry metadata | Retested: 350/350 AI tests pass |
 | `WB-08` | Unsupported Questions, Numbers & Citations Grounding | Prince Patel | `test/white-box-coverage` | Local Python 3.11 (`pytest`, mocked LLM) | Out-of-scope market question, mixed evidence formats, unverified numbers | Execute `test_number_guard.py`, `test_claim_guard.py`, `test_truncated_retry_unsupported_question_*` | Refusal returns `calculation_ids=[]`, `source_refs=[]`; unverified/mixed numbers rejected | Refusal returned empty citations; `number_guard.py` reached `100%`, `claim_guard.py` `94%` | Pass | `backend/tests/ai/test_number_guard.py`, `test_claim_guard.py`, `test_ai_whitebox_sprint3.py` | None | N/A |
 | `LIVE-01` | Live LLM Separation from Deterministic Tests | Prince Patel | `test/white-box-coverage` | Local Python 3.11 (`pytest`) | Live `GroqProvider`/`GeminiProvider` keys vs mocked `_StubProvider` | Run `pytest -q tests` with deterministic stubs; keep live API checks in separate manual/showcase runs | Deterministic suite makes zero live network LLM calls | All `1,908` passing tests ran deterministically offline | Pass | `backend/tests/ai/`, `docs/sprint-3-api-handoff.md` | None | N/A |
+| `WB-AUTH-01..09` | Frontend Auth, PKCE, Session Lifecycle & Client Security | Shlok Patel | `92aabb8` | Node v26 + JSDOM (`npm run coverage`) | Synthetic JWTs, `useAuth` outside provider, `RequireAuth` 4 states, PKCE StrictMode double-mount, stale `/api/me` & 401, open redirects | Execute `tests/auth.test.js`, `auth-lifecycle.test.js`, `api.test.js`, `auth-coverage-whitebox.test.js` | All auth guards, race conditions, URL security, and `signInWithGoogle()` config checks pass | `163 passed, 0 failed`; Auth/Service lines `88.00%–100.00%`; whole-frontend `70.07%` line / `78.04%` branch | Pass | `frontend/tests/auth*.test.js`, `auth-unit-whitebox-evidence.pdf`, `frontend-coverage-report.pdf` | `DEF-AUTH-WB-01` fixed in `92aabb8` | Retested: `src/services/auth.js` `100.00%` |
 
 ---
 
 ## 7. Honest Remaining Gaps & Unrun Checks
-1. **240 Skipped Local SQL/DB Tests**: DB-backed integration tests (`test_persistence_recovery.py`, `test_upload_attempts_api.py`, `test_settings_api.py`, `test_workspace_chat_integration.py`) require GitHub Actions CI's local PostgreSQL/Supabase instance and are skipped locally.
-2. **Frontend Coverage (`Shlok Patel`)**: Pending Shlok Patel's frontend per-file coverage submission for final merge into the combined PDF.
-3. **Live LLM Endpoints**: Live `GroqProvider` and `GeminiProvider` calls are tested separately from mocked deterministic unit/white-box runs.
+1. **240 Skipped Local SQL/DB Tests:** DB-backed integration tests (`test_persistence_recovery.py`, `test_upload_attempts_api.py`, `test_settings_api.py`, `test_workspace_chat_integration.py`) require GitHub Actions CI's local PostgreSQL/Supabase instance and are skipped locally.
+2. **Frontend Aggregate Gaps (`70.07%` line / `78.04%` branch):** Upload/Settings (`UploadPage.jsx` `0.41%`, `SettingsPage.jsx` `0.57%` on unmerged PR `#36`), `TransactionHistoryPage.jsx` (`1.04%`), and interactive UI callbacks in `AssistantPage.jsx`, `ConversationHistory.jsx`, `DashboardPage.jsx`, and `TransactionExplorer.jsx` remain uncovered in offline unit suites.
+3. **Live Provider & OAuth Endpoints:** Live `GroqProvider` / `GeminiProvider` calls and live Google OAuth redirects against deployed Supabase credentials are tested separately from deterministic mocked unit/white-box runs.
