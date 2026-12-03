@@ -6,6 +6,7 @@ import {
 import { AuthContext } from "./authContextDefinition.js";
 import {
   signInWithPassword,
+  signInWithGoogle as requestGoogleSignIn,
   signUpWithPassword,
   resendConfirmationEmail as clientResendConfirmationEmail,
   signOutClient,
@@ -21,6 +22,10 @@ import {
   recordRecoveryIntent,
   consumeRecoveryIntent,
 } from "../pages/callbackCoordinator.js";
+import {
+  clearOAuthReturnTo,
+  rememberOAuthReturnTo,
+} from "../utils/oauthRedirect.js";
 
 export function AuthProvider({ children }) {
   // Status: 'initializing' | 'authenticated' | 'unauthenticated' | 'unavailable'
@@ -503,25 +508,59 @@ export function AuthProvider({ children }) {
    * Action methods
    */
   const signIn = useCallback(
-    ({ email, password }) =>
-      executeCredentialAuth({
+    ({ email, password }) => {
+      clearOAuthReturnTo();
+      return executeCredentialAuth({
         type: "signIn",
         email,
         actionLabel: "sign in",
         runAuth: () => signInWithPassword({ email, password }),
-      }),
+      });
+    },
     [executeCredentialAuth],
   );
 
   const signUp = useCallback(
-    ({ email, password, fullName }) =>
-      executeCredentialAuth({
+    ({ email, password, fullName }) => {
+      clearOAuthReturnTo();
+      return executeCredentialAuth({
         type: "signUp",
         email,
         actionLabel: "sign up",
         runAuth: () => signUpWithPassword({ email, password, fullName }),
-      }),
+      });
+    },
     [executeCredentialAuth],
+  );
+
+  const signInWithGoogle = useCallback(
+    async ({ returnTo = "/documents", signal } = {}) => {
+      if (signal?.aborted) return { cancelled: true };
+      setError(null);
+      const intent = startAuthIntent("oauth");
+      const isCancelled = () =>
+        signal?.aborted ||
+        intent.cancelled ||
+        activeIntentRef.current !== intent ||
+        lifecycleGenRef.current !== intent.boundLifecycleGen;
+      try {
+        const data = await requestGoogleSignIn();
+        if (isCancelled()) return { cancelled: true };
+        rememberOAuthReturnTo(returnTo);
+        window.location.assign(data.url);
+        return { redirecting: true };
+      } catch (err) {
+        if (isCancelled()) return { cancelled: true };
+        clearOAuthReturnTo();
+        setError(err?.message || "Google sign-in could not be started.");
+        throw err;
+      } finally {
+        intent.settled = true;
+        unsettledCancelledIntentsRef.current.delete(intent);
+        if (activeIntentRef.current === intent) activeIntentRef.current = null;
+      }
+    },
+    [startAuthIntent],
   );
 
   const resendConfirmationEmail = useCallback(async ({ email, redirectTo }) => {
@@ -534,6 +573,7 @@ export function AuthProvider({ children }) {
     lifecycleGenRef.current += 1;
     cancelActiveIntent();
     consumeRecoveryIntent();
+    clearOAuthReturnTo();
 
     // 2. Synchronously clear private identity refs and state
     syncRefs(null, null);
@@ -553,6 +593,7 @@ export function AuthProvider({ children }) {
 
   const sendPasswordReset = useCallback(async ({ email, redirectTo }) => {
     setError(null);
+    clearOAuthReturnTo();
     return sendPasswordResetEmail({ email, redirectTo });
   }, []);
 
@@ -640,6 +681,7 @@ export function AuthProvider({ children }) {
     loading: status === "initializing",
     // Auth operations
     signIn,
+    signInWithGoogle,
     signUp,
     resendConfirmationEmail,
     signOut,

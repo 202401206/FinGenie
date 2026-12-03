@@ -23,6 +23,43 @@ function ensureSupabase() {
 }
 
 /**
+ * Prepare Google PKCE sign-in without redirecting yet. The AuthProvider checks
+ * cancellation before allowing the browser to leave the application.
+ */
+export async function signInWithGoogle() {
+  const client = ensureSupabase();
+  if (typeof window === "undefined") {
+    throw new Error("Google sign-in requires a browser.");
+  }
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: window.location.origin + "/auth/callback",
+      skipBrowserRedirect: true,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error) throw error;
+  if (!data?.url) {
+    throw new Error(
+      "Google sign-in did not return an authorization URL. Please retry.",
+    );
+  }
+  const target = new URL(data.url);
+  const localHttp =
+    target.protocol === "http:" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(target.hostname);
+  if (
+    (target.protocol !== "https:" && !localHttp) ||
+    target.username ||
+    target.password
+  ) {
+    throw new Error("Google sign-in returned an invalid authorization URL.");
+  }
+  return data;
+}
+
+/**
  * Sign in with email and password.
  */
 export async function signInWithPassword({ email, password }) {

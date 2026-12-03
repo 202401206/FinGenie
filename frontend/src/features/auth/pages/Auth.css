@@ -232,6 +232,58 @@
   color: #66776d;
 }
 
+.fg-auth-google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 16px;
+  border: 1px solid #b8c6bd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #18352f;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fg-auth-google-btn:hover:not(:disabled) {
+  background: #f4f7f5;
+}
+
+.fg-auth-google-btn:focus-visible {
+  outline: 3px solid #1d8a60;
+  outline-offset: 3px;
+}
+
+.fg-auth-google-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.fg-auth-google-btn svg {
+  flex-shrink: 0;
+}
+
+.fg-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: #66776d;
+  font-size: 12px;
+}
+
+.fg-auth-divider::before,
+.fg-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #d1dbd4;
+}
+
 .fg-auth-link {
   color: #1d8a60;
   font-weight: 600;

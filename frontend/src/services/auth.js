@@ -11,6 +11,7 @@ import {
 } from "./supabase.js";
 import {
   signInWithPassword,
+  signInWithGoogle,
   signUpWithPassword,
   resendConfirmationEmail,
   signOutClient,
@@ -26,6 +27,7 @@ export {
   getAccessToken,
   getAuthSession,
   signInWithPassword as signIn,
+  signInWithGoogle,
   signUpWithPassword as signUpUser,
   resendConfirmationEmail,
   signOutClient as signOutUser,
@@ -34,15 +36,3 @@ export {
   updateUserProfile,
   updateUserEmail,
 };
-
-export async function signInWithGoogle() {
-  if (!supabase) {
-    throw new Error("Google OAuth requires a configured Supabase environment.");
-  }
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: window.location.origin },
-  });
-  if (error) throw error;
-  return data;
-}
