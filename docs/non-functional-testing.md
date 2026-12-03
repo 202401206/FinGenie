@@ -181,13 +181,17 @@ New runs record the number of attempted and completed provider calls for each su
 | Release-code local stress and recovery | `2f529fe`, isolated local fixture | 960 passed across 15 and 20 stress clients and five recovery clients. At 20 clients p95 was 139 ms. Health returned HTTP 200 after recovery. |
 | Deployed two-account read checks | `2f529fe`, hosted backend and seeded disposable accounts | Two sign-ins succeeded. All six own-workspace reads returned 200. All six cross-workspace reads returned 404. |
 | Approved hosted read-only load attempt | `2f529fe`, hosted backend | The first dashboard request took 1,682 ms and returned HTTP 200, but failed the full-response assertion. The runner stopped. Five- and ten-client stages were unrun. |
+| Approved hosted load retest | `2f529fe`, hosted backend with two disposable accounts | 1 client: 31/31 passed (p95 1,126 ms). 5 clients: 77/82 passed, 5 timed out (6.10%, p95 7,804 ms including timeouts). 10 clients: unrun after the stop. |
 | Authentication browser checks | Shlok Patel’s `cacfb5d`, local frontend and simulated Auth/API | Nine passed across desktop Chrome, Chrome mobile emulation, and desktop Edge. Deployed browser checks remain open. |
 
-The failed assertion compares the dashboard response with the preflight fixture. The actual response body was not retained, so the cause could not be confirmed. This attempt does not establish hosted capacity. A second hosted campaign requires approval. Hosted stress was outside the approved scope.
+The initial run used a full-response comparison. Its failed response body was not retained, so the cause of that assertion failure could not be confirmed. The approved retest checked workspace or document identity and explicit financial and transaction fields. Both workspaces independently reconciled to INR 5,000 in credits, INR 2,500 in debits, and INR 2,500 net cash flow.
+
+During the retest, one dashboard, two analysis, and two transaction requests timed out before returning an HTTP response. Every returned response passed the applicable workspace and value assertions. There were zero HTTP 429s and a measured peak of five starts per rolling second. The runner stopped at five clients. The evidence establishes the one-client result and the observed five-client failure. Hosted stress was outside the approved scope.
 
 - [Local paced metrics and request logs](testing-evidence/dec03/local-paced/)
 - [Release-code local stress metrics and request logs](testing-evidence/dec03/release-local-stress/)
 - [Hosted attempt and ownership smoke check](testing-evidence/dec03/hosted-load/metrics.json)
+- [Approved hosted retest metrics, preflight, and request logs](testing-evidence/dec03/hosted-retest/)
 - [Shlok’s local browser results](testing-evidence/dec03/shlok-auth-gui-results.json)
 - [Non-functional testing PDF](../submission/srujan/FinGenie-Non-Functional-Testing-Readable.pdf)
 - [Mutation testing PDF](../submission/srujan/FinGenie-Mutation-Testing.pdf)
