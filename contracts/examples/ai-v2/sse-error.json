@@ -1,0 +1,29 @@
+{
+  "request": {
+    "message": "Analyze spending",
+    "history": []
+  },
+  "events": [
+    {
+      "event": "status",
+      "data": {
+        "stage": "retrieving_data",
+        "message": "Loaded verified workspace data."
+      }
+    },
+    {
+      "event": "verifying",
+      "data": {
+        "stage": "number_guard",
+        "message": "Verifying numeric claims..."
+      }
+    },
+    {
+      "event": "error",
+      "data": {
+        "code": "ai_validation_failed",
+        "message": "Numeric verification failed."
+      }
+    }
+  ]
+}

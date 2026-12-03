@@ -2,24 +2,33 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
-from app.ai.guard_retry import verify_and_retry_text
 from app.ai.providers import LLMProvider
 from app.ai.summary import _default_provider
-from app.ai.tools import SourceRef, ToolResult, execute_tool, merge_source_refs
-from app.analysis.dashboard_metrics import DEBT_FIELDS
+from app.ai.tools import (
+    SourceRef,
+    ToolResult,
+    _metric_dict_to_tool_result,
+    merge_source_refs,
+)
+from app.ai.v2_evidence import V2Tools, claims_payload, scoped_claims, verified_kpi_text
+from app.analysis.dashboard_metrics import balance_dashboard_metrics
 from app.analysis.duplicate_detector import _normalize_description
+from app.db.parsed_read_models import ParsedBalanceSheet
 from app.schemas.ai_v2 import (
     ChartData,
     ChartSeries,
     ExecutiveAssessment,
     FindingItem,
     MetricCard,
+    PositionSection,
     PotentialImpact,
     RecommendationItem,
     SummarySection,
@@ -32,13 +41,9 @@ from app.schemas.common import DocumentType
 from app.schemas.responses import SourceRefModel
 
 SYSTEM_SUMMARY_V2_PROMPT = (
-    "You are FinGenie's senior financial analyst. Write a clear, factual 3-to-4 sentence executive assessment "
-    "based ONLY on the verified metrics and findings below.\n"
-    "STRICT NUMBER GUARD RULES:\n"
-    "- Cite ONLY exact verbatim numbers and currency/percent units from the verified metrics.\n"
-    "- Never round decimals, never invent benchmarks or target numbers, and never output numeric calendar years or ISO dates.\n"
-    "- Never write English number words ('one', 'two', 'three', 'zero', etc.) — use digits from tool results or qualitative phrasing.\n"
-    "- Place negative signs directly before digits ('INR -500.00', never '-INR 500.00')."
+    "Select the important claims for an executive assessment. Return only the JSON object "
+    "with the claims list, each claim copied exactly from the current verified document facts. "
+    "No prose, new values, labels, units, documents, or reporting periods."
 )
 
 
@@ -50,7 +55,8 @@ def _to_decimal(val: Any) -> Decimal | None:
     if val is None or isinstance(val, bool):
         return None
     try:
-        return Decimal(str(val))
+        value = Decimal(str(val))
+        return value if value.is_finite() else None
     except Exception:
         return None
 
@@ -124,8 +130,8 @@ def _compute_merchant_concentration(
     for tx in transactions:
         if not isinstance(tx, dict):
             continue
-        dr = _to_decimal(tx.get("debit")) or Decimal("0")
-        if dr <= 0:
+        dr = _to_decimal(tx.get("debit"))
+        if dr is None or dr <= 0:
             continue
         total_debit += dr
         raw_desc = str(tx.get("description") or "Unknown").strip()
@@ -150,8 +156,8 @@ def _compute_merchant_concentration(
         rows_out.append(
             {
                 "merchant": merchant_labels[norm],
-                "amount": float(_q2(amt)),
-                "share_percent": float(share),
+                "amount": amt,
+                "share_percent": share,
                 "tx_count": merchant_counts[norm],
                 "source_refs": [
                     SourceRefModel(
@@ -166,7 +172,7 @@ def _compute_merchant_concentration(
 
     tr = ToolResult(
         name="bank_merchant_concentration",
-        value=rows_out[0]["amount"] if rows_out else Decimal("0"),
+        value=rows_out[0]["amount"] if rows_out else None,
         unit=currency,
         calculation_id="bank.merchant_concentration.v1",
         status="available" if rows_out else "unavailable",
@@ -207,26 +213,29 @@ async def generate_summary_v2(
 
 
 async def _synthesize_narrative(
-    prompt: str,
+    data: dict,
     fallback_text: str,
     tool_results: list[ToolResult],
     provider: LLMProvider | None,
 ) -> str:
+    evidence = scoped_claims(tool_results, data)
+    # Verify numeric facts with their context even when no provider is configured.
+    verified_kpi_text(evidence)
     llm = provider or _default_provider()
-    if not llm.is_configured:
+    if (
+        not llm.is_configured
+        or not evidence
+        or data.get("_v2_reliability") == "unreliable"
+    ):
         return fallback_text
-    messages = [
-        {"role": "system", "content": SYSTEM_SUMMARY_V2_PROMPT},
-        {"role": "user", "content": prompt},
-    ]
-    response = await llm.generate(messages=messages, temperature=0.1)
-    return await verify_and_retry_text(
-        initial_text=response.content or "",
-        tool_results=tool_results,
-        messages=messages,
-        llm=llm,
-        max_retries=2,
+    response = await llm.generate(
+        messages=[
+            {"role": "system", "content": SYSTEM_SUMMARY_V2_PROMPT},
+            {"role": "user", "content": json.dumps(claims_payload(evidence))},
+        ],
+        temperature=0.1,
     )
+    return verified_kpi_text(evidence, response)
 
 
 async def _generate_bank_summary_v2(
@@ -236,17 +245,29 @@ async def _generate_bank_summary_v2(
     provider: LLMProvider | None,
 ) -> SummaryV2Response:
     currency = str(data["currency"])
-    credit = execute_tool("bank_total_credit", {}, data)
-    debit = execute_tool("bank_total_debit", {}, data)
-    net = execute_tool("bank_net_cash_flow", {}, data)
-    closing = execute_tool("bank_closing_balance", {}, data)
-    monthly = execute_tool("bank_monthly_cash_flow", {}, data)
-    cats = execute_tool("bank_spending_categories", {}, data)
-    rec = execute_tool("bank_recurring_transactions", {}, data)
-    dups = execute_tool("bank_duplicate_transactions", {}, data)
-    unusual = execute_tool("bank_unusual_transactions", {}, data)
-    proj = execute_tool("bank_projections", {"months": 3}, data)
-    merchant_rows, merchant_tr = _compute_merchant_concentration(data)
+    run = V2Tools(data)
+
+    def calculate():
+        return [
+            run(name, args)
+            for name, args in (
+                ("bank_total_credit", {}),
+                ("bank_total_debit", {}),
+                ("bank_net_cash_flow", {}),
+                ("bank_closing_balance", {}),
+                ("bank_monthly_cash_flow", {}),
+                ("bank_spending_categories", {}),
+                ("bank_recurring_transactions", {}),
+                ("bank_duplicate_transactions", {}),
+                ("bank_unusual_transactions", {}),
+                ("bank_projections", {"months": 3}),
+            )
+        ], _compute_merchant_concentration(data)
+
+    (
+        (credit, debit, net, closing, monthly, cats, rec, dups, unusual, proj),
+        (merchant_rows, merchant_tr),
+    ) = await run.run_async(calculate)
 
     tool_results: list[ToolResult] = [
         credit,
@@ -261,26 +282,6 @@ async def _generate_bank_summary_v2(
         proj,
         merchant_tr,
     ]
-
-    # Savings rate
-    savings_rate_tr: ToolResult | None = None
-    if (
-        credit.status == "available"
-        and net.status == "available"
-        and isinstance(credit.value, Decimal)
-        and credit.value > 0
-        and isinstance(net.value, Decimal)
-    ):
-        sr_val = _q2(net.value / credit.value * Decimal("100"))
-        savings_rate_tr = ToolResult(
-            name="savings_rate",
-            value=sr_val,
-            unit="percent",
-            calculation_id="bank.savings_rate.v1",
-            status="available",
-            source_refs=credit.source_refs + net.source_refs,
-        )
-        tool_results.append(savings_rate_tr)
 
     # Top-level metric cards
     metrics = [
@@ -297,15 +298,17 @@ async def _generate_bank_summary_v2(
             "closing_balance", "Closing Balance", "Ending statement balance.", closing
         ),
     ]
-    if savings_rate_tr is not None:
-        metrics.append(
-            _metric_card_from_tool(
-                "savings_rate",
-                "Savings Rate",
-                "Net cash flow as a percentage of total credits.",
-                savings_rate_tr,
-            )
+    metrics.append(
+        MetricCard(
+            id="savings_rate",
+            label="Savings Rate",
+            unit="percent",
+            status="unavailable",
+            reason="Recorded credits and debits do not establish income or consumption.",
+            description="Savings as a proportion of verified income.",
+            calculation_id="bank.savings_rate.v1",
         )
+    )
 
     # 1. Cash flow trends & month-over-month comparison
     months_raw = (monthly.report or {}).get("months") or []
@@ -314,9 +317,7 @@ async def _generate_bank_summary_v2(
         prev_m = months_raw[-2].get("month")
         curr_m = months_raw[-1].get("month")
         if prev_m and curr_m:
-            cmp_tr = execute_tool(
-                "bank_compare_months", {"month_a": prev_m, "month_b": curr_m}, data
-            )
+            cmp_tr = run("bank_compare_months", {"month_a": prev_m, "month_b": curr_m})
             tool_results.append(cmp_tr)
             cmp_rep = cmp_tr.report or {}
             ma = cmp_rep.get("month_a") or {}
@@ -342,27 +343,21 @@ async def _generate_bank_summary_v2(
                 rows=[
                     {
                         "metric": "Credits",
-                        "previous": float(_to_decimal(ma.get("total_credit")) or 0),
-                        "current": float(_to_decimal(mb.get("total_credit")) or 0),
-                        "delta": float(
-                            _to_decimal(cmp_rep.get("credit_difference")) or 0
-                        ),
+                        "previous": _to_decimal(ma.get("total_credit")),
+                        "current": _to_decimal(mb.get("total_credit")),
+                        "delta": _to_decimal(cmp_rep.get("credit_difference")),
                     },
                     {
                         "metric": "Debits",
-                        "previous": float(_to_decimal(ma.get("total_debit")) or 0),
-                        "current": float(_to_decimal(mb.get("total_debit")) or 0),
-                        "delta": float(
-                            _to_decimal(cmp_rep.get("debit_difference")) or 0
-                        ),
+                        "previous": _to_decimal(ma.get("total_debit")),
+                        "current": _to_decimal(mb.get("total_debit")),
+                        "delta": _to_decimal(cmp_rep.get("debit_difference")),
                     },
                     {
                         "metric": "Net Cash Flow",
-                        "previous": float(_to_decimal(ma.get("net_cash_flow")) or 0),
-                        "current": float(_to_decimal(mb.get("net_cash_flow")) or 0),
-                        "delta": float(
-                            _to_decimal(cmp_rep.get("net_cash_flow_difference")) or 0
-                        ),
+                        "previous": _to_decimal(ma.get("net_cash_flow")),
+                        "current": _to_decimal(mb.get("net_cash_flow")),
+                        "delta": _to_decimal(cmp_rep.get("net_cash_flow_difference")),
                     },
                 ],
                 status=cmp_tr.status,
@@ -377,7 +372,9 @@ async def _generate_bank_summary_v2(
         chart_type="bar",
         unit=currency,
         status=monthly.status if months_raw else "unavailable",
-        reason=monthly.reason if not months_raw else None,
+        reason=(monthly.reason or "No recorded month totals.")
+        if not months_raw
+        else None,
         labels=[str(m.get("month")) for m in months_raw],
         series=[
             ChartSeries(
@@ -403,10 +400,16 @@ async def _generate_bank_summary_v2(
     )
 
     cash_flow_section = SummarySection(
-        status="available" if months_raw else "unavailable",
-        reason=None
+        status=("available" if mom_table else "partial")
         if months_raw
-        else (monthly.reason or "Monthly breakdown unavailable."),
+        else "unavailable",
+        reason=None
+        if mom_table
+        else (
+            "At least two recorded months are required for comparison."
+            if months_raw
+            else monthly.reason or "Monthly breakdown unavailable."
+        ),
         methodology="Calendar-month aggregation of credits, debits, and net cash flow.",
         limitations=(
             ["At least two months are required for month-over-month comparison."]
@@ -419,9 +422,7 @@ async def _generate_bank_summary_v2(
 
     # 2. Spending categories & merchant concentration
     cat_list = [
-        c
-        for c in ((cats.report or {}).get("categories") or [])
-        if (_to_decimal(c.get("amount")) or Decimal("0")) > 0
+        c for c in ((cats.report or {}).get("categories") or []) if c["amount"] > 0
     ]
     spending_chart = ChartData(
         id="spending_by_category",
@@ -429,7 +430,9 @@ async def _generate_bank_summary_v2(
         chart_type="donut",
         unit=currency,
         status=cats.status if cat_list else "unavailable",
-        reason=cats.reason if not cat_list else None,
+        reason=(cats.reason or "No categorized debit spending.")
+        if not cat_list
+        else None,
         labels=[str(c.get("category")) for c in cat_list],
         series=[
             ChartSeries(
@@ -461,19 +464,59 @@ async def _generate_bank_summary_v2(
         calculation_id=merchant_tr.calculation_id,
         source_refs=_refs_from_tool(merchant_tr),
     )
+    category_table = TableData(
+        id="category_breakdown",
+        title="Recorded debits by category",
+        columns=[
+            TableColumn(key="category", label="Category", type="string"),
+            TableColumn(
+                key="amount", label="Recorded debits", type="currency", unit=currency
+            ),
+            TableColumn(
+                key="percentage",
+                label="Share of debits",
+                type="percent",
+                unit="percent",
+            ),
+            TableColumn(key="transaction_count", label="Entries", type="number"),
+        ],
+        rows=[
+            {
+                key: category[key]
+                for key in (
+                    "category",
+                    "amount",
+                    "percentage",
+                    "transaction_count",
+                    "source_refs",
+                )
+            }
+            for category in cat_list
+        ],
+        status=spending_chart.status,
+        reason=spending_chart.reason,
+        calculation_id=cats.calculation_id,
+        source_refs=_refs_from_tool(cats),
+    )
     spending_section = SummarySection(
         status="available" if cat_list else "unavailable",
         reason=None if cat_list else "No categorized debit spending found.",
         methodology="Keyword & merchant-override classification with normalized merchant grouping.",
         limitations=[
-            "Generic merchant descriptions without category keywords fall into 'Other'."
+            "Generic merchant descriptions without category keywords fall into 'Other'.",
+            "Categories describe recorded debit entries and may include movements other than consumption.",
+            "Shares are rounded independently and may not add to exactly 100%.",
         ],
         charts=[spending_chart],
-        tables=[merchant_table],
+        tables=[merchant_table, category_table],
     )
 
     # 3. Recurring payments
-    streams = (rec.report or {}).get("recurring_streams") or []
+    streams = [
+        stream
+        for stream in (rec.report or {}).get("recurring_streams", [])
+        if stream["direction"] == "debit"
+    ]
     rec_table = TableData(
         id="recurring_payments",
         title="Recurring Payments & Subscriptions",
@@ -495,11 +538,12 @@ async def _generate_bank_summary_v2(
             {
                 "description": s.get("description"),
                 "cadence": s.get("cadence"),
-                "average_amount": float(_to_decimal(s.get("average_amount")) or 0),
-                "total_amount": float(_to_decimal(s.get("total_amount")) or 0),
+                "average_amount": _to_decimal(s.get("average_amount")),
+                "total_amount": _to_decimal(s.get("total_amount")),
                 "occurrence_count": s.get("occurrence_count"),
+                "source_refs": s.get("source_refs", []),
             }
-            for s in streams
+            for s in streams[:50]
         ],
         status=rec.status,
         reason=rec.reason,
@@ -530,10 +574,11 @@ async def _generate_bank_summary_v2(
             {
                 "date": str(u.get("date") or ""),
                 "description": u.get("description"),
-                "amount": float(_to_decimal(u.get("amount")) or 0),
+                "amount": _to_decimal(u.get("amount")),
                 "reasons": "; ".join(u.get("reasons") or []),
+                "source_refs": u.get("source_refs", []),
             }
-            for u in unusual_list
+            for u in unusual_list[:50]
         ],
         status=unusual.status,
         reason=unusual.reason,
@@ -554,9 +599,10 @@ async def _generate_bank_summary_v2(
                 "group_id": g.get("group_id"),
                 "date": str(g.get("date") or ""),
                 "direction": g.get("direction"),
-                "amount": float(_to_decimal(g.get("amount")) or 0),
+                "source_refs": g.get("source_refs", []),
+                "amount": _to_decimal(g.get("amount")),
             }
-            for g in dup_list
+            for g in dup_list[:50]
         ],
         status=dups.status,
         reason=dups.reason,
@@ -564,10 +610,8 @@ async def _generate_bank_summary_v2(
         source_refs=_refs_from_tool(dups),
     )
     anomalies_section = SummarySection(
-        status="available"
-        if (unusual.status == "available" or dups.status == "available")
-        else "unavailable",
-        reason=unusual.reason if unusual.status == "unavailable" else None,
+        status=(unusual.status if unusual.status == dups.status else "partial"),
+        reason=unusual.reason or dups.reason,
         methodology="IQR 1.5x upper fence, 30% category spike detection, fee/penalty matching, and same-day duplicate grouping.",
         limitations=[],
         tables=[unusual_table, dup_table],
@@ -595,7 +639,9 @@ async def _generate_bank_summary_v2(
         chart_type="line",
         unit=currency,
         status=proj.status if proj_points else "unavailable",
-        reason=proj.reason if not proj_points else None,
+        reason=(proj.reason or "No projection points are available.")
+        if not proj_points
+        else None,
         labels=[str(p.get("month")) for p in proj_points],
         series=[
             ChartSeries(
@@ -609,19 +655,33 @@ async def _generate_bank_summary_v2(
         calculation_id=proj.calculation_id,
         source_refs=_refs_from_tool(proj),
     )
-    proj_limitations: list[str] = []
-    if runway_months is None:
-        proj_limitations.append(
-            "Cash runway is only computed when average monthly net cash flow is negative."
-        )
+    proj_limitations = (proj.report or {}).get("assumptions", [])
+    runway_reason = (
+        "The verified baseline is not depleting."
+        if runway.get("reason") == "not_depleting"
+        else proj.reason or "Cash runway is unavailable."
+    )
     projections_section = SummarySection(
-        status="partial"
-        if (proj.status == "available" and runway_months is None)
-        else proj.status,
-        reason=proj.reason,
-        methodology="Rolling average monthly net cash flow applied to verified closing balance.",
+        status=("partial" if runway_months is None else "available")
+        if proj_points
+        else "unavailable",
+        reason=runway_reason if runway_months is None else None,
+        methodology="Uses the projection service's verified three complete calendar months and reconciled running balances.",
         limitations=proj_limitations,
         charts=[proj_chart],
+        metrics=[
+            MetricCard(
+                id="cash_runway",
+                label="Cash Runway",
+                unit="months",
+                value=runway_months,
+                status="available" if runway_months is not None else "unavailable",
+                reason=runway_reason if runway_months is None else None,
+                description="Months until depletion under the projection assumptions.",
+                calculation_id=runway.get("calculation_id", "bank.cash_runway.v1"),
+                source_refs=_refs_from_raw(runway.get("source_refs")),
+            )
+        ],
     )
 
     # Findings & Recommendations
@@ -629,11 +689,9 @@ async def _generate_bank_summary_v2(
     recommendations: list[RecommendationItem] = []
 
     if cat_list:
-        top_cat = max(
-            cat_list, key=lambda c: _to_decimal(c.get("amount")) or Decimal("0")
-        )
-        top_amt = _to_decimal(top_cat.get("amount")) or Decimal("0")
-        top_pct = _to_decimal(top_cat.get("percentage")) or Decimal("0")
+        top_cat = max(cat_list, key=lambda c: c["amount"])
+        top_amt = top_cat["amount"]
+        top_pct = top_cat["percentage"]
         findings.append(
             FindingItem(
                 id="finding_top_category",
@@ -656,7 +714,7 @@ async def _generate_bank_summary_v2(
 
     if dup_list:
         first_dup = dup_list[0]
-        dup_amt = _to_decimal(first_dup.get("amount")) or Decimal("0")
+        dup_amt = first_dup["amount"]
         findings.append(
             FindingItem(
                 id="finding_duplicates",
@@ -676,15 +734,11 @@ async def _generate_bank_summary_v2(
         recommendations.append(
             RecommendationItem(
                 id="rec_review_duplicates",
-                title="Review Flagged Duplicate Charges",
-                action=f"Verify whether the repeated {currency} {dup_amt} transaction was billed twice.",
+                title="Review potential duplicate entries",
+                action=f"Verify whether the repeated {currency} {dup_amt} entry is expected.",
                 reasoning="Same-day transactions with matching amount, direction, and normalized description were detected.",
                 priority="high",
-                potential_impact=PotentialImpact(
-                    value=dup_amt,
-                    unit=currency,
-                    basis="Reversal of single duplicate debit",
-                ),
+                potential_impact=None,
                 calculation_ids=[dups.calculation_id],
                 source_refs=_refs_from_tool(dups),
             )
@@ -709,45 +763,36 @@ async def _generate_bank_summary_v2(
             RecommendationItem(
                 id="rec_negative_cash_flow",
                 title="Address Negative Net Cash Flow",
-                action=f"Reduce discretionary outflows to close the {currency} {abs(net.value)} net deficit.",
+                action="Review recorded outflows and their classifications before targeting the period deficit.",
                 reasoning="Total debits exceeded total credits during the statement period.",
                 priority="high",
                 potential_impact=PotentialImpact(
                     value=abs(net.value),
                     unit=currency,
-                    basis="Break-even cash flow target",
+                    basis="Conditional change required to reach break-even with the remaining flows fixed.",
                 ),
                 calculation_ids=[net.calculation_id],
                 source_refs=_refs_from_tool(net),
             )
         )
     else:
-        overall_health = (
-            "strong"
-            if (
-                savings_rate_tr and Decimal(str(savings_rate_tr.value)) >= Decimal("20")
-            )
-            else "stable"
-        )
+        overall_health = "stable"
 
     if cat_list and not recommendations:
-        top_cat = max(
-            cat_list, key=lambda c: _to_decimal(c.get("amount")) or Decimal("0")
-        )
-        top_amt = _to_decimal(top_cat.get("amount")) or Decimal("0")
-        sim = execute_tool(
+        top_cat = max(cat_list, key=lambda c: c["amount"])
+        top_amt = top_cat["amount"]
+        sim = run(
             "bank_simulate_scenario",
-            {"reduce_category": str(top_cat.get("category")), "reduce_percent": 10},
-            data,
+            {"reduce_category": top_cat["category"], "reduce_percent": 10},
         )
         tool_results.append(sim)
-        sav = _to_decimal(sim.value) or Decimal("0")
-        if sav > 0:
+        sav = sim.value
+        if sav is not None and sav > 0:
             recommendations.append(
                 RecommendationItem(
                     id="rec_category_optimization",
                     title=f"Optimize {top_cat.get('category')} Spending",
-                    action=f"A 10% reduction in {top_cat.get('category')} would save {currency} {sav}.",
+                    action=f"A 10% reduction in {top_cat.get('category')} would reduce recorded debits by {currency} {sav} under unchanged other flows.",
                     reasoning=f"{top_cat.get('category')} is currently the largest spending category at {currency} {top_amt}.",
                     priority="medium",
                     potential_impact=PotentialImpact(
@@ -763,19 +808,18 @@ async def _generate_bank_summary_v2(
         f"{currency} {debit.value}, resulting in a net cash flow of {currency} {net.value} and a closing "
         f"balance of {currency} {closing.value}."
     )
-    prompt = (
-        f"Verified Bank Metrics ({currency}):\n"
-        f"- Total Credits: {currency} {credit.value}\n"
-        f"- Total Debits: {currency} {debit.value}\n"
-        f"- Net Cash Flow: {currency} {net.value}\n"
-        f"- Closing Balance: {currency} {closing.value}\n"
-        + (f"- Savings Rate: {savings_rate_tr.value}%\n" if savings_rate_tr else "")
-    )
     narrative = await _synthesize_narrative(
-        prompt, fallback_narrative, tool_results, provider
+        data, fallback_narrative, [credit, debit, net, closing], provider
     )
 
-    all_calc_ids = list(dict.fromkeys(tr.calculation_id for tr in tool_results))
+    all_calc_ids = list(
+        dict.fromkeys(
+            [
+                *(tr.calculation_id for tr in tool_results),
+                *(m.calculation_id for m in projections_section.metrics),
+            ]
+        )
+    )
     all_refs = merge_source_refs(tool_results)
 
     return SummaryV2Response(
@@ -785,9 +829,10 @@ async def _generate_bank_summary_v2(
         currency=currency,
         generated_at=datetime.now(timezone.utc),
         executive_assessment=ExecutiveAssessment(
-            headline=f"{'Positive' if (net.value or 0) >= 0 else 'Negative'} net cash flow of {currency} {net.value}",
+            headline=f"Recorded net cash flow: {currency} {net.value}",
             narrative=narrative.strip(),
             overall_health=overall_health,
+            health_basis="Statement cash flow only: caution when net flow is negative; stable otherwise. Credits and debits do not establish income, consumption, or overall financial health.",
             calculation_ids=[
                 credit.calculation_id,
                 debit.calculation_id,
@@ -819,100 +864,45 @@ async def _generate_balance_sheet_summary_v2(
     provider: LLMProvider | None,
 ) -> SummaryV2Response:
     currency = str(data["currency"])
-    scale = _to_decimal(data.get("unit_scale")) or Decimal("1")
-
-    recon = execute_tool("balance_sheet_verify_reconciliation", {}, data)
-    wc = execute_tool("balance_sheet_working_capital", {}, data)
-    cr = execute_tool("balance_sheet_current_ratio", {}, data)
-    tool_results: list[ToolResult] = [recon, wc, cr]
-
-    assets = data.get("assets") or {}
-    liabilities = data.get("liabilities") or {}
-    equity = data.get("equity") or {}
-
-    assets_total = (_to_decimal(assets.get("total")) or Decimal("0")) * scale
-    liab_total = (_to_decimal(liabilities.get("total")) or Decimal("0")) * scale
-    eq_total = (_to_decimal(equity.get("total")) or Decimal("0")) * scale
-
-    curr_assets = (
-        sum(
-            (
-                _to_decimal(i.get("value")) or Decimal("0")
-                for i in (assets.get("current") or [])
-            ),
-            Decimal("0"),
-        )
-        * scale
+    run = V2Tools(data)
+    recon = run("balance_sheet_verify_reconciliation")
+    wc = run("balance_sheet_working_capital")
+    cr = run("balance_sheet_current_ratio")
+    model = ParsedBalanceSheet.model_validate(
+        {k: v for k, v in data.items() if not k.startswith("_v2_")}
     )
-    non_curr_assets = (
-        sum(
-            (
-                _to_decimal(i.get("value")) or Decimal("0")
-                for i in (assets.get("non_current") or [])
-            ),
-            Decimal("0"),
-        )
-        * scale
+    dashboard = await asyncio.to_thread(balance_dashboard_metrics, model)
+    dte = _metric_dict_to_tool_result("debt_to_equity", dashboard["metrics"][0])
+    reconciled = recon.value == 0 if recon.value is not None else None
+    if reconciled is not True or data.get("_v2_reliability") == "unreliable":
+        for metric in (wc, cr, dte):
+            metric.value = None
+            metric.status = "unavailable"
+            metric.reason = (
+                "Resolve the reconciliation discrepancy before relying on ratios."
+            )
+    tool_results = [recon, wc, cr, dte]
+    totals, components = (
+        chart["series"][0]["points"] if chart["series"] else []
+        for chart in dashboard["charts"]
     )
-    curr_liab = (
-        sum(
-            (
-                _to_decimal(i.get("value")) or Decimal("0")
-                for i in (liabilities.get("current") or [])
-            ),
-            Decimal("0"),
-        )
-        * scale
+    total_labels = ["Total Assets", "Total Liabilities", "Total Equity"]
+    position = [
+        {
+            "section": label,
+            "amount": point["value"],
+            "source_refs": _refs_from_raw(point["source_refs"]),
+        }
+        for label, point in zip(total_labels, totals)
+    ]
+    position.append(
+        {
+            "section": "Balance Difference",
+            "amount": recon.value,
+            "source_refs": _refs_from_tool(recon),
+        }
     )
-    non_curr_liab = (
-        sum(
-            (
-                _to_decimal(i.get("value")) or Decimal("0")
-                for i in (liabilities.get("non_current") or [])
-            ),
-            Decimal("0"),
-        )
-        * scale
-    )
-
-    # Debt-to-equity calculation
-    debt_sum = Decimal("0")
-    for sec in ("current", "non_current"):
-        for item in liabilities.get(sec) or []:
-            if item.get("canonical_field") in DEBT_FIELDS:
-                debt_sum += (_to_decimal(item.get("value")) or Decimal("0")) * scale
-
-    if eq_total != 0:
-        dte_val = _q2(debt_sum / eq_total)
-        dte_tr = ToolResult(
-            name="debt_to_equity",
-            value=dte_val,
-            unit="ratio",
-            calculation_id="balance_sheet.debt_to_equity.v1",
-            status="available",
-            source_refs=recon.source_refs,
-        )
-    else:
-        dte_tr = ToolResult(
-            name="debt_to_equity",
-            value=None,
-            unit="ratio",
-            calculation_id="balance_sheet.debt_to_equity.v1",
-            status="unavailable",
-            reason="Total equity must be nonzero to compute debt-to-equity.",
-        )
-    tool_results.append(dte_tr)
-
-    # Register composition totals as ToolResult so Number Guard recognizes them
-    comp_tr = ToolResult(
-        name="balance_composition",
-        value=assets_total,
-        unit=currency,
-        calculation_id="balance_sheet.composition.v1",
-        status="available",
-        source_refs=recon.source_refs,
-    )
-    tool_results.append(comp_tr)
+    points = components + totals[2:3]
 
     metrics = [
         _metric_card_from_tool(
@@ -931,7 +921,7 @@ async def _generate_balance_sheet_summary_v2(
             "debt_to_equity",
             "Debt-to-Equity",
             "Total debt divided by total equity.",
-            dte_tr,
+            dte,
         ),
         _metric_card_from_tool(
             "balance_difference",
@@ -941,8 +931,6 @@ async def _generate_balance_sheet_summary_v2(
         ),
     ]
 
-    reconciled = recon.status == "available" and recon.value == Decimal("0")
-
     pos_table = TableData(
         id="position_summary",
         title="Balance Sheet Position",
@@ -950,12 +938,7 @@ async def _generate_balance_sheet_summary_v2(
             TableColumn(key="section", label="Section", type="string"),
             TableColumn(key="amount", label="Amount", type="currency", unit=currency),
         ],
-        rows=[
-            {"section": "Total Assets", "amount": float(assets_total)},
-            {"section": "Total Liabilities", "amount": float(liab_total)},
-            {"section": "Total Equity", "amount": float(eq_total)},
-            {"section": "Balance Difference", "amount": float(recon.value or 0)},
-        ],
+        rows=position if recon.status == "available" else [],
         status=recon.status,
         reason=recon.reason,
         calculation_id=recon.calculation_id,
@@ -979,17 +962,19 @@ async def _generate_balance_sheet_summary_v2(
             ChartSeries(
                 key="amount",
                 label="Base Currency",
-                data=[curr_assets, non_curr_assets, curr_liab, non_curr_liab, eq_total],
+                data=[point["value"] for point in points],
             )
         ],
         calculation_id="balance_sheet.composition.v1",
-        source_refs=_refs_from_tool(recon),
+        source_refs=_refs_from_raw(
+            [ref for point in points for ref in point["source_refs"]]
+        ),
     )
 
     findings: list[FindingItem] = []
     recommendations: list[RecommendationItem] = []
 
-    if not reconciled:
+    if reconciled is False:
         overall_health = "unreliable"
         findings.append(
             FindingItem(
@@ -1001,7 +986,7 @@ async def _generate_balance_sheet_summary_v2(
                 supporting_metrics=[
                     SupportingMetric(
                         label="Balance Difference",
-                        value=recon.value or Decimal("0"),
+                        value=recon.value,
                         unit=currency,
                     )
                 ],
@@ -1014,7 +999,7 @@ async def _generate_balance_sheet_summary_v2(
                 id="rec_fix_reconciliation",
                 title="Resolve Accounting Discrepancy",
                 action=f"Audit line-item classifications to resolve the {currency} {recon.value} imbalance before relying on ratios.",
-                reasoning="An unreconciled balance sheet indicates missing or misclassified entries.",
+                reasoning="Reported totals differ. Missing or misclassified entries are possible causes.",
                 priority="high",
                 calculation_ids=[recon.calculation_id],
                 source_refs=_refs_from_tool(recon),
@@ -1024,8 +1009,8 @@ async def _generate_balance_sheet_summary_v2(
             f"Warning: this balance sheet is unreliable because assets do not equal liabilities plus equity, "
             f"with a discrepancy of {currency} {recon.value}."
         )
-    else:
-        cr_val = cr.value if isinstance(cr.value, Decimal) else Decimal("0")
+    elif cr.value is not None and wc.value is not None:
+        cr_val = cr.value
         overall_health = (
             "strong"
             if cr_val >= Decimal("1.5")
@@ -1041,13 +1026,13 @@ async def _generate_balance_sheet_summary_v2(
                 supporting_metrics=[
                     SupportingMetric(
                         label="Working Capital",
-                        value=wc.value or Decimal("0"),
+                        value=wc.value,
                         unit=currency,
                     ),
                     SupportingMetric(label="Current Ratio", value=cr_val, unit="ratio"),
                 ],
                 calculation_ids=[wc.calculation_id, cr.calculation_id],
-                source_refs=_refs_from_tool(wc),
+                source_refs=merge_source_refs([wc, cr]),
             )
         )
         if cr_val < Decimal("1.0"):
@@ -1071,7 +1056,7 @@ async def _generate_balance_sheet_summary_v2(
                     reasoning=f"Working capital stands at {currency} {wc.value} with a current ratio of {cr.value}.",
                     priority="low",
                     calculation_ids=[wc.calculation_id, cr.calculation_id],
-                    source_refs=_refs_from_tool(wc),
+                    source_refs=merge_source_refs([wc, cr]),
                 )
             )
         fallback_narrative = (
@@ -1079,19 +1064,17 @@ async def _generate_balance_sheet_summary_v2(
             f"and the current ratio is {cr.value}."
         )
 
-    prompt = (
-        f"Verified Balance Sheet Metrics ({currency}):\n"
-        f"- Reconciled: {reconciled} (Balance Difference: {currency} {recon.value})\n"
-        f"- Working Capital: {currency} {wc.value}\n"
-        f"- Current Ratio: {cr.value}\n"
-        + (
-            f"- Debt-to-Equity: {dte_tr.value}\n"
-            if dte_tr.status == "available"
-            else ""
+    else:
+        overall_health = "unreliable"
+        fallback_narrative = (
+            "Reported totals reconcile. Current asset or liability evidence is insufficient for a liquidity assessment."
+            if reconciled
+            else "Reported totals could not be reconciled."
         )
-    )
-    narrative = await _synthesize_narrative(
-        prompt, fallback_narrative, tool_results, provider
+    narrative = (
+        await _synthesize_narrative(data, fallback_narrative, [recon, wc, cr], provider)
+        if reconciled and cr.value is not None and wc.value is not None
+        else fallback_narrative
     )
 
     return SummaryV2Response(
@@ -1106,6 +1089,7 @@ async def _generate_balance_sheet_summary_v2(
             else "Unreconciled balance sheet requires review",
             narrative=narrative.strip(),
             overall_health=overall_health,
+            health_basis="Statement liquidity only. Unreliable if reconciliation or liquidity evidence is missing; otherwise caution below a current ratio of 1, stable from 1 to below 1.5, and strong from 1.5.",
             calculation_ids=[
                 recon.calculation_id,
                 wc.calculation_id,
@@ -1115,21 +1099,50 @@ async def _generate_balance_sheet_summary_v2(
         ),
         metrics=metrics,
         sections={
-            "position_and_reconciliation": SummarySection(
+            "position_and_reconciliation": PositionSection(
+                reconciled=reconciled,
                 status=recon.status,
                 reason=recon.reason,
                 methodology="Verifies Assets - (Liabilities + Equity) == 0 in base currency.",
                 tables=[pos_table],
             ),
             "asset_liability_composition": SummarySection(
-                status="available",
+                status="partial"
+                if any(point["value"] is None for point in points)
+                else "available",
+                reason="Some reported sections lack complete classified leaves."
+                if any(point["value"] is None for point in points)
+                else None,
                 methodology="Aggregates current and non-current line items scaled by unit_scale.",
-                charts=[comp_chart],
+                charts=[
+                    comp_chart,
+                    ChartData(
+                        id="reported_totals",
+                        title="Reported totals",
+                        chart_type="bar",
+                        unit=currency,
+                        labels=total_labels,
+                        series=[
+                            ChartSeries(
+                                key="amount",
+                                label="Base currency",
+                                data=[point["value"] for point in totals],
+                            )
+                        ],
+                        calculation_id="balance_sheet.composition.v1",
+                        source_refs=_refs_from_raw(
+                            [ref for point in totals for ref in point["source_refs"]]
+                        ),
+                    ),
+                ],
             ),
             "liquidity_and_leverage": SummarySection(
                 status="available"
-                if (wc.status == "available" and cr.status == "available")
-                else "partial",
+                if all(m.status == "available" for m in (wc, cr, dte))
+                else "partial"
+                if any(m.status == "available" for m in (wc, cr, dte))
+                else "unavailable",
+                reason=wc.reason or cr.reason or dte.reason,
                 methodology="Working capital, current ratio, and classified borrowing leverage.",
                 metrics=[
                     m
@@ -1143,6 +1156,9 @@ async def _generate_balance_sheet_summary_v2(
         limitations=[
             m.reason for m in metrics if m.status == "unavailable" and m.reason
         ],
-        calculation_ids=list(dict.fromkeys(tr.calculation_id for tr in tool_results)),
+        calculation_ids=[
+            *(tr.calculation_id for tr in tool_results),
+            comp_chart.calculation_id,
+        ],
         source_refs=merge_source_refs(tool_results),
     )

@@ -1,333 +1,110 @@
-# FinGenie AI Summary & Assistant V2 — Proposed API Contract
+# FinGenie AI Summary and Assistant V2
 
-> **Status:** Proposed for Frontend/Backend parallel development (Branch: `feat/ai-summary-assistant-v2`).
-> **Backward Compatibility:** All V1 endpoints (`POST /api/workspaces/{id}/summary`, `POST /api/workspaces/{id}/chat`) remain unchanged.
+V2 is an owned-document, read-only analysis API. V1 Summary and Chat keep their existing endpoints and response shapes.
 
----
+## Requests
 
-## 1. Design Principles & Separation of Responsibilities
+| Method and path | Request body | Successful response |
+| --- | --- | --- |
+| `POST /api/workspaces/{workspace_id}/summary/v2` | Omit the body or send `{}` | Summary V2 JSON |
+| `POST /api/workspaces/{workspace_id}/chat/v2` | Chat request | Chat V2 JSON |
+| `POST /api/workspaces/{workspace_id}/chat/v2/stream` | Same chat request | `text/event-stream` |
 
-1. **AI decides relevance & presentation:** The LLM selects which deterministic tools to invoke, interprets the results, writes concise narrative explanations, and chooses which response blocks (`text`, `metrics`, `chart`, `table`, `transactions`, `scenario`, `findings`, `recommendations`, `unavailable`) best answer the user's question.
-2. **Deterministic engine calculates all numbers:** Every monetary amount, percentage, ratio, projection, and scenario result comes from `app/analysis/*` and `app/ai/tools.py` using `Decimal` arithmetic. All responses pass through Number Guard (`verify_tool_results_text` / `claim_guard`).
-3. **Frontend decides rendering:** The API returns typed, self-describing JSON blocks with numerical data points, units, calculation IDs, and 1-based source references. The frontend renders charts, metric cards, tables, and interactive scenario sliders directly from structured fields without parsing numbers out of Markdown.
-4. **Security & Isolation:** Same auth (`Authorization: Bearer <Supabase access token>`), workspace ownership (`404` for missing/foreign), readiness gating (`409 analysis_not_ready`), and shared AI rate limits (`429` with `Retry-After`).
+Send `Authorization: Bearer <access token>` and `Content-Type: application/json` when sending a JSON body. Workspace IDs are UUIDs. Missing and foreign workspaces both return 404. Ownership, parsed-document readiness, financial-data deletion guards, and the shared AI allowance apply before any answer. Chat also requires ready core analysis for greetings and general education. Summary V2 can diagnose a parsed balance sheet with a verified reconciliation difference even when ratios are unavailable.
 
----
+Chat accepts `message` (1–2,000 characters, nonblank), optional `history` (up to 20 `{role, content}` turns, each 1–4,000 characters, roles `user` and `assistant`), and optional `client_request_id` (string or null, up to 128 characters). Extra fields are rejected. The engine keeps the most recent whole turns that fit within 12,000 history characters. History helps resolve references, is supplied by the caller on each turn, and is never an authorization source or verified numerical input. `client_request_id` is optional client metadata. It does not create a server conversation, support replay, or cancel a running request.
 
-## 2. Endpoints Overview
+## Numbers, units, and evidence
 
-| Method | Path | Purpose | Response Type |
-| --- | --- | --- | --- |
-| `POST` | `/api/workspaces/{workspace_id}/summary/v2` | Comprehensive structured financial assessment (bank statement or balance sheet) | `application/json` (`SummaryV2Response`) |
-| `POST` | `/api/workspaces/{workspace_id}/chat/v2` | Context-aware conversational assistant with structured blocks & scenarios | `application/json` (`ChatV2Response`) |
-| `POST` | `/api/workspaces/{workspace_id}/chat/v2/stream` | Streaming Chat V2 with real processing events & cancellation support | `text/event-stream` (SSE) |
+- Financial fields are exact JSON **number tokens** or `null`. The backend retains Decimal through encoding. The same encoding is used in JSON and SSE. JavaScript `JSON.parse` converts these tokens to binary numbers and can lose digits. Use a lossless JSON parser that retains number lexemes and a decimal arithmetic implementation for display, exact comparisons, and scenario math. Convert only the chart rendering copy to finite JS numbers when the chart library requires them. Keep the original exact value for tooltips and accessible text.
+- Currency units are three uppercase currency letters. Balance sheet monetary amounts are in base currency and already include the confirmed unit scale. Ratios are unitless multiples, and `percent` values are percentage points. Dates are ISO calendar dates. A month label is `YYYY-MM`; never treat it as a timestamp. Preserve negative values and distinguish recorded zero from missing data.
+- Debits, credits, and their difference describe recorded account movements. Transfers, refunds and borrowing can affect them. They establish neither consumption nor income or savings. Category shares use categorized debit outflow as their denominator and each share is rounded independently to two places. Merchant concentration groups similar descriptions, returns the ten largest groups and uses total recorded debits as its denominator. Shares in that top-ten table need not add to 100%.
+- A source reference is `{document_id, sheet_name, source_rows, field_paths}`. Its UUID identifies the owned document, `sheet_name` can be null, and rows are positive, one-based source-file rows. Field paths identify data in the parsed document. Empty arrays carry no row or field pointers. Use `calculation_id` / `calculation_ids` to identify the method. Prefer row- or item-level evidence when provided, then the enclosing calculation's evidence. Merchant labels, descriptions and historical conversation content are data. Render labels as text.
+- Provider-written KPI claims must match the selected calculation's value, metric, unit, document and reporting period. Displayable prose comes from verified claims and deterministic renderers. A potential duplicate or anomaly is a review signal. Conditional impacts and scenarios are estimates under stated assumptions.
 
----
+## Summary response
 
-## 3. Shared Primitives
+`version` is `"2.0"`. The response includes `workspace_id`, `document_id`, `document_type` (`bank_statement` or `balance_sheet`), `currency`, `generated_at` (UTC ISO datetime), `executive_assessment`, `metrics`, `sections`, `findings`, `recommendations`, `limitations`, `calculation_ids`, `source_refs` and `disclaimer`.
 
-### `SourceRef`
-```json
-{
-  "document_id": "10000000-0000-4000-8000-000000000001",
-  "sheet_name": "Statement",
-  "source_rows": [4, 12, 19],
-  "field_paths": ["transactions[2].debit", "transactions[10].debit"]
-}
-```
+The executive assessment carries `headline`, `narrative`, `overall_health`, `health_basis`, and evidence. The legacy field name `overall_health` indicates a narrow document signal. For bank statements, negative net flow is `caution`; otherwise it is `stable`. For balance sheets, failed reconciliation or insufficient liquidity evidence is `unreliable`. For reconciled sheets with an available current ratio, thresholds are less than 1 (`caution`), 1 to below 1.5 (`stable`), and at least 1.5 (`strong`). `critical` is reserved as a health label. A critical finding may flag an unreconciled sheet.
 
-### `MetricCard`
-```json
-{
-  "id": "net_cash_flow",
-  "label": "Net Cash Flow",
-  "value": 34500.00,
-  "unit": "INR",
-  "description": "Total credits minus total debits across the statement period.",
-  "status": "available",
-  "reason": null,
-  "calculation_id": "bank.net_cash_flow.v1",
-  "source_refs": []
-}
-```
-- `status`: `"available" | "unavailable"`
-- `value`: `number | null` (JSON number, never `NaN`/`Inf`; `null` when `status == "unavailable"`)
-- `reason`: `string | null` (required when `status == "unavailable"`)
+All sections have `status` (`available`, `partial`, or `unavailable`), `reason` (required for partial or unavailable), `methodology` (string or null), `limitations` (strings), and arrays for `metrics`, `charts` and `tables`. Partial sections can include independently usable results; inspect each item's status.
 
-### `ChartData`
-```json
-{
-  "id": "spending_by_category",
-  "title": "Spending by Category",
-  "chart_type": "donut",
-  "unit": "INR",
-  "status": "available",
-  "reason": null,
-  "labels": ["Food and Groceries", "Bills", "Shopping"],
-  "series": [
-    {
-      "key": "amount",
-      "label": "Amount Spent",
-      "data": [18500.00, 12000.00, 9500.00],
-      "percentages": [46.25, 30.00, 23.75]
-    }
-  ],
-  "calculation_id": "bank.spending_categories.v1",
-  "source_refs": []
-}
-```
-- `chart_type`: `"bar" | "line" | "pie" | "donut" | "area"`
-- `labels`: `string[]` (aligned by index with `series[i].data`)
-- `series`: `ChartSeries[]` where `data` is `(number | null)[]` and optional `percentages` is `(number | null)[]`.
+| Bank statement section | Contents |
+| --- | --- |
+| `cash_flow_trends` | Monthly recorded credits, debits and net flow. Two recorded months are needed for the comparison table. The comparison can include partially covered calendar months. |
+| `spending_analysis` | Debit category chart and table, and merchant concentration. Descriptions are classified heuristically. |
+| `recurring_payments` | Detected recurring debit streams, including cadence, amount and occurrence count. Empty available tables mean no qualifying matches. |
+| `anomalies_and_duplicates` | Unusual entries and possible duplicate groups as separate tables. Some outlier rules require adequate samples. Findings are review prompts. |
+| `projections_and_runway` | Conditional balance points and a cash runway metric. Uses the projection service's three complete calendar months, validated running balances, and unchanged baseline average net flow. A positive closing balance with nonnegative baseline net flow has no depletion runway. A nonpositive closing balance has zero runway. |
 
-### `TableData`
-```json
-{
-  "id": "recurring_payments",
-  "title": "Recurring Payments & Subscriptions",
-  "columns": [
-    { "key": "description", "label": "Merchant", "type": "string" },
-    { "key": "cadence", "label": "Cadence", "type": "string" },
-    { "key": "average_amount", "label": "Avg Amount", "type": "currency", "unit": "INR" },
-    { "key": "occurrence_count", "label": "Occurrences", "type": "number" }
-  ],
-  "rows": [
-    {
-      "description": "NETFLIX",
-      "cadence": "monthly",
-      "average_amount": 649.00,
-      "occurrence_count": 3,
-      "source_refs": []
-    }
-  ],
-  "status": "available",
-  "reason": null,
-  "calculation_id": "bank.recurring_transactions.v1",
-  "source_refs": []
-}
-```
-- `columns[].type`: `"string" | "number" | "currency" | "percent" | "date" | "boolean"`
+| Balance sheet section | Contents |
+| --- | --- |
+| `position_and_reconciliation` | `reconciled` (boolean or null) and a table of reported assets, liabilities, equity and verified difference. |
+| `asset_liability_composition` | Reported totals and classified component charts. Missing or incompletely classified components are null. |
+| `liquidity_and_leverage` | Working capital, current ratio and borrowing debt-to-equity. Ratios are unavailable when reconciliation fails or the relevant classification, coverage or denominator is insufficient. |
 
-### `FindingItem`
-```json
-{
-  "id": "finding_high_food_spend",
-  "title": "High Concentration in Food and Groceries",
-  "explanation": "Food and Groceries accounts for 46.25% of total debit spending.",
-  "importance": "high",
-  "category": "spending_patterns",
-  "supporting_metrics": [
-    { "label": "Category Spend", "value": 18500.00, "unit": "INR" },
-    { "label": "Share of Debits", "value": 46.25, "unit": "percent" }
-  ],
-  "calculation_ids": ["bank.spending_categories.v1"],
-  "source_refs": []
-}
-```
-- `importance`: `"critical" | "high" | "medium" | "low" | "info"`
+The former `savings_rate` card has `status: "unavailable"` and a null value, because the statement does not establish income or consumption. Reports may return unavailable recurrence and duplicate-pattern sections when their processing budgets are reached.
 
-### `RecommendationItem`
-```json
-{
-  "id": "rec_duplicate_review",
-  "title": "Review Potential Duplicate Charge",
-  "action": "Verify whether the repeated charge of INR 1,499.00 at ACME STORE was billed twice.",
-  "reasoning": "Two identical debits occurred on the same date with matching merchant descriptions.",
-  "priority": "high",
-  "potential_impact": {
-    "value": 1499.00,
-    "unit": "INR",
-    "basis": "Refund of single duplicate debit"
-  },
-  "calculation_ids": ["bank.duplicate_transactions.v1"],
-  "source_refs": []
-}
-```
-- `priority`: `"high" | "medium" | "low"`
-- `potential_impact`: optional `{ "value": number, "unit": string, "basis": string } | null`
+### Shared display models
 
-### `SectionAvailability`
-Every major section in Summary V2 (and unavailable blocks in Chat V2) includes:
-- `status`: `"available" | "partial" | "unavailable"`
-- `reason`: `string | null` (present when `partial` or `unavailable`)
-- `limitations`: `string[]` (methodology caveats, sample size notes, or missing optional fields)
-- `methodology`: `string | null` (e.g., `"IQR 1.5x fence + 30% month-over-month spike detection"`)
+- **Metric** — `id`, `label`, `value`, `unit`, `description`, `status`, `reason`, `calculation_id`, `source_refs`. Available metrics have a finite value. Unavailable metrics have a null value and a reason.
+- **Chart** — `id`, `title`, `chart_type` (`bar`, `line`, `pie`, `donut`, `area`), `unit`, `status`, `reason`, `labels`, `series`, `calculation_id`, `source_refs`. Series have a distinct `key`, a display `label`, aligned `data` (number or null per label) and optional aligned `percentages` (0–100 or null). Treat null as a gap. Unavailable charts have empty labels and series.
+- **Table** — `id`, `title`, `columns`, `rows`, `status`, `reason`, `calculation_id`, `source_refs`. Columns define unique `key`, `label`, `type` (`string`, `number`, `currency`, `percent`, `date`, `boolean`) and `unit` (currency code required for currency columns, otherwise optional/null). Each row has one typed cell per column and optional `source_refs`. A null cell is unavailable. Empty available tables can mean no matches. Large pattern tables are capped to the first 50 rows in Summary and 25 in Chat.
+- **Finding** — `id`, `title`, `explanation`, `importance` (`critical`, `high`, `medium`, `low`, `info`), optional `category`, `supporting_metrics` (label, value, unit), and evidence. **Recommendation** — `id`, `title`, `action`, `reasoning`, `priority` (`high`, `medium`, `low`), `potential_impact` (value, unit, conditional basis or null), and evidence.
 
----
+## Chat response and rendering
 
-## 4. Summary V2 Contract
+Chat returns `version`, standalone `text`, `blocks`, `suggestions` (label, prompt, action_type), `limitations`, `calculation_ids`, `source_refs` and `disclaimer`. Use block `id` as a key within the response. Suggestions are optional user actions.
 
-### Request
-`POST /api/workspaces/{workspace_id}/summary/v2`
-- Body: Optional `{}` (no required fields; reserves room for future options with `extra="forbid"`).
+| Block `type` | Payload and rendering |
+| --- | --- |
+| `text` | `markdown`. Render through the safe Markdown renderer. The top-level text is a fallback for this block. |
+| `metrics` | Optional `title` and `items` of metric cards. |
+| `chart` | A `chart` using the shared model. |
+| `table` | A `table` using the shared model. |
+| `transactions` | `title`, `currency`, `total_count`, `calculation_id`, and `items` (ISO `date`, `description`, nonnegative `amount`, `direction`, nullable `category`, `flags`, nullable `source_ref`). The returned slice includes at most 25 rows. |
+| `scenario` | Conditional replay of one statement period. See operations below. |
+| `findings` | `items` of findings. |
+| `recommendations` | `items` of recommendations. |
+| `unavailable` | `topic`, `status: "unavailable"`, `reason`, and `limitations`. Show the reason and suppress controls for the missing result. |
 
-### Response: `SummaryV2Response`
-```json
-{
-  "version": "2.0",
-  "workspace_id": "UUID",
-  "document_id": "UUID",
-  "document_type": "bank_statement | balance_sheet",
-  "currency": "INR",
-  "generated_at": "2026-12-03T08:15:00Z",
-  "executive_assessment": {
-    "headline": "string",
-    "narrative": "string (Number Guard verified)",
-    "overall_health": "strong | stable | caution | critical | unreliable",
-    "calculation_ids": ["string"],
-    "source_refs": []
-  },
-  "metrics": [MetricCard],
-  "sections": {
-    // Bank statement sections OR Balance sheet sections (see below)
-  },
-  "findings": [FindingItem],
-  "recommendations": [RecommendationItem],
-  "limitations": ["string"],
-  "calculation_ids": ["string"],
-  "source_refs": [SourceRef],
-  "disclaimer": "This is not financial advice."
-}
-```
+### Reproducible scenarios
 
-#### Bank Statement `sections` keys:
-1. `cash_flow_trends`: `status`, `methodology`, `limitations`, `charts` (monthly inflow/outflow/net bar/line chart), `month_over_month` (table/comparison deltas), `metrics` (highest income month, highest expense month, average monthly expenses, savings rate).
-2. `spending_analysis`: `status`, `methodology`, `limitations`, `charts` (category breakdown donut/bar), `tables` (category summary, top merchant concentration), `metrics`.
-3. `recurring_payments`: `status`, `methodology`, `limitations`, `tables` (detected streams with cadence, avg amount, total amount, occurrence count), `metrics` (total recurring spend, stream count).
-4. `anomalies_and_duplicates`: `status`, `methodology`, `limitations`, `unusual_transactions` (table with amount, date, description, `reasons[]`, `source_refs`), `duplicate_groups` (table with group_id, date, amount, direction, occurrences, `source_refs`).
-5. `projections_and_runway`: `status`, `reason`, `methodology`, `limitations`, `charts` (projected balance line chart), `metrics` (projected closing balance, cash runway months).
+`scenario_id` identifies the scope: `total_debits`, `category_debits`, or `recurring_debits`. `target_label` identifies the selected scope, category, or stream. `period` is inclusive `{start, end}` or null when both saved dates are unavailable. `assumptions` describes what stays fixed. Each scenario includes `verified_inputs`, `parameters`, display-only `formulas`, `results`, and `source_refs`. Use the typed `operation` identifier as the formula version. Never evaluate `formulas` as code.
 
-#### Balance Sheet `sections` keys:
-1. `position_and_reconciliation`: `status`, `methodology`, `limitations`, `reconciled` (`bool`), `balance_difference` (`MetricCard`), `summary_table` (Assets vs. Liabilities + Equity).
-2. `asset_liability_composition`: `status`, `methodology`, `limitations`, `charts` (reported totals bar, current vs non-current composition), `tables` (line-item breakdown).
-3. `liquidity_and_leverage`: `status`, `methodology`, `limitations`, `metrics` (working capital, current ratio, debt-to-equity).
+Required input keys are `target_spend`, `current_total_debit`, and `current_net_cash_flow`. Each carries an exact value, unit, its baseline calculation ID, and supporting references. Result keys are `estimated_savings` (conditional debit reduction), `projected_total_debit`, and `projected_net_cash_flow`. Results carry `bank.simulate_scenario.v2` evidence through the scenario. These results describe the same reporting period.
 
----
+| Operation | Exact calculation |
+| --- | --- |
+| `reduce_debits_percent_v1` | Parameter `reduce_percent` has type `number`, unit `percent`, inclusive min 0, max 100 and step 0.01. Initialize from `current_value`; `default` is the initial percentage (20 when unspecified). At 100 use exact `target_spend`. Otherwise calculate `target_spend × reduce_percent ÷ 100`, round once to 0.01 using round-half-up, then cap at the exact target. At zero the reduction is zero. |
+| `cancel_recurring_debits_v1` | No adjustable parameters. The reduction is the exact sum of the uniquely matched recorded debit stream. Do not extrapolate to future invoices. |
 
-## 5. Chat V2 Contract
+For both operations, subtract the reduction from `current_total_debit` and add it to `current_net_cash_flow` with exact decimal arithmetic, with no further rounding. Unknown operations, mixed or ambiguous targets, missing category amounts, unmatched recurring streams and out-of-range percentages must not become sliders or estimated inputs. The API returns an unavailable block for unsupported targets. Do not infer a category amount from total debits or reverse-calculate it from savings.
 
-### Request: `ChatV2Request`
-`POST /api/workspaces/{workspace_id}/chat/v2` (and `/chat/v2/stream`)
+## SSE and failures
 
-```json
-{
-  "message": "Why is that so high?",
-  "history": [
-    {
-      "role": "user",
-      "content": "Show my spending categories"
-    },
-    {
-      "role": "assistant",
-      "content": "Food and Groceries was your largest category at INR 18,500.00 (46.25%)."
-    }
-  ],
-  "client_request_id": "optional-uuid-or-string"
-}
-```
-- `message`: `string` (1..2000 non-whitespace chars).
-- `history`: `ChatTurn[]` (optional, default `[]`, max 20 recent turns; each turn has `role: "user" | "assistant"` and `content: string` up to 4000 chars).
-- `client_request_id`: optional string for tracing/cancellation.
+Use authenticated `fetch` with **POST**, the same request JSON, and one `AbortController` per request. Native `EventSource` does not support this request shape. Inspect the HTTP status and Content-Type before consuming the body. Decode incrementally as UTF-8 and buffer partial frames until the blank line separator. A frame has an `event:` line and a JSON `data:` line.
 
-### Supported Response Block Types (`blocks[]`)
+| Event | Purpose |
+| --- | --- |
+| `status` | The verified workspace document has loaded. |
+| `tool_start` | A selected analysis tool is starting. `tool` identifies it and `message` may be present. |
+| `tool_result` | A tool completed. Includes `tool`, availability `status`, and `calculation_id` when available. |
+| `verifying` | The backend is verifying claims or validating deterministic response data. |
+| `done` | Exactly the Chat V2 JSON response shape, including verified text and blocks. |
+| `error` | Terminal safe `{code, message}` after streaming starts. |
 
-Every block is a discriminated union on `"type"`:
+SSE provides processing events followed by the verified answer. It does not deliver word-by-word output. For a completed connection, expect one terminal frame. If the connection closes without a terminal frame, treat it as interrupted. Aborting cancels provider waits and discards in-flight tool results. Expensive recurring and duplicate searches check for cancellation inside their loops. Existing synchronous calculations can finish the current operation in the background. The server does not start subsequent tools or publish their output after disconnect. Abort on navigation, workspace or account change, or explicit cancel.
 
-1. **`text`**:
-   - `{ "type": "text", "id": "blk_1", "markdown": "..." }`
-2. **`metrics`**:
-   - `{ "type": "metrics", "id": "blk_2", "title": "Key Metrics", "items": [MetricCard] }`
-3. **`chart`**:
-   - `{ "type": "chart", "id": "blk_3", "chart": ChartData }`
-4. **`table`**:
-   - `{ "type": "table", "id": "blk_4", "table": TableData }`
-5. **`transactions`**:
-   - `{ "type": "transactions", "id": "blk_5", "title": "Matching Transactions", "currency": "INR", "total_count": 12, "items": [{ "date": "2026-01-15", "description": "SWIGGY", "amount": 540.00, "direction": "debit", "category": "Food and Groceries", "flags": ["recurring"], "source_ref": SourceRef }], "calculation_id": "bank.query_transactions.v1" }`
-6. **`scenario`**:
-   - Interactive what-if scenario block with verified baseline, adjustable parameters, formula, and computed outcome:
-   ```json
-   {
-     "type": "scenario",
-     "id": "blk_6",
-     "title": "Reduce Food & Groceries Spending",
-     "description": "Models cutting Food and Groceries debits by a target percentage.",
-     "verified_inputs": [
-       { "key": "current_category_spend", "label": "Current Food & Groceries Spend", "value": 18500.00, "unit": "INR", "calculation_id": "bank.spending_categories.v1", "source_refs": [] },
-       { "key": "current_net_cash_flow", "label": "Current Net Cash Flow", "value": 34500.00, "unit": "INR", "calculation_id": "bank.net_cash_flow.v1", "source_refs": [] }
-     ],
-     "parameters": [
-       { "key": "reduce_percent", "label": "Reduction Percentage", "type": "number", "unit": "percent", "min": 0, "max": 100, "step": 5, "default": 20, "current_value": 20 }
-     ],
-     "formulas": [
-       "estimated_savings = current_category_spend * (reduce_percent / 100)",
-       "projected_net_cash_flow = current_net_cash_flow + estimated_savings"
-     ],
-     "results": [
-       { "key": "estimated_savings", "label": "Estimated Savings", "value": 3700.00, "unit": "INR", "calculation_id": "bank.simulate_scenario.v1" },
-       { "key": "projected_net_cash_flow", "label": "Projected Net Cash Flow", "value": 38200.00, "unit": "INR", "calculation_id": "bank.simulate_scenario.v1" }
-     ],
-     "source_refs": []
-   }
-   ```
-7. **`findings`**:
-   - `{ "type": "findings", "id": "blk_7", "items": [FindingItem] }`
-8. **`recommendations`**:
-   - `{ "type": "recommendations", "id": "blk_8", "items": [RecommendationItem] }`
-9. **`unavailable`**:
-   - `{ "type": "unavailable", "id": "blk_9", "topic": "cash_runway", "status": "unavailable", "reason": "Cash runway requires negative average monthly net cash flow or complete balance history.", "limitations": ["Net cash flow is positive across the statement period."] }`
+Pre-stream failures are JSON. Handle `401` for authentication, `404` for missing or foreign workspace, `409` for readiness or deletion safeguards, `422` for invalid requests, `429` for the shared AI allowance or provider throttling, `502` for provider or numerical verification failure, and `503` for unavailable dependencies or timeouts. The app limiter returns `Retry-After` in seconds (exposed by CORS), including before an SSE stream starts. Provider throttling may lack a retry interval. Honor a provided interval and require an explicit retry since every submission consumes the shared allowance.
 
-### Response: `ChatV2Response`
-```json
-{
-  "version": "2.0",
-  "text": "Fallback/combined markdown summary for accessibility & Number Guard.",
-  "blocks": [
-    { "type": "text", "id": "blk_1", "markdown": "..." },
-    { "type": "chart", "id": "blk_2", "chart": { } }
-  ],
-  "suggestions": [
-    {
-      "label": "Compare with previous month",
-      "prompt": "Compare this month's spending with the previous month",
-      "action_type": "query"
-    },
-    {
-      "label": "Simulate 20% reduction",
-      "prompt": "What if I reduce Food and Groceries by 20%?",
-      "action_type": "scenario"
-    }
-  ],
-  "limitations": [],
-  "calculation_ids": ["bank.spending_categories.v1"],
-  "source_refs": [],
-  "disclaimer": "This is not financial advice."
-}
-```
+## Fixtures and integration checklist
 
-### Streaming Events (`POST /api/workspaces/{workspace_id}/chat/v2/stream`)
-Returns `Content-Type: text/event-stream`. Each SSE frame uses `event: <name>` and `data: <json>`:
-- `event: status` — `{"stage": "retrieving_data", "message": "Loading verified workspace document..."}`
-- `event: tool_start` — `{"tool": "bank_spending_categories", "message": "Analyzing spending categories..."}`
-- `event: tool_result` — `{"tool": "bank_spending_categories", "status": "available", "calculation_id": "bank.spending_categories.v1"}`
-- `event: verifying` — `{"stage": "number_guard", "message": "Verifying numeric claims against deterministic results..."}`
-- `event: done` — Full `ChatV2Response` JSON object.
-- `event: error` — `{"code": "ai_validation_failed | provider_unavailable | ...", "message": "..."}`
-- **Cancellation:** Aborting the HTTP connection (`AbortController.abort()` on the frontend) triggers `request.is_disconnected()` in FastAPI, halting further LLM/tool iterations immediately.
+Fixtures are generated through the actual FastAPI routes with synthetic saved documents, a deterministic clock for Summary, and a controlled rejected provider for the SSE error. Run `python -m scripts.generate_ai_v2_fixtures` from `backend/` with the development requirements installed.
 
----
+- [Summary examples](../examples/ai-v2) include complete bank and balance-sheet reports, available/partial/unavailable sections, and an unreconciled sheet.
+- [Chat block examples](../examples/ai-v2/chat-blocks.json) exercise all nine block types and total, category, and recurring scenarios. [Multi-turn example](../examples/ai-v2/chat-multi-turn.json) includes the requests and answers.
+- [Stream success](../examples/ai-v2/sse-success.json), [stream failure](../examples/ai-v2/sse-error.json), and [preflight failure](../examples/ai-v2/sse-preflight-error.json) illustrate the two error paths.
 
-## 6. Unavailable & Unsupported Analytical Results
-
-The backend never fabricates values when data is missing or mathematically undefined. It surfaces explicit `status: "unavailable"` with `reason` and `limitations`:
-
-| Condition | Document Type | Affected Result | Status & Reason |
-| --- | --- | --- | --- |
-| Balance sheet does not reconcile (`Assets != Liabilities + Equity`) | `balance_sheet` | Executive assessment & ratios | `overall_health: "unreliable"`, `balance_difference` reported; recommendations flag discrepancy first. |
-| Missing/zero current liabilities | `balance_sheet` | `current_ratio` | `status: "unavailable"`, `"Current liabilities must be non-zero to compute current ratio."` |
-| Missing/zero equity or incomplete liability classifications | `balance_sheet` | `debt_to_equity` | `status: "unavailable"`, `"Reported total equity must be present and nonzero."` / `"Liability amounts or classifications are incomplete."` |
-| Missing `unit_scale` or `currency` | `balance_sheet` | All scaled metrics & Summary V2 | Blocked at readiness gate (`409 analysis_not_ready`) or marked `unavailable`. |
-| Fewer than 2 distinct months in statement | `bank_statement` | Month-over-month comparison & projections | `status: "unavailable"`, `"At least 2 months of data are required for trend comparison/projections."` |
-| Positive net cash flow | `bank_statement` | `cash_runway` | `status: "unavailable"` (or `"not_applicable"` note), `"Cash runway is only computed when net cash flow is negative (net burn)."` |
-| Missing running balances on transactions | `bank_statement` | Balance projections | `status: "unavailable"`, `"Complete running balance history is required for projections."` |
-| Fewer than 3 debit transactions (or IQR = 0) | `bank_statement` | Statistical outlier detection | `status: "unavailable"`, `"Insufficient transaction sample size for statistical outlier detection."` |
-| External/non-document queries (tax law, stock prices, credit score) | Both | Chat V2 | `unavailable` block explaining FinGenie only analyzes verified workspace documents. |
+Integrate JSON first, render by block or section type, and add the two explicitly versioned scenario operations using decimal arithmetic. Then connect the POST stream to the same Chat renderer. Keep conversation state isolated by account and workspace and clear it on financial invalidation. Exercise both stream outcomes and test exact amounts beyond JavaScript's safe precision. Before release, verify authenticated POST streaming through the actual browser origin and reverse proxy, provider claim output, disconnects, and Retry-After exposure.
