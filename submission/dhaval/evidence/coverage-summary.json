@@ -1,0 +1,159 @@
+{
+  "pytest_exit_code": 0,
+  "total_executable_lines": 2267,
+  "total_hit_lines": 2225,
+  "total_missed_lines": 42,
+  "total_coverage_percent": 98.15,
+  "files": [
+    {
+      "file": "backend/app/parsers/__init__.py",
+      "executable_lines": 0,
+      "hit_lines": 0,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/parsers/errors.py",
+      "executable_lines": 10,
+      "hit_lines": 10,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/parsers/common/__init__.py",
+      "executable_lines": 0,
+      "hit_lines": 0,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/parsers/bank_statement/__init__.py",
+      "executable_lines": 14,
+      "hit_lines": 14,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/parsers/bank_statement/csv_parser.py",
+      "executable_lines": 348,
+      "hit_lines": 347,
+      "missed_lines": 1,
+      "coverage_percent": 99.71,
+      "missing_line_numbers": [
+        478
+      ]
+    },
+    {
+      "file": "backend/app/parsers/bank_statement/xlsx_limits.py",
+      "executable_lines": 28,
+      "hit_lines": 28,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/parsers/bank_statement/xlsx_parser.py",
+      "executable_lines": 331,
+      "hit_lines": 307,
+      "missed_lines": 24,
+      "coverage_percent": 92.75,
+      "missing_line_numbers": [
+        113,
+        229,
+        264,
+        265,
+        375,
+        376,
+        377,
+        379,
+        380,
+        381,
+        382,
+        383,
+        384,
+        386,
+        387,
+        388,
+        389,
+        391,
+        392,
+        393,
+        394,
+        395,
+        396,
+        399
+      ]
+    },
+    {
+      "file": "backend/app/parsers/balance_sheet/__init__.py",
+      "executable_lines": 14,
+      "hit_lines": 14,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/parsers/balance_sheet/csv_parser.py",
+      "executable_lines": 789,
+      "hit_lines": 779,
+      "missed_lines": 10,
+      "coverage_percent": 98.73,
+      "missing_line_numbers": [
+        307,
+        308,
+        325,
+        1038,
+        1039,
+        1116,
+        1117,
+        1207,
+        1220,
+        1221
+      ]
+    },
+    {
+      "file": "backend/app/parsers/balance_sheet/xlsx_parser.py",
+      "executable_lines": 269,
+      "hit_lines": 262,
+      "missed_lines": 7,
+      "coverage_percent": 97.4,
+      "missing_line_numbers": [
+        163,
+        211,
+        213,
+        214,
+        326,
+        327,
+        364
+      ]
+    },
+    {
+      "file": "backend/app/analysis/projections.py",
+      "executable_lines": 342,
+      "hit_lines": 342,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/schemas/bank_statement.py",
+      "executable_lines": 46,
+      "hit_lines": 46,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    },
+    {
+      "file": "backend/app/schemas/balance_sheet.py",
+      "executable_lines": 76,
+      "hit_lines": 76,
+      "missed_lines": 0,
+      "coverage_percent": 100.0,
+      "missing_line_numbers": []
+    }
+  ]
+}

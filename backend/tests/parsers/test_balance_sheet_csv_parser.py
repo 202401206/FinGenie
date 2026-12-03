@@ -312,8 +312,19 @@ Cash,,500,450
             parse_balance_sheet_csv(content, document_id=TEST_DOC_ID)
 
     def test_column_limit_exceeded(self) -> None:
-        """Rows exceeding 50 columns raise ResourceLimitError."""
-        wide_row = ",".join(["Cash"] * 55)
+        """Rows with 50 columns succeed while 51 columns raise ResourceLimitError."""
+        header_50 = "Particulars,Amount" + "," * 48
+        sec_50 = "Current Assets," + "," * 48
+        row_50 = "Cash,100" + "," * 48
+        bs = parse_balance_sheet_csv(
+            f"Reporting Date: 2026-01-31\n{header_50}\n{sec_50}\n{row_50}".encode(
+                "utf-8"
+            ),
+            document_id=TEST_DOC_ID,
+        )
+        assert bs.assets.current[0].value == Decimal("100")
+
+        wide_row = ",".join(["Cash"] * 51)
         content = f"Reporting Date: 2026-01-31\nParticulars,Amount\n{wide_row}".encode(
             "utf-8"
         )
@@ -791,3 +802,90 @@ class TestLayoutACSVLimitsAndErrors:
         )
         with pytest.raises(UnsupportedFormatError, match="UTF-8"):
             parse_balance_sheet_csv(invalid_bytes, document_id=TEST_DOC_ID)
+
+
+class TestBalanceSheetCSVEdgeCasesCoverage:
+    """Covers remaining helper, header, section, and unmapped branches in CSV parser."""
+
+    def test_direct_helper_edge_cases(self) -> None:
+        """Covers defensive helper guards in _parse_decimal, _parse_date, and _try_parse_header_date."""
+        from app.parsers.balance_sheet.csv_parser import (
+            _parse_date,
+            _parse_decimal,
+            _try_parse_header_date,
+        )
+
+        with pytest.raises(InvalidStatementError, match="Missing required numeric"):
+            _parse_decimal("", source_row=1, field_name="cash")
+        with pytest.raises(InvalidStatementError, match="Formula found"):
+            _parse_decimal("=1+1", source_row=1, field_name="cash")
+        with pytest.raises(InvalidStatementError, match="Non-finite numeric"):
+            _parse_decimal("NaN", source_row=1, field_name="cash")
+        with pytest.raises(
+            InvalidStatementError, match="Missing required reporting date"
+        ):
+            _parse_date("", source_row=1)
+        assert _try_parse_header_date("") is None
+        assert _try_parse_header_date("2026-03-31") == date(2026, 3, 31)
+        assert _try_parse_header_date("2026") == date(2026, 1, 1)
+        assert _try_parse_header_date("Particulars") is None
+
+    @pytest.mark.parametrize(
+        "header_line,match_msg",
+        [
+            ("Particulars,Description,Amount", "Duplicate particulars column"),
+            ("Particulars,Amount,Balance", "Duplicate amount column"),
+            ("Particulars,Amount,Currency", "Unexpected populated column"),
+        ],
+    )
+    def test_layout_a_header_conflict_errors(
+        self, header_line: str, match_msg: str
+    ) -> None:
+        """Duplicate or unexpected columns in Layout A header raise InvalidStatementError."""
+        csv_text = f"Reporting Date: 2026-03-31\n{header_line}\nCash,100\n"
+        with pytest.raises(InvalidStatementError, match=match_msg):
+            parse_balance_sheet_csv(csv_text.encode("utf-8"), document_id=TEST_DOC_ID)
+
+    def test_empty_company_and_empty_reporting_date_preamble_values_ignored(
+        self,
+    ) -> None:
+        """Empty 'Company:' and 'Date:' preamble values do not crash or overwrite valid fields."""
+        csv_text = """Company: 
+Date: 
+Reporting Date: 2026-03-31
+
+Particulars,Amount
+Assets,
+Current Assets,
+Cash,100
+"""
+        bs = parse_balance_sheet_csv(csv_text.encode("utf-8"), document_id=TEST_DOC_ID)
+        assert bs.company is None
+        assert bs.reporting_date == date(2026, 3, 31)
+        assert bs.assets.current[0].value == Decimal("100")
+
+    def test_equity_and_liabilities_unrecognized_items_and_notes(self) -> None:
+        """Unrecognized financial items and notes in Equity and Liabilities sections are preserved in unmapped."""
+        csv_text = """Reporting Date: 2026-03-31
+Particulars,Amount
+Liabilities,
+Custom Deferred Obligation,50
+Liability footnote,
+Equity,
+Other Equity Reserve,75
+Equity footnote,
+"""
+        bs = parse_balance_sheet_csv(csv_text.encode("utf-8"), document_id=TEST_DOC_ID)
+        unrec_items = [(u.raw_label, u.raw_value, u.reason) for u in bs.unmapped]
+        assert (
+            "Custom Deferred Obligation",
+            "50",
+            "unrecognized_financial_item",
+        ) in unrec_items
+        assert ("Liability footnote", "", "unrecognized_note") in unrec_items
+        assert (
+            "Other Equity Reserve",
+            "75",
+            "unrecognized_financial_item",
+        ) in unrec_items
+        assert ("Equity footnote", "", "unrecognized_note") in unrec_items

@@ -1,0 +1,288 @@
+{
+  "run_at_utc": "2026-12-03T07:59:49.747961+00:00",
+  "revision": "c4bf630e65bfe2b58b351d3cdfaa1b95bfd596f9",
+  "python": "3.14.5",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "scope": "16 explicitly selected first-order mutants across backend/app/analysis/projections.py, backend/app/parsers/bank_statement/csv_parser.py, and backend/app/parsers/balance_sheet/csv_parser.py",
+  "tests": [
+    "tests/parsers",
+    "tests/analysis/test_projections.py",
+    "tests/integration/test_bank_projection_pipeline.py",
+    "tests/integration/test_sample_fixtures_verification.py"
+  ],
+  "baseline": {
+    "status": "survived",
+    "exit_code": 0,
+    "seconds": 4.864,
+    "failed_test_count": 0,
+    "sample_failed_tests": []
+  },
+  "counts": {
+    "killed": 12,
+    "survived": 4
+  },
+  "mutation_score_percent": 75.0,
+  "results": [
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 5.614,
+      "failed_test_count": 74,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_exactly_three_full_months_is_eligible",
+        "tests.analysis.test_projections.test_leap_year_february_supported",
+        "tests.analysis.test_projections.test_december_january_rollover",
+        "tests.analysis.test_projections.test_covered_zero_activity_month_contributes_zero",
+        "tests.analysis.test_projections.test_zero_transactions_over_three_covered_months"
+      ],
+      "id": "PR01",
+      "operator": "ROR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "total_full_months < 3",
+      "replacement": "total_full_months < 4",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.919,
+      "failed_test_count": 1,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_invalid_months_parameter_raises_value_error[7]"
+      ],
+      "id": "PR02",
+      "operator": "ROR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "months < 1 or months > 6",
+      "replacement": "months < 1 or months > 7",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.713,
+      "failed_test_count": 15,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_exactly_three_full_months_is_eligible",
+        "tests.analysis.test_projections.test_four_or_more_months_selects_latest_three",
+        "tests.analysis.test_projections.test_worked_synthetic_case",
+        "tests.analysis.test_projections.test_growing_net_flow_runway_not_depleting",
+        "tests.analysis.test_projections.test_closing_balance_variations_and_runway[closing_bal3-net_burn3-expected_runway3]"
+      ],
+      "id": "PR03",
+      "operator": "AOR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "window_net_flow = window_credit - window_debit",
+      "replacement": "window_net_flow = window_credit + window_debit",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 5.033,
+      "failed_test_count": 24,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_exactly_three_full_months_is_eligible",
+        "tests.analysis.test_projections.test_four_or_more_months_selects_latest_three",
+        "tests.analysis.test_projections.test_leap_year_february_supported",
+        "tests.analysis.test_projections.test_covered_zero_activity_month_contributes_zero",
+        "tests.analysis.test_projections.test_input_data_is_not_mutated"
+      ],
+      "id": "PR04",
+      "operator": "AOR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "prev_b = tx[\"balance\"] - tx[\"credit\"] + tx[\"debit\"]",
+      "replacement": "prev_b = tx[\"balance\"] + tx[\"credit\"] + tx[\"debit\"]",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "survived",
+      "exit_code": 0,
+      "seconds": 4.448,
+      "failed_test_count": 0,
+      "sample_failed_tests": [],
+      "id": "PR05",
+      "operator": "ROR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "if closing_balance <= Decimal(\"0\"):",
+      "replacement": "if closing_balance < Decimal(\"0\"):",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.946,
+      "failed_test_count": 2,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_zero_net_flow_runway_not_depleting",
+        "tests.analysis.test_projections.test_calendar_rollover_in_projection_months"
+      ],
+      "id": "PR06",
+      "operator": "ROR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "if window_net_flow >= Decimal(\"0\"):",
+      "replacement": "if window_net_flow > Decimal(\"0\"):",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.668,
+      "failed_test_count": 7,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_worked_synthetic_case",
+        "tests.analysis.test_projections.test_closing_balance_variations_and_runway[closing_bal3-net_burn3-expected_runway3]",
+        "tests.analysis.test_projections.test_integer_monetary_values_accepted_and_converted_to_decimal",
+        "tests.integration.test_bank_projection_pipeline.test_real_csv_statement_parses_and_feeds_projections_calculator",
+        "tests.integration.test_bank_projection_pipeline.test_real_xlsx_statement_parses_and_preserves_sheet_name"
+      ],
+      "id": "PR07",
+      "operator": "AOR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "exact_runway = (closing_balance * Decimal(\"3\")) / net_burn",
+      "replacement": "exact_runway = (closing_balance * Decimal(\"2\")) / net_burn",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 5.583,
+      "failed_test_count": 81,
+      "sample_failed_tests": [
+        "tests.analysis.test_projections.test_exactly_three_full_months_is_eligible",
+        "tests.analysis.test_projections.test_four_or_more_months_selects_latest_three",
+        "tests.analysis.test_projections.test_one_or_two_months_insufficient_history[start0-end0]",
+        "tests.analysis.test_projections.test_one_or_two_months_insufficient_history[start1-end1]",
+        "tests.analysis.test_projections.test_partial_or_invalid_boundaries_insufficient_history[start0-end0-first day of a calendar month]"
+      ],
+      "id": "PR08",
+      "operator": "ROR",
+      "source": "backend/app/analysis/projections.py",
+      "original": "if period_start.day != 1:",
+      "replacement": "if period_start.day != 2:",
+      "source_sha256": "f3c44ee024f98f4b03722a3c94bd133ce3119a7accbf73f319745394265dcb45"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.55,
+      "failed_test_count": 1,
+      "sample_failed_tests": [
+        "tests.parsers.test_bank_csv_parser.TestBankCSVParserResourceLimits.test_max_transactions_exceeded"
+      ],
+      "id": "BP01",
+      "operator": "ROR",
+      "source": "backend/app/parsers/bank_statement/csv_parser.py",
+      "original": "if len(transactions) > MAX_TRANSACTION_ROWS:",
+      "replacement": "if len(transactions) > MAX_TRANSACTION_ROWS + 1:",
+      "source_sha256": "6f3e22365eef7a5fec052ea7e4d3495d33edb040a94c85a94f9d33638047842a"
+    },
+    {
+      "status": "survived",
+      "exit_code": 0,
+      "seconds": 4.434,
+      "failed_test_count": 0,
+      "sample_failed_tests": [],
+      "id": "BP02",
+      "operator": "ROR",
+      "source": "backend/app/parsers/bank_statement/csv_parser.py",
+      "original": "if not allow_negative and amount < 0:",
+      "replacement": "if not allow_negative and amount < -1:",
+      "source_sha256": "6f3e22365eef7a5fec052ea7e4d3495d33edb040a94c85a94f9d33638047842a"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.539,
+      "failed_test_count": 6,
+      "sample_failed_tests": [
+        "tests.parsers.test_bank_csv_parser.TestBankCSVParserLayout.test_blank_movement_fields",
+        "tests.parsers.test_bank_csv_parser.TestBankCSVParserValidationErrors.test_missing_both_movements_raises_invalid_statement",
+        "tests.parsers.test_bank_layout_b.TestBankLayoutBParser.test_parse_layout_b_csv",
+        "tests.parsers.test_parser_compatibility.TestPersistenceCompatibility.test_extreme_decimal_precision_edge_cases",
+        "tests.integration.test_sample_fixtures_verification.test_sample_fixture_matches_expected_output[bank_statement_growth_layout_b.csv]"
+      ],
+      "id": "BP03",
+      "operator": "ROR",
+      "source": "backend/app/parsers/bank_statement/csv_parser.py",
+      "original": "if not raw_debit and not raw_credit:",
+      "replacement": "if not raw_debit and raw_credit:",
+      "source_sha256": "6f3e22365eef7a5fec052ea7e4d3495d33edb040a94c85a94f9d33638047842a"
+    },
+    {
+      "status": "survived",
+      "exit_code": 0,
+      "seconds": 4.479,
+      "failed_test_count": 0,
+      "sample_failed_tests": [],
+      "id": "BP04",
+      "operator": "ROR",
+      "source": "backend/app/parsers/bank_statement/csv_parser.py",
+      "original": "if len(raw_record) > MAX_COLUMNS:",
+      "replacement": "if len(raw_record) > MAX_COLUMNS + 1:",
+      "source_sha256": "6f3e22365eef7a5fec052ea7e4d3495d33edb040a94c85a94f9d33638047842a"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.7,
+      "failed_test_count": 10,
+      "sample_failed_tests": [
+        "tests.parsers.test_balance_sheet_csv_parser.TestLayoutACSVDuplicateScalars.test_conflicting_duplicate_total_assets_rejected",
+        "tests.parsers.test_balance_sheet_csv_parser.TestLayoutACSVDuplicateScalars.test_conflicting_duplicate_liabilities_total_rejected",
+        "tests.parsers.test_balance_sheet_csv_parser.TestLayoutACSVDuplicateScalars.test_conflicting_duplicate_equity_total_rejected",
+        "tests.parsers.test_balance_sheet_csv_parser.TestLayoutACSVDuplicateScalars.test_conflicting_duplicate_share_capital_rejected",
+        "tests.parsers.test_balance_sheet_csv_parser.TestLayoutACSVDuplicateScalars.test_duplicate_scalar_present_vs_blank_rejected"
+      ],
+      "id": "BSP01",
+      "operator": "ROR",
+      "source": "backend/app/parsers/balance_sheet/csv_parser.py",
+      "original": "if prev_val != value:",
+      "replacement": "if prev_val == value:",
+      "source_sha256": "542cf2f59a5a7aebeea8208bd62d07d9ac87041a8eb444dae3e4c55281e88d40"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.668,
+      "failed_test_count": 1,
+      "sample_failed_tests": [
+        "tests.parsers.test_balance_sheet_layout_b.TestLayoutBComparativeCSVParser.test_layout_b_missing_reporting_date_column_rejected"
+      ],
+      "id": "BSP02",
+      "operator": "ROR",
+      "source": "backend/app/parsers/balance_sheet/csv_parser.py",
+      "original": "if len(matches) == 0:",
+      "replacement": "if len(matches) < 0:",
+      "source_sha256": "542cf2f59a5a7aebeea8208bd62d07d9ac87041a8eb444dae3e4c55281e88d40"
+    },
+    {
+      "status": "survived",
+      "exit_code": 0,
+      "seconds": 4.473,
+      "failed_test_count": 0,
+      "sample_failed_tests": [],
+      "id": "BSP03",
+      "operator": "ROR",
+      "source": "backend/app/parsers/balance_sheet/csv_parser.py",
+      "original": "if len(row) > MAX_COLUMNS:",
+      "replacement": "if len(row) > MAX_COLUMNS + 1:",
+      "source_sha256": "542cf2f59a5a7aebeea8208bd62d07d9ac87041a8eb444dae3e4c55281e88d40"
+    },
+    {
+      "status": "killed",
+      "exit_code": 1,
+      "seconds": 4.739,
+      "failed_test_count": 1,
+      "sample_failed_tests": [
+        "tests.parsers.test_balance_sheet_csv_parser.TestLayoutACSVParserErrorsAndLimits.test_empty_content_raises_invalid_statement"
+      ],
+      "id": "BSP04",
+      "operator": "ROR",
+      "source": "backend/app/parsers/balance_sheet/csv_parser.py",
+      "original": "if not content.strip():",
+      "replacement": "if False:",
+      "source_sha256": "542cf2f59a5a7aebeea8208bd62d07d9ac87041a8eb444dae3e4c55281e88d40"
+    }
+  ]
+}

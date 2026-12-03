@@ -355,3 +355,62 @@ Total Assets,,500,450
         # Ensure 'Note 1' was not parsed or added as an amount
         amounts = [bs.assets.current[0].value, bs.assets.total]
         assert Decimal("1") not in amounts
+
+    @pytest.mark.parametrize(
+        "header_line,match_msg",
+        [
+            ("Particulars,Description,2026-03-31,2025-03-31", "Duplicate particulars"),
+            ("Particulars,Note,Notes,2026-03-31,2025-03-31", "Duplicate note"),
+            (
+                "Particulars,Note No,2026-03-31,2025,2025-03-31",
+                "Ambiguous overlapping period",
+            ),
+            ("ExtraBefore,Particulars,2026-03-31,2025-03-31", "Unexpected populated"),
+        ],
+    )
+    def test_layout_b_header_ambiguities_rejected(
+        self, header_line: str, match_msg: str
+    ) -> None:
+        """Conflicting particulars, duplicate notes, overlapping year/date, and pre-header cols fail."""
+        csv_text = f"Reporting Date: 2026-03-31\n{header_line}\nCash,1,100,90\n"
+        with pytest.raises(InvalidStatementError, match=match_msg):
+            parse_balance_sheet_csv(csv_text.encode("utf-8"), document_id=TEST_DOC_ID)
+
+    def test_layout_b_missing_reporting_date_in_preamble_rejected(self) -> None:
+        """Layout B requires reporting date in preamble before matching dated columns."""
+        csv_text = """Particulars,Note No,2026-03-31,2025-03-31
+Cash,1,100,90
+"""
+        with pytest.raises(
+            InvalidStatementError, match="Missing required reporting date"
+        ):
+            parse_balance_sheet_csv(csv_text.encode("utf-8"), document_id=TEST_DOC_ID)
+
+    def test_layout_b_year_column_matching_reporting_date_and_duplicate_match(
+        self,
+    ) -> None:
+        """4-digit year header matches reporting_date.year; duplicate matching cols reject."""
+        csv_text = """Reporting Date: 2026-03-31
+Particulars,Note No,2026,2025
+Current Assets,,,
+Cash,1,100,90
+,2,,
+Total Assets,,100,90
+"""
+        bs = parse_balance_sheet_csv(csv_text.encode("utf-8"), document_id=TEST_DOC_ID)
+        assert bs.assets.current[0].value == Decimal("100")
+        assert bs.assets.total == Decimal("100")
+
+        dup_csv = """Reporting Date: 2026-03-31
+Particulars,Note No,2026-03-31,2026
+Cash,1,100,100
+"""
+        with pytest.raises(InvalidStatementError, match="Ambiguous overlapping"):
+            parse_balance_sheet_csv(dup_csv.encode("utf-8"), document_id=TEST_DOC_ID)
+
+        # Also test duplicate match via _match_layout_b_header bypass or same-year if separate dates
+        # Note: 2026-03-31 and 2026-03-30 have different dates but only 2026-03-31 matches;
+        # matching 2026 + 2026-03-31 raises Ambiguous overlapping in header.
+        from app.parsers.balance_sheet.csv_parser import _match_layout_b_header
+
+        assert _match_layout_b_header(["Particulars", "Note No", "2026-03-31"]) is None

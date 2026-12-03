@@ -1,0 +1,9 @@
+Bank: Synthetic Overdraft Bank
+Account Holder: Synthetic Startup,Account Type: current
+Currency: INR,Period: 2026-01-01 to 2026-03-31
+Opening Balance: 2000
+Date,Description,Debit,Credit,Balance
+2026-01-15,Jan burn,2500,0,-500
+2026-02-15,Feb inflow,0,1000,500
+2026-03-15,Mar overdraft draw,3500,0,-3000
+Closing Balance: -3000

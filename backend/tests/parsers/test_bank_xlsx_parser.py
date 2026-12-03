@@ -246,3 +246,242 @@ class TestBankXLSXSecurityContainer:
             ResourceLimitError, match=r"Expanded XLSX content .* exceeds limit"
         ):
             parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_oversized_xlsx_file_rejected(self) -> None:
+        """XLSX files exceeding 5 MiB are rejected before archive inspection."""
+        oversized = b"PK\x03\x04" + b"\x00" * (5 * 1024 * 1024)
+        with pytest.raises(ResourceLimitError, match="5 MiB"):
+            parse_bank_statement(oversized, file_kind="xlsx", document_id=DOC_ID)
+
+    def test_too_many_zip_entries_rejected(self) -> None:
+        """XLSX archive exceeding 500 ZIP entries raises ResourceLimitError."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            for i in range(501):
+                zf.writestr(f"extra/f{i}.txt", b"x")
+        with pytest.raises(ResourceLimitError, match="too many entries"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_missing_workbook_structure_rejected(self) -> None:
+        """Valid ZIP lacking workbook.xml and [Content_Types].xml raises UnsupportedFormatError."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("readme.txt", b"hello")
+        with pytest.raises(UnsupportedFormatError, match="missing workbook structure"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_corrupt_zip_with_pk_header_rejected(self) -> None:
+        """Corrupted bytes starting with PK\\x03\\x04 raise UnsupportedFormatError."""
+        with pytest.raises(UnsupportedFormatError, match="Malformed or corrupted"):
+            parse_bank_statement(
+                b"PK\x03\x04corrupted-zip-data", file_kind="xlsx", document_id=DOC_ID
+            )
+
+    def test_malformed_worksheet_xml_rejected(self) -> None:
+        """Malformed XML inside xl/worksheets/sheet1.xml raises UnsupportedFormatError."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("[Content_Types].xml", b"<Types/>")
+            zf.writestr("xl/workbook.xml", b"<workbook/>")
+            zf.writestr("xl/worksheets/sheet1.xml", b"<worksheet><unclosed>")
+        with pytest.raises(UnsupportedFormatError, match="Invalid XLSX worksheet"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_invalid_zero_coordinate_and_implicit_cell_ref_in_xml(self) -> None:
+        """Zero coordinate raises UnsupportedFormatError and implicit cell refs without 'r' are handled."""
+        # 1. Cell without 'r' attribute inside valid bounds passes validate_xlsx_container
+        from xml.etree.ElementTree import fromstring as xml_fromstring
+
+        from app.parsers.bank_statement.xlsx_limits import check_sheet_bounds
+
+        valid_implicit_xml = xml_fromstring(
+            b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            b'<sheetData><row r="1"><c><v>1</v></c></row></sheetData>'
+            b"</worksheet>"
+        )
+        check_sheet_bounds(valid_implicit_xml, max_rows=20_000, max_columns=50)
+
+        # 2. Invalid coordinate <dimension ref="A0:B2"/> raises UnsupportedFormatError through parser
+        bad_xml = (
+            b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            b'<dimension ref="A0:B2"/>'
+            b"<sheetData/>"
+            b"</worksheet>"
+        )
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("[Content_Types].xml", b"<Types/>")
+            zf.writestr("xl/workbook.xml", b"<workbook/>")
+            zf.writestr("xl/worksheets/sheet1.xml", bad_xml)
+        with pytest.raises(UnsupportedFormatError, match="Invalid XLSX worksheet"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_corrupt_workbook_failing_openpyxl_load_rejected(self) -> None:
+        """Archive passing ZIP/XML checks but unreadable by openpyxl raises UnsupportedFormatError."""
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("[Content_Types].xml", b"<Types/>")
+            zf.writestr("xl/workbook.xml", b"<not-a-workbook/>")
+        with pytest.raises(
+            UnsupportedFormatError, match="Unable to read XLSX workbook"
+        ):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+
+class TestBankXLSXEdgeCasesAndCoverage:
+    """Covers remaining XLSX cell types, blank rows, footers, notes, and transaction limits."""
+
+    def test_empty_sheet_skipped_and_blank_rows_and_closing_in_balance_col(
+        self,
+    ) -> None:
+        """Skips empty sheets/blank rows, captures preamble/footer notes, and reads closing balance in Balance col."""
+        wb = openpyxl.Workbook()
+        ws_empty = wb.active
+        ws_empty.title = "Empty"
+        # Reset sheet max_row check via empty XML sheet or single empty sheet; also add blank rows
+        ws = wb.create_sheet(title="Statement")
+        ws.append(["Internal Export Only"])
+        ws.append(["Branch Code", "SYN-01"])
+        ws.append(["", "", "", "", ""])
+        ws.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        ws.append(["", "", "", "", ""])
+        ws.append([date(2026, 1, 1), "Deposit", 0, 500, 500])
+        ws.append(["", "Nonfinancial note", "", "", ""])
+        ws.append(["Closing Balance", "", "", "", 500])
+        ws.append(["Total", "500"])
+        ws.append(["Grand Total"])
+
+        buf = io.BytesIO()
+        wb.save(buf)
+        statement = parse_bank_statement(
+            buf.getvalue(), file_kind="xlsx", document_id=DOC_ID
+        )
+        assert statement.closing_balance == Decimal("500")
+        assert len(statement.transactions) == 1
+        reasons = [u.reason for u in statement.unmapped]
+        assert "unknown_preamble_metadata" in reasons
+        assert "invalid_or_missing_date" in reasons
+        assert "footer_or_summary_row" in reasons
+
+    def test_missing_balance_cell_rejected(self) -> None:
+        """Missing balance cell in transaction row raises InvalidStatementError."""
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        ws.append(["2026-01-01", "Deposit", 0, 100, None])
+        buf = io.BytesIO()
+        wb.save(buf)
+        with pytest.raises(InvalidStatementError, match="Missing required numeric"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    @pytest.mark.parametrize("bad_val", [-10, -10.5])
+    def test_negative_numeric_cells_rejected(self, bad_val) -> None:
+        """Negative integer/float cells in debit/credit raise InvalidStatementError."""
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        ws.append(["2026-01-01", "Test", bad_val, 0, 100])
+        buf = io.BytesIO()
+        wb.save(buf)
+        with pytest.raises(InvalidStatementError):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_direct_xlsx_cell_helpers_formula_nonfinite_and_date(self) -> None:
+        """Covers defensive _cell_is_formula string, _cell_to_decimal NaN/Inf, and _cell_to_date date object."""
+        from app.parsers.bank_statement.xlsx_parser import (
+            _cell_is_formula,
+            _cell_to_date,
+            _cell_to_decimal,
+        )
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        c_str_formula = ws["A1"]
+        c_str_formula.data_type = "s"
+        c_str_formula.value = "=1+1"
+        assert _cell_is_formula(c_str_formula) is True
+
+        c_nan = ws["A2"]
+        c_nan.value = float("nan")
+        with pytest.raises(InvalidStatementError, match="Non-finite value"):
+            _cell_to_decimal(
+                c_nan, allow_negative=True, source_row=2, field_name="debit"
+            )
+
+        c_date = ws["A3"]
+        c_date.value = date(2026, 1, 15)
+        assert _cell_to_date(c_date, source_row=3) == date(2026, 1, 15)
+
+    def test_formula_in_date_cell_and_invalid_date_with_numbers_rejected(self) -> None:
+        """Formula in date cell or invalid date alongside financial values raises InvalidStatementError."""
+        for bad_date in ("=DATE(2026,1,1)", "not-a-date"):
+            wb = openpyxl.Workbook()
+            ws = wb.active
+            ws.append(["Date", "Description", "Debit", "Credit", "Balance"])
+            ws.append([bad_date, "Test", 0, 100, 100])
+            buf = io.BytesIO()
+            wb.save(buf)
+            with pytest.raises(InvalidStatementError):
+                parse_bank_statement(
+                    buf.getvalue(), file_kind="xlsx", document_id=DOC_ID
+                )
+
+    def test_missing_movements_and_missing_description_rejected(self) -> None:
+        """Missing both debit/credit or empty description in XLSX raises InvalidStatementError."""
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        ws.append(["2026-01-01", "No move", None, None, 100])
+        buf = io.BytesIO()
+        wb.save(buf)
+        with pytest.raises(InvalidStatementError, match="neither debit nor credit"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+        wb2 = openpyxl.Workbook()
+        ws2 = wb2.active
+        ws2.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        ws2.append(["2026-01-01", "", 0, 100, 100])
+        buf2 = io.BytesIO()
+        wb2.save(buf2)
+        with pytest.raises(
+            InvalidStatementError, match="Missing transaction description"
+        ):
+            parse_bank_statement(buf2.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_xlsx_max_transactions_exceeded_rejected(self) -> None:
+        """XLSX statement exceeding 10,000 transaction rows raises ResourceLimitError."""
+        wb = openpyxl.Workbook(write_only=True)
+        ws = wb.create_sheet("Transactions")
+        ws.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        for _ in range(10_001):
+            ws.append(["2026-01-01", "Tx", 0, 1, 1])
+        buf = io.BytesIO()
+        wb.save(buf)
+        with pytest.raises(
+            ResourceLimitError, match="maximum allowed transaction limit"
+        ):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+    def test_xlsx_wide_row_and_sheet_bounds_guard(self, monkeypatch) -> None:
+        """Wide worksheet exceeding MAX_COLUMNS triggers ResourceLimitError."""
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append([f"C{i}" for i in range(51)])
+        buf = io.BytesIO()
+        wb.save(buf)
+        with pytest.raises(ResourceLimitError, match="Worksheet coordinates exceed"):
+            parse_bank_statement(buf.getvalue(), file_kind="xlsx", document_id=DOC_ID)
+
+        # Also exercise the secondary openpyxl max_row guard when container check is bypassed
+        monkeypatch.setattr(
+            "app.parsers.bank_statement.xlsx_parser.validate_xlsx_container",
+            lambda _content: None,
+        )
+        wb2 = openpyxl.Workbook()
+        ws2 = wb2.active
+        ws2.append(["Date", "Description", "Debit", "Credit", "Balance"])
+        ws2.cell(row=20_001, column=1, value="2026-01-01")
+        buf2 = io.BytesIO()
+        wb2.save(buf2)
+        with pytest.raises(ResourceLimitError, match="Worksheet coordinates exceed"):
+            parse_bank_statement(buf2.getvalue(), file_kind="xlsx", document_id=DOC_ID)
