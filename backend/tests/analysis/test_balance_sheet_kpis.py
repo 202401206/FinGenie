@@ -341,3 +341,70 @@ def test_serialize_analysis_result_edge_branches() -> None:
     assert mixed["metrics"][1]["value"] == 100
     assert mixed["metrics"][2]["value"] is None
     assert mixed["metrics"][3]["value"] == 0
+
+
+def test_analyze_balance_sheet_matches_contract_example_exactly() -> None:
+    """Ensure serialized output matches contracts/examples/balance-sheet-analysis.json."""
+    data = load_fixture("balance-sheet.json")
+    expected_contract = load_fixture("balance-sheet-analysis.json")
+
+    serialized = serialize_analysis_result(
+        analyze_balance_sheet(data, workspace_id=expected_contract["workspace_id"])
+    )
+    assert serialized == expected_contract
+
+    with_ratio = analyze_balance_sheet(data, include_current_ratio=True)
+    assert [m["key"] for m in with_ratio["metrics"]] == [
+        "working_capital",
+        "balance_difference",
+        "current_ratio",
+    ]
+    for metric in with_ratio["metrics"]:
+        assert metric["status"] == STATUS_AVAILABLE
+        assert isinstance(metric["value"], Decimal)
+        assert metric["value"].is_finite()
+        for ref in metric["source_refs"]:
+            assert all(isinstance(row, int) and row >= 1 for row in ref["source_rows"])
+            assert len(ref["field_paths"]) == len(ref["source_rows"])
+
+
+def test_negative_working_capital_and_decimal_precision() -> None:
+    """Verify deficit working capital and exact Decimal scaling without float drift."""
+    statement = {
+        "workspace_id": "20000000-0000-4000-8000-000000000002",
+        "currency": "INR",
+        "unit_scale": 1000,
+        "source_metadata": {
+            "document_id": "10000000-0000-4000-8000-000000000002",
+            "sheet_name": "Balance Sheet",
+        },
+        "source_locations": {
+            "unit_scale": {"source_row": 3},
+            "assets.total": {"source_row": 10},
+            "liabilities.total": {"source_row": 16},
+            "equity.total": {"source_row": 20},
+        },
+        "assets": {
+            "current": [{"value": "12.345", "source_row": 6}],
+            "total": "12.345",
+        },
+        "liabilities": {
+            "current": [{"value": "20.005", "source_row": 12}],
+            "total": "20.005",
+        },
+        "equity": {
+            "total": "-7.660",
+        },
+    }
+
+    wc = calculate_working_capital(statement)
+    assert wc["status"] == STATUS_AVAILABLE
+    assert wc["value"] == Decimal("-7660.000")
+
+    diff = calculate_balance_difference(statement)
+    assert diff["status"] == STATUS_AVAILABLE
+    assert diff["value"] == Decimal("0.000")
+
+    envelope = analyze_balance_sheet(statement)
+    assert envelope["reliability"] == "valid"
+    assert envelope["warnings"] == []
