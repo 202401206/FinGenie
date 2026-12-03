@@ -32,7 +32,7 @@ Deterministic calculation module for corporate balance sheet analytics, financia
 ### 4. Full Analysis Envelope (`analyze_balance_sheet`)
 - Conforms to [`contracts/examples/balance-sheet-analysis.json`](../../../contracts/examples/balance-sheet-analysis.json).
 - Returns `workspace_id`, `document_type: "balance_sheet"`, `currency`, `reliability`, `metrics`, and `warnings`.
-- Validates missing currency, missing unit scale, missing sections, booleans, and non-finite inputs (`NaN`, `Infinity`) defensively.
+- Validates missing currency, missing or non-positive unit scale (`<= 0`), missing sections, booleans, and non-finite inputs (`NaN`, `Infinity`) defensively, preserving `insufficient_data` precedence when `unit_scale` is invalid.
 
 ---
 
@@ -46,7 +46,7 @@ python -m pytest tests/analysis/test_balance_sheet_kpis.py -v
 python -m pytest tests/analysis/test_balance_sheet_kpis.py --cov=app.analysis.balance_sheet_kpis --cov-branch --cov-report=term-missing
 ```
 
-Coverage on `app/analysis/balance_sheet_kpis.py`: **100% statements (180/180)** and **100% branches (76/76)** across **16 passing tests**.
+Coverage on `app/analysis/balance_sheet_kpis.py`: **100% statements (185/185)** and **100% branches (78/78)** across **17 passing tests** (detailed matrix in [white-box-branch-matrix.md](../../../submission/aarushi/white-box-branch-matrix.md)).
 
 Verified Scenarios:
 - `test_working_capital_contract_fixture`: Exact 7,000,000 INR working capital matching contract fixture.
@@ -65,3 +65,4 @@ Verified Scenarios:
 - `test_serialize_analysis_result_edge_branches`: Covers non-dict envelopes, missing/non-list metrics, and non-`Decimal` metric values.
 - `test_analyze_balance_sheet_matches_contract_example_exactly`: Exact end-to-end serialized parity with `contracts/examples/balance-sheet-analysis.json`.
 - `test_negative_working_capital_and_decimal_precision`: Verifies deficit working capital and exact sub-unit `Decimal` scaling without floating-point drift.
+- `test_non_positive_unit_scale_and_reliability_precedence`: Rejects zero/negative `unit_scale` and preserves `insufficient_data` precedence over reconciliation warnings.
